@@ -1,35 +1,51 @@
 # AGENTS.md — Vexter IA
 
 > **Fuente de verdad viva del proyecto.** Todo agente (y humano) que trabaje acá lee este archivo primero y lo actualiza al terminar.
-> Última actualización: **2026-09-02** · Estado: **Fase 1 cerrada — migrado a Vertex AI y VERIFICADO end-to-end**
-> **Sin bloqueantes.** Modelo primario: `gemini-2.5-flash-lite` (decisión E). Siguiente: context caching y las 3 demos (Fase 2).
+> Última actualización: **2026-09-02** · Estado: **El core está EN PRODUCCIÓN y responde.** Demo 1 lista, falta publicarla.
+> **Sin bloqueantes.** https://vexteria-core.vercel.app · Modelo primario: `gemini-2.5-flash-lite` (decisión E).
 
 ---
 
 ## 🌅 ARRANCÁ ACÁ — próxima sesión
 
-> Estado al cerrar el **2026-09-02**: **Fase 1 CERRADA.** Core y widget
-> funcionando de punta a punta contra **Vertex AI** (decisión D, §9), con el bot
-> verificado en `/prueba`: dio el precio real de la base de conocimiento y
-> rechazó una pregunta fuera de rubro. **Sin bloqueantes.**
+> Estado al cerrar el **2026-09-02**: **el core está EN PRODUCCIÓN.**
+> `https://vexteria-core.vercel.app` responde: `/health`, `/chat.js` y `/v1/chat`
+> verificados desde afuera. Latencia real medida: **1,7s total, 1,5s al primer
+> byte**. La demo 1 está terminada pero todavía corre solo en local.
 
-### 1. Levantar todo
+### 1. LO PRIMERO: publicar el sitio de la demo
+
+Es lo único que separa el proyecto de tener un link para mandar por WhatsApp
+o poner en un anuncio. Astro en Vercel no tiene la fricción que tuvo el core.
 
 ```bash
-pnpm check:env                        # credenciales (ya incluye las de Vertex)
-pnpm --filter @vexteria/widget build  # compila el widget
-pnpm --filter @vexteria/core dev      # terminal 1
-# abrir http://localhost:3001/prueba
+cd apps/demo-odonto
+npx vercel link --yes --project vexteria-demo-odonto
+npx vercel env add PUBLIC_CORE_URL production   # valor: https://vexteria-core.vercel.app
+npx vercel git connect https://github.com/ValenOl/vexteria --yes
+```
+Root Directory del proyecto = `apps/demo-odonto`.
+
+### 2. Levantar en local
+
+```bash
+pnpm check:env                          # credenciales
+pnpm --filter @vexteria/core dev        # terminal 1 → :3001
+# El dev server de Astro se CAE a los 30s en WSL leyendo /mnt/c.
+# Se usa build estático:
+cd apps/demo-odonto && npx astro build && (cd dist && python3 -m http.server 4321)
+# abrir http://localhost:4321
 ```
 
-### 2. Y seguir con esto, en este orden
+### 3. Y seguir con esto, en este orden
 
 | # | Tarea | Por qué primero |
 |---|---|---|
-| 1 | **Terminar `apps/demo-odonto`** — iterar diseño con feedback, mapa real de Google | EN CURSO. Corre con build estático (`astro build` + servir `dist/` — el dev server se cae en WSL a los 30s leyendo `/mnt/c`). |
-| 2 | **Context caching** (§4) | La palanca de costo más grande que queda. **Implementar antes de vender el plan Pro.** |
+| 1 | **Publicar `apps/demo-odonto`** | Sin URL pública no hay video de Instagram, ni anuncio, ni nada que mostrar. |
+| 2 | **Mapa de Google** (decisión G, §9) | Usar **Maps Embed API**: gratis e ilimitada. La dirección sale del tenant. |
 | 3 | Demos 2 y 3 (gimnasio, inmobiliaria) | Recién al armar la segunda se extrae `packages/site-kit`. No antes. |
-| 4 | vexteria.com con el bot que agenda | La demo más importante de todas (§6). |
+| 4 | **Context caching** (§4) | Optimización de costo, y hoy el costo es casi cero. No corre apuro. |
+| 5 | vexteria.com con el bot que agenda | La demo más importante de todas (§6). |
 
 ### Lo que YA funciona — no lo toques
 
@@ -459,6 +475,8 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
 | 2026-09-02 | Astro sobre React para sitios de cliente | Contenido estático → SEO y citabilidad en buscadores de IA. |
 | 2026-09-02 | Backend único multi-tenant | Escalabilidad de mantenimiento (A1). |
 | 2026-09-02 | Gemini 2.5 Flash como default, detrás de interfaz propia | Mejor relación costo/calidad; los precios cambian (§4). |
+| 2026-09-02 | **F — Core desplegado en Vercel como servidor Node nativo**, no como función con adaptador | `src/server.ts` ya estaba escrito para esto (lee PORT, tolera que no haya .env). Se probó primero con `api/index.ts` + `hono/vercel` + rewrites y fue peor: más piezas, más superficie de error. `vercel.json` quedó en una línea. |
+| 2026-09-02 | **G — El mapa va con Maps Embed API, no con Maps JavaScript API** | La Embed es **gratis e ilimitada**; la JS sale ~$7 cada 1.000 cargas y no aporta nada acá. La dirección sale del tenant, así que un cliente nuevo no requiere copiar un iframe a mano (misma lógica que A1). La key de Maps SÍ va en el HTML: se protege con **restricción por referrer HTTP**, no es el caso de A5. |
 | 2026-09-02 | **E — `gemini-2.5-flash-lite` como modelo PRIMARIO** (flash pasa a respaldo) | Medido con las preguntas reales del consultorio: **1.4s vs 3.2s** y **3x más barato**. Y la calidad no bajó — al contrario: el lite fue más conciso y cerró ofreciendo **agendar un turno** en vez de un "¿algo más?" tibio. El turno es la métrica que le vendés al cliente. Mejor producto Y mejor negocio. |
 | 2026-09-02 | **D — Migrar de la Gemini API (AI Studio) a Vertex AI** (`@ai-sdk/google-vertex`) | AI Studio en Argentina exige prepago con tarjeta antes de tocar los $10/mes de crédito gratis. Vertex consume ese crédito directo (probado: $0.88 bonificados). Bonus: recupera `gemini-2.5-flash`/`lite`, 5x más barato que 3.x. Costo: auth por service account. Tocó 1 archivo (A6 se pagó sola). |
 | 2026-09-02 | 3 rubros: salud/estética, fitness/academias, inmobiliaria/hogar | Cumplen las 4 condiciones (§6). |
@@ -650,6 +668,31 @@ No es casual — va de lo más barato a lo más caro:
 | `EmbeddingModel<string>` | No es genérico en v7 | `EmbeddingModel` a secas |
 
 > 📌 **Regla:** la API del AI SDK cambia rápido. Antes de escribir código nuevo con él, leer `apps/core/node_modules/ai/docs/` — que viene con el paquete. Nunca de memoria.
+
+### 🚨 Desplegar el core en Vercel: los 8 intentos y qué enseñó cada uno
+
+Ninguno de estos se ve en local. Todos costaron un deploy.
+
+| Error | Causa | Solución |
+|---|---|---|
+| `ERR_PNPM_IGNORED_BUILDS` en el install | `allowBuilds.esbuild` tenía el **placeholder literal** que deja pnpm cuando pregunta y nadie responde | Ponerlo en `true` en `pnpm-workspace.yaml` |
+| `TS2339: Property 'headers' does not exist on type 'Request'` | `clientIp` recibía un `Headers`; cada runtime declara ese tipo distinto | Recibir un lector `(name) => string \| undefined` y pasarle `c.req.header` |
+| `ERR_MODULE_NOT_FOUND` buscando un `.ts` | `@vexteria/shared` y `@vexteria/db` exportaban `./src/index.ts`. En local anda por `tsx`; la función corre **Node puro** | Los paquetes emiten a `dist/` y exportan el JS compilado |
+| `No entrypoint found in output directory` | `outputDirectory: "public"` hizo que Vercel buscara un servidor ahí | `outputDirectory: "dist"` |
+| `Invalid export found in module dist/app.js` | Vercel busca el entrypoint **por nombre y en orden**: `app.js`, `index.js`, `server.js`. Encontraba `app.js` y se plantaba | Renombrar a `hono-app.ts` para que caiga a `server.js` |
+| Lo mismo, otra vez | `dist/app.js` seguía ahí como **basura de un build anterior** | `rm -rf dist` antes de compilar |
+| `No entrypoint found which imports hono` | Vercel analiza el entrypoint **sin ejecutarlo** y no veía Hono a través de un `await import()` dinámico | Mover la carga del `.env` a `load-env.ts` e importar todo estático |
+| Lo mismo, otra vez | Quiere un import **LITERAL** del paquete `hono` en ESE archivo. Ni transitivo ni `@hono/node-server` | `import 'hono'` en `server.ts`, con comentario para que nadie lo borre |
+
+> 📌 **La prueba que los habría cachado a todos de una:** correr el compilado con
+> **Node puro**, sin `tsx`. Es lo que corre en la nube.
+> ```bash
+> pnpm --filter @vexteria/core build
+> cd apps/core && PORT=3098 node dist/server.js
+> curl 127.0.0.1:3098/health    # ojo: en WSL, localhost resuelve a IPv6 y falla
+> ```
+> Hacelo ANTES de cada push que toque el core. Tarda 20 segundos y ahorra
+> media hora de deploys a ciegas.
 
 ### 🚨 Historia: por qué NO usamos la Gemini API (AI Studio)
 
