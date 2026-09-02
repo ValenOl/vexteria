@@ -1,26 +1,21 @@
 /**
- * Copia el widget compilado a `public/` para que Vercel lo sirva ESTÁTICO.
+ * Copia el widget compilado al lado del server compilado (dist/chat.js).
  *
- * Por qué: la ruta `/chat.js` de Hono lee el archivo del disco, y en una
- * función serverless ese archivo no está — el bundle solo incluye lo que se
- * importa. Servido desde `public/` sale por el CDN, con cero invocaciones de
- * función y desde el MISMO origen que la API, así que el widget sigue
- * deduciendo su `apiBase` del src y el cliente pega un solo tag (A4).
+ * Vercel corre `dist/server.js` como servidor Node y empaqueta esa carpeta,
+ * así que el widget tiene que viajar ahí adentro. La ruta de Hono lo busca
+ * primero como hermano del build y, si no está, cae al workspace (desarrollo).
  *
- * Los `rewrites` de vercel.json se aplican DESPUÉS del filesystem, así que el
- * archivo estático gana sobre la función. La ruta de Hono queda para desarrollo.
- *
- * OJO: el `build` del core compila el widget primero a propósito. Vercel solo
- * corre el build de ESTE paquete (Root Directory = apps/core), así que no puede
- * confiar en que Turbo haya compilado las dependencias como pasa en local.
+ * OJO: el `build` del core compila las dependencias del workspace primero.
+ * Vercel solo corre el build de ESTE paquete (Root Directory = apps/core),
+ * así que no puede confiar en que Turbo las haya compilado como pasa en local.
  */
 import { copyFile, mkdir } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 
 const here = import.meta.dirname
 const from = resolve(here, '..', '..', 'widget', 'dist', 'chat.js')
-const to = resolve(here, '..', 'public', 'chat.js')
+const to = resolve(here, '..', 'dist', 'chat.js')
 
 await mkdir(dirname(to), { recursive: true })
 await copyFile(from, to)
-console.log(`✓ widget copiado a public/chat.js`)
+console.log('✓ widget copiado a dist/chat.js')

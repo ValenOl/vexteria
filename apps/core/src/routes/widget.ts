@@ -5,9 +5,26 @@ import { env } from '../env.js'
 
 export const widgetRoute = new Hono()
 
-const WIDGET_PATH = fileURLToPath(
-  new URL('../../../widget/dist/chat.js', import.meta.url),
-)
+/**
+ * Dos ubicaciones, en orden:
+ *   1. hermano del build (dist/chat.js) — es lo que se despliega
+ *   2. el workspace — desarrollo con tsx
+ */
+const WIDGET_PATHS = [
+  fileURLToPath(new URL('../chat.js', import.meta.url)),
+  fileURLToPath(new URL('../../../widget/dist/chat.js', import.meta.url)),
+]
+
+async function readWidget(): Promise<string | null> {
+  for (const p of WIDGET_PATHS) {
+    try {
+      return await readFile(p, 'utf8')
+    } catch {
+      /* probamos la siguiente */
+    }
+  }
+  return null
+}
 
 /**
  * GET /chat.js — el script embebible.
@@ -20,14 +37,14 @@ const WIDGET_PATH = fileURLToPath(
  * perfecto para desarrollo y para las demos; cuando haya volumen, se mueve.
  */
 widgetRoute.get('/', async (c) => {
-  try {
-    const js = await readFile(WIDGET_PATH, 'utf8')
-    c.header('Content-Type', 'application/javascript; charset=utf-8')
-    c.header('Cache-Control', 'public, max-age=300')
-    return c.body(js)
-  } catch {
+  const js = await readWidget()
+  if (!js) {
     return c.text('// widget no compilado — corré: pnpm --filter @vexteria/widget build', 404)
   }
+  c.header('Content-Type', 'application/javascript; charset=utf-8')
+  c.header('Cache-Control', 'public, max-age=300, stale-while-revalidate=86400')
+  c.header('Access-Control-Allow-Origin', '*')
+  return c.body(js)
 })
 
 /* ─────────────────────────────────────────────────────────────────────
