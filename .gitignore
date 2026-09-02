@@ -16,3 +16,6 @@ vertex-sa.json
 *.credentials.json
 
 .DS_Store
+
+# Generado por el build del core (copia del widget compilado)
+apps/core/public/chat.js

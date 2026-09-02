@@ -38,6 +38,9 @@ importers:
       '@vexteria/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@vexteria/widget':
+        specifier: workspace:*
+        version: link:../widget
       ai:
         specifier: ^7.0.87
         version: 7.0.87(zod@4.5.4)
