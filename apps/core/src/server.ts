@@ -2,6 +2,13 @@
 // `env.ts` corra su validación, el .env ya está cargado. Ver load-env.ts.
 import './load-env.js'
 
+// ⚠️ Import aparentemente al pepe, pero es OBLIGATORIO: Vercel detecta el
+// runtime analizando el entrypoint sin ejecutarlo, y busca un import LITERAL
+// del paquete `hono` en ESTE archivo. Que llegue por la cadena
+// (server -> hono-app -> hono) no le alcanza, ni tampoco `@hono/node-server`.
+// Sin esta línea el deploy muere con "No entrypoint found which imports hono".
+import 'hono'
+
 import { serve } from '@hono/node-server'
 import { app } from './hono-app.js'
 
