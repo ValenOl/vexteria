@@ -1,30 +1,18 @@
+// Va primero a propósito: los módulos ESM se evalúan en orden, así que cuando
+// `env.ts` corra su validación, el .env ya está cargado. Ver load-env.ts.
+import './load-env.js'
+
 import { serve } from '@hono/node-server'
-import { fileURLToPath } from 'node:url'
+import { app } from './hono-app.js'
 
 /**
- * Servidor de desarrollo local. En Vercel se usa `app` directamente y las
- * variables las inyecta la plataforma.
+ * Servidor Node. Es el entrypoint tanto en desarrollo como en Vercel, que
+ * detecta este archivo y lo arranca pasándole el puerto por PORT.
  *
- * OJO CON EL ORDEN: `./hono-app.js` importa `./env.js`, que valida las variables
- * AL EVALUARSE el módulo. Los imports estáticos de ESM se resuelven ANTES de
- * que corra la primera línea de este archivo — así que un `import { app }`
- * arriba haría explotar la validación antes de cargar el .env.
- * Por eso el .env se carga primero y la app entra por import dinámico.
+ * Los imports de arriba son ESTÁTICOS a propósito: Vercel analiza el
+ * entrypoint sin ejecutarlo y necesita ver que la cadena llega a Hono. Con un
+ * `await import()` dinámico rechaza el deploy.
  */
-const envPath = fileURLToPath(new URL('../../../.env', import.meta.url))
-
-try {
-  process.loadEnvFile(envPath)
-} catch (err) {
-  // ENOENT es válido: en Vercel/CI no hay .env y las variables ya están puestas.
-  // Cualquier otro error (permisos, sintaxis rota) hay que verlo, no tragarlo.
-  if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
-    console.error(`No se pudo leer ${envPath}:`, err)
-  }
-}
-
-const { app } = await import('./hono-app.js')
-
 const port = Number(process.env.PORT ?? 3001)
 
 serve({ fetch: app.fetch, port }, (info) => {
