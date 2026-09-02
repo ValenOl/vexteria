@@ -1,0 +1,168 @@
+import {
+  bigint,
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  vector,
+} from 'drizzle-orm/pg-core'
+
+/**
+ * Esquema multi-tenant de Vexter IA.
+ *
+ * REGLA DE ORO (AGENTS.md §3): toda query sobre datos de negocio filtra por
+ * `tenant_id`. Olvidarlo no es un bug de UX — es filtrar los datos de un
+ * cliente a otro. Todas las FK van con onDelete: 'cascade' para que dar de
+ * baja un tenant no deje huérfanos dando vueltas.
+ */
+
+export const planEnum = pgEnum('plan', ['starter', 'pro', 'business'])
+export const tenantStatusEnum = pgEnum('tenant_status', ['active', 'disabled'])
+export const messageRoleEnum = pgEnum('message_role', ['user', 'assistant', 'tool'])
+export const channelEnum = pgEnum('channel', ['web', 'whatsapp'])
+
+/* ─────────────────────────────── tenants ─────────────────────────────── */
+
+export const tenants = pgTable(
+  'tenants',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Identificador público, ej. "demo-odonto-delvalle". Viaja en cada request. */
+    slug: text('slug').notNull(),
+    name: text('name').notNull(),
+    plan: planEnum('plan').notNull().default('starter'),
+    status: tenantStatusEnum('status').notNull().default('active'),
+
+    /** Dominios autorizados a embeber el widget. Array vacío = cualquiera (solo demos). */
+    allowedOrigins: text('allowed_origins').array().notNull().default([]),
+
+    /** Instrucciones del asistente. Blindado por rubro (§5): responde solo de este negocio. */
+    systemPrompt: text('system_prompt').notNull(),
+
+    /* Config visible del widget (TenantPublicConfig en @vexteria/shared) */
+    greeting: text('greeting').notNull(),
+    suggestions: jsonb('suggestions').$type<string[]>().notNull().default([]),
+    accentColor: text('accent_color').notNull().default('#4f46e5'),
+    /** true → el widget muestra el cartel "Demo". Regla de honestidad, §7. */
+    isDemo: boolean('is_demo').notNull().default(false),
+
+    /* Circuit breaker de presupuesto (§5). Se evalúa contra usageDaily. */
+    dailyConversationCap: integer('daily_conversation_cap').notNull().default(300),
+    dailyCostCapUsd: numeric('daily_cost_cap_usd', { precision: 10, scale: 4 })
+      .notNull()
+      .default('1.0000'),
+
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('tenants_slug_idx').on(t.slug)],
+)
+
+/* ──────────────────────────── knowledge_docs ─────────────────────────── */
+
+/**
+ * Base de conocimiento para RAG (nivel 2 del producto, §4).
+ * 768 dimensiones = text-embedding-004 de Google.
+ */
+export const knowledgeDocs = pgTable(
+  'knowledge_docs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    content: text('content').notNull(),
+    embedding: vector('embedding', { dimensions: 768 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('knowledge_docs_tenant_idx').on(t.tenantId),
+    // HNSW + cosine: el índice que hace que la búsqueda vectorial no escanee toda la tabla.
+    index('knowledge_docs_embedding_idx').using(
+      'hnsw',
+      t.embedding.op('vector_cosine_ops'),
+    ),
+  ],
+)
+
+/* ───────────────────────────── conversations ─────────────────────────── */
+
+export const conversations = pgTable(
+  'conversations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    /** Generado por el widget y guardado en localStorage: sobrevive al refresh. */
+    sessionId: uuid('session_id').notNull(),
+    channel: channelEnum('channel').notNull().default('web'),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    lastMessageAt: timestamp('last_message_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // Una conversación por sesión y por tenant. El mismo sessionId en dos
+    // tenants distintos son dos conversaciones distintas — nunca se mezclan.
+    uniqueIndex('conversations_tenant_session_idx').on(t.tenantId, t.sessionId),
+  ],
+)
+
+/* ─────────────────────────────── messages ────────────────────────────── */
+
+export const messages = pgTable(
+  'messages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    conversationId: uuid('conversation_id')
+      .notNull()
+      .references(() => conversations.id, { onDelete: 'cascade' }),
+    role: messageRoleEnum('role').notNull(),
+    content: text('content').notNull(),
+    tokensIn: integer('tokens_in').notNull().default(0),
+    tokensOut: integer('tokens_out').notNull().default(0),
+    /** 6 decimales: una conversación cuesta ~0.004400 USD. Con menos, redondeás a cero. */
+    costUsd: numeric('cost_usd', { precision: 12, scale: 6 }).notNull().default('0'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('messages_conversation_idx').on(t.conversationId, t.createdAt)],
+)
+
+/* ────────────────────────────── usage_daily ──────────────────────────── */
+
+/**
+ * La tabla de doble propósito (AGENTS.md §3):
+ *   1. Es el circuit breaker de §5 — corta al tenant que se pasó de la cuota.
+ *   2. Es el panel de métricas del plan Pro — "tu bot atendió 340 consultas".
+ *
+ * Se actualiza con UPSERT (ON CONFLICT DO UPDATE) después de cada respuesta.
+ */
+export const usageDaily = pgTable(
+  'usage_daily',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    day: date('day').notNull(),
+    conversations: integer('conversations').notNull().default(0),
+    messages: integer('messages').notNull().default(0),
+    tokensIn: bigint('tokens_in', { mode: 'number' }).notNull().default(0),
+    tokensOut: bigint('tokens_out', { mode: 'number' }).notNull().default(0),
+    costUsd: numeric('cost_usd', { precision: 12, scale: 6 }).notNull().default('0'),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.day] })],
+)
+
+export type Tenant = typeof tenants.$inferSelect
+export type Conversation = typeof conversations.$inferSelect
+export type Message = typeof messages.$inferSelect
+export type KnowledgeDoc = typeof knowledgeDocs.$inferSelect

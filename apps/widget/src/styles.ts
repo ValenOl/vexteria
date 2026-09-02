@@ -1,0 +1,268 @@
+/**
+ * Estilos del widget.
+ *
+ * Viven adentro del Shadow DOM, así que no pueden pisar nada del sitio del
+ * cliente ni ser pisados por él. Por eso los selectores son cortos: acá adentro
+ * `.bubble` no colisiona con ninguna otra `.bubble` del planeta.
+ *
+ * Todo lo que dependa del tenant sale de variables CSS, que se inyectan una vez
+ * al cargar la config.
+ */
+export const css = `
+:host {
+  --accent: #4f46e5;
+  --bg: #ffffff;
+  --fg: #1a1a1a;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --radius: 16px;
+  all: initial;
+  display: block;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host {
+    --bg: #1c1c1e;
+    --fg: #f5f5f7;
+    --muted: #9ca3af;
+    --border: #38383a;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.root {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  /* CRÍTICO: el panel cerrado sigue ocupando su alto en el layout, así que
+     .root es una caja de ~380x660 pegada a la derecha. Sin esto, esa caja
+     invisible se traga los clics del sitio anfitrión (menú, botones) que
+     queden debajo. Solo los hijos que importan reciben eventos. */
+  pointer-events: none;
+}
+/* El launcher y el anzuelo siempre reciben clics. El panel se rige por su
+   propia regla: none cerrado, auto cuando abre. */
+.launcher,
+.teaser { pointer-events: auto; }
+
+/* ── Botón flotante ───────────────────────────────────────────── */
+.launcher {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 16px rgba(0,0,0,.24);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.launcher:hover { transform: scale(1.06); box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+.launcher:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.launcher svg { width: 26px; height: 26px; }
+
+/* ── Anzuelo: burbuja que cuelga sobre el botón ──────────────────────── */
+.teaser {
+  position: relative;
+  max-width: 250px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  box-shadow: 0 8px 28px rgba(0,0,0,.16);
+  cursor: pointer;
+  animation: teaser-in .28s ease both;
+}
+.teaser:hover { border-color: var(--accent); }
+.teaser__x {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: var(--fg);
+  color: var(--bg);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.teaser__x svg { width: 11px; height: 11px; }
+@keyframes teaser-in { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 480px) { .teaser { display: none; } }
+
+/* ── Panel ────────────────────────────────────────────────────── */
+.panel {
+  width: min(380px, calc(100vw - 32px));
+  height: min(560px, calc(100vh - 120px));
+  background: var(--bg);
+  color: var(--fg);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 40px rgba(0,0,0,.18);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(12px) scale(.97);
+  transition: opacity .18s ease, transform .18s ease;
+  pointer-events: none;
+}
+.panel[data-open="true"] { opacity: 1; transform: none; pointer-events: auto; }
+
+.header {
+  padding: 14px 16px;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.title { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.badge {
+  font-size: 10px; font-weight: 700; letter-spacing: .04em;
+  padding: 3px 7px; border-radius: 5px;
+  background: rgba(255,255,255,.22);
+  text-transform: uppercase;
+}
+.close {
+  margin-left: auto;
+  background: none; border: none; color: #fff;
+  cursor: pointer; padding: 4px; border-radius: 6px;
+  display: grid; place-items: center;
+}
+.close:hover { background: rgba(255,255,255,.18); }
+.close svg { width: 18px; height: 18px; }
+
+.log {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-behavior: smooth;
+}
+
+.msg {
+  max-width: 82%;
+  padding: 10px 13px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+.msg[data-role="user"] {
+  align-self: flex-end;
+  /* Directo a --accent, sin indirección: una custom property se resuelve
+     DONDE SE DECLARA, así que un alias definido en :host se queda con el
+     valor por defecto y nunca ve el override del tenant. */
+  background: var(--accent);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.msg[data-role="assistant"] {
+  align-self: flex-start;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+  border-bottom-left-radius: 4px;
+}
+.msg[data-role="error"] {
+  align-self: center;
+  background: color-mix(in srgb, #dc2626 12%, transparent);
+  color: #dc2626;
+  font-size: 13px;
+  text-align: center;
+  max-width: 100%;
+}
+
+/* Tres puntitos mientras piensa */
+.dots { display: inline-flex; gap: 4px; align-items: center; height: 18px; }
+.dots i {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--muted);
+  animation: blink 1.3s infinite;
+}
+.dots i:nth-child(2) { animation-delay: .18s; }
+.dots i:nth-child(3) { animation-delay: .36s; }
+@keyframes blink { 0%,60%,100% { opacity:.25 } 30% { opacity:1 } }
+
+.chips { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 16px 12px; }
+.chip {
+  font-size: 12.5px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  font-family: inherit;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+
+.form {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.input {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  background: transparent;
+  color: var(--fg);
+  resize: none;
+  max-height: 96px;
+  line-height: 1.4;
+}
+.input:focus { outline: none; border-color: var(--accent); }
+.send {
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 10px;
+  width: 40px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.send:disabled { opacity: .4; cursor: not-allowed; }
+.send svg { width: 18px; height: 18px; }
+
+.foot {
+  font-size: 10.5px;
+  color: var(--muted);
+  text-align: center;
+  padding: 0 0 9px;
+}
+.foot a { color: inherit; }
+
+@media (max-width: 480px) {
+  .root { bottom: 12px; right: 12px; left: 12px; align-items: stretch; }
+  .panel { width: 100%; height: min(70vh, calc(100vh - 100px)); }
+  .launcher { align-self: flex-end; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel, .launcher { transition: none; }
+  .dots i { animation: none; opacity: .6; }
+}
+`

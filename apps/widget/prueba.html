@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba del widget — Vexter IA</title>
+<style>
+  /* CSS agresivo a propósito: si el widget sobrevive a esto, sobrevive a
+     cualquier WordPress del mundo. Es el test real del Shadow DOM. */
+  * { font-family: "Comic Sans MS", cursive !important; }
+  button { background: red !important; border: 5px dotted lime !important;
+           font-size: 28px !important; padding: 40px !important; }
+  div { border: 2px solid magenta !important; }
+  textarea { background: yellow !important; transform: rotate(3deg) !important; }
+  body { margin: 0; padding: 40px; background: #f4f4f5; }
+  .aviso { max-width: 640px; margin: 0 auto; background: #fff; padding: 24px;
+           border-radius: 12px; line-height: 1.6; }
+  h1 { font-size: 20px; margin-bottom: 12px; }
+  code { background: #eee; padding: 2px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <div class="aviso">
+    <h1>Test de aislamiento del widget</h1>
+    <p>Esta página tiene CSS <strong>deliberadamente hostil</strong>: Comic Sans en todo,
+    botones rojos con borde punteado verde de 40px de padding, textareas amarillos rotados,
+    y bordes magenta en cada <code>div</code>. Todo con <code>!important</code>.</p>
+    <p>Si el widget de abajo a la derecha se ve normal, el Shadow DOM está haciendo su trabajo
+    y se puede embeber en la web de cualquier cliente sin miedo.</p>
+    <button>Un botón de la página (así se ve el CSS hostil)</button>
+  </div>
+
+  <script src="/chat.js" data-tenant="demo-odonto-delvalle"></script>
+</body>
+</html>

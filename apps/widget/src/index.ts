@@ -1,0 +1,405 @@
+import type { ChatErrorBody, TenantPublicConfig } from '@vexteria/shared'
+import { ICON_CHAT, ICON_CLOSE, ICON_SEND } from './icons.js'
+import { css } from './styles.js'
+
+/**
+ * Widget de chat de Vexter IA.
+ *
+ * Se embebe en sitios de terceros:
+ *   <script src="https://core.vexteria.com/chat.js"
+ *           data-tenant="demo-odonto-delvalle"></script>
+ *
+ * Todo vive dentro de un Shadow DOM. El CSS del sitio anfitrión no puede
+ * romperlo, y este no puede romper el sitio. Esa es la regla que hace que se
+ * pueda vender a alguien que YA tiene web (decisión A4 de AGENTS.md).
+ */
+
+const MAX_LENGTH = 500
+
+/* ─────────────────────────── configuración ─────────────────────────── */
+
+interface BootConfig {
+  tenant: string
+  apiBase: string
+  /** Texto de la burbuja-anzuelo que cuelga sobre el botón. `null` = sin anzuelo. */
+  teaser: string | null
+  /** `"true"` abre siempre al cargar; `"desktop"` solo en pantallas ≥900px;
+   *  `null` no abre nunca. En los dos primeros, una vez por sesión. */
+  autoOpen: 'true' | 'desktop' | null
+}
+
+/**
+ * Lee la config del propio tag <script>.
+ *
+ * `document.currentScript` solo existe mientras el script se está ejecutando,
+ * así que se captura ACÁ, en el tope del módulo — no adentro de una función
+ * que corre después.
+ */
+function readBootConfig(): BootConfig | null {
+  const el = document.currentScript as HTMLScriptElement | null
+  if (!el) return null
+
+  const tenant = el.dataset.tenant
+  if (!tenant) {
+    console.error('[vexter] falta data-tenant en el <script>')
+    return null
+  }
+
+  // Por defecto, la API vive en el mismo origen del script. Así el cliente
+  // pega un solo tag y no configura nada más.
+  const apiBase = el.dataset.api ?? new URL(el.src, location.href).origin
+
+  const rawOpen = el.dataset.open
+  const autoOpen = rawOpen === 'true' || rawOpen === 'desktop' ? rawOpen : null
+
+  return { tenant, apiBase, teaser: el.dataset.teaser ?? null, autoOpen }
+}
+
+const boot = readBootConfig()
+
+/* ───────────────────────────── sesión ──────────────────────────────── */
+
+/**
+ * ID de sesión, estable entre recargas.
+ *
+ * Va en localStorage por tenant: si alguien tuviera dos widgets distintos en
+ * la misma página, no se pisan las conversaciones.
+ */
+function getSessionId(tenant: string): string {
+  const key = `vexter:session:${tenant}`
+  try {
+    const saved = localStorage.getItem(key)
+    if (saved) return saved
+    const fresh = crypto.randomUUID()
+    localStorage.setItem(key, fresh)
+    return fresh
+  } catch {
+    // Modo incógnito, cookies bloqueadas, iframe restringido: la conversación
+    // funciona igual, solo que no sobrevive al refresh. Nunca romper por esto.
+    return crypto.randomUUID()
+  }
+}
+
+/* ──────────────────────────── el widget ────────────────────────────── */
+
+class VexterChat {
+  private readonly host: HTMLDivElement
+  private readonly root: ShadowRoot
+  private readonly sessionId: string
+  private config: TenantPublicConfig | null = null
+  private open = false
+  private busy = false
+
+  private panel!: HTMLDivElement
+  private log!: HTMLDivElement
+  private chips!: HTMLDivElement
+  private input!: HTMLTextAreaElement
+  private sendBtn!: HTMLButtonElement
+  private teaser: HTMLDivElement | null = null
+
+  constructor(private readonly boot: BootConfig) {
+    this.sessionId = getSessionId(boot.tenant)
+
+    const host = document.createElement('div')
+    host.setAttribute('data-vexter-chat', boot.tenant)
+    document.body.appendChild(host)
+
+    this.host = host
+    this.root = host.attachShadow({ mode: 'open' })
+    const style = document.createElement('style')
+    style.textContent = css
+    this.root.appendChild(style)
+  }
+
+  async init(): Promise<void> {
+    try {
+      const res = await fetch(`${this.boot.apiBase}/v1/config/${this.boot.tenant}`)
+      if (!res.ok) throw new Error(`config ${res.status}`)
+      this.config = (await res.json()) as TenantPublicConfig
+    } catch (err) {
+      // Sin config no hay widget. Se falla en silencio para el visitante —
+      // un cartel de error en la web de un cliente es peor que no mostrar nada.
+      console.error('[vexter] no se pudo cargar la configuración', err)
+      return
+    }
+
+    this.render()
+  }
+
+  private render(): void {
+    const cfg = this.config!
+
+    const wrap = document.createElement('div')
+    wrap.className = 'root'
+    // En el host, no en .root — ver el comentario de --accent en styles.ts.
+    this.host.style.setProperty('--accent', cfg.accentColor)
+
+    wrap.innerHTML = `
+      <div class="panel" data-open="false" role="dialog" aria-label="Chat con ${escapeHtml(cfg.name)}">
+        <div class="header">
+          <span class="title">${escapeHtml(cfg.name)}</span>
+          ${cfg.isDemo ? '<span class="badge">Demo</span>' : ''}
+          <button class="close" aria-label="Cerrar chat">${ICON_CLOSE}</button>
+        </div>
+        <div class="log" role="log" aria-live="polite"></div>
+        <div class="chips"></div>
+        <form class="form">
+          <textarea class="input" rows="1" maxlength="${MAX_LENGTH}"
+            placeholder="Escribí tu consulta..." aria-label="Tu mensaje"></textarea>
+          <button class="send" type="submit" aria-label="Enviar">${ICON_SEND}</button>
+        </form>
+        <div class="foot">con <a href="https://vexteria.com" target="_blank" rel="noopener">Vexter IA</a></div>
+      </div>
+      ${this.teaserHtml()}
+      <button class="launcher" aria-label="Abrir chat">${ICON_CHAT}</button>
+    `
+
+    this.root.appendChild(wrap)
+
+    this.panel = wrap.querySelector('.panel')!
+    this.log = wrap.querySelector('.log')!
+    this.chips = wrap.querySelector('.chips')!
+    this.input = wrap.querySelector('.input')!
+    this.sendBtn = wrap.querySelector('.send')!
+    this.teaser = wrap.querySelector('.teaser')
+
+    wrap.querySelector('.launcher')!.addEventListener('click', () => this.toggle())
+    wrap.querySelector('.close')!.addEventListener('click', () => this.toggle(false))
+
+    if (this.teaser) {
+      // El cuerpo del anzuelo abre el chat; la ✕ lo descarta por lo que dure la sesión.
+      this.teaser.addEventListener('click', (e) => {
+        if ((e.target as HTMLElement).closest('.teaser__x')) return
+        this.toggle(true)
+      })
+      this.teaser.querySelector('.teaser__x')!.addEventListener('click', () => this.dismissTeaser())
+    }
+
+    wrap.querySelector('.form')!.addEventListener('submit', (e) => {
+      e.preventDefault()
+      void this.send(this.input.value)
+    })
+
+    // Enter manda, Shift+Enter hace salto de línea. Como cualquier chat.
+    this.input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault()
+        void this.send(this.input.value)
+      }
+    })
+
+    // El textarea crece con el texto, hasta el tope del CSS.
+    this.input.addEventListener('input', () => {
+      this.input.style.height = 'auto'
+      this.input.style.height = `${this.input.scrollHeight}px`
+    })
+
+    this.addMessage('assistant', cfg.greeting)
+    this.renderChips()
+
+    this.maybeAutoOpen()
+    this.exposeApi()
+  }
+
+  private teaserHtml(): string {
+    if (!this.boot.teaser) return ''
+    try {
+      if (sessionStorage.getItem(`vexter:teaser:${this.boot.tenant}`) === 'off') return ''
+    } catch {
+      /* storage bloqueado: se muestra igual */
+    }
+    return `<div class="teaser" role="button" tabindex="0">
+      <button class="teaser__x" aria-label="Cerrar">${ICON_CLOSE}</button>
+      ${escapeHtml(this.boot.teaser)}
+    </div>`
+  }
+
+  private dismissTeaser(): void {
+    this.teaser?.remove()
+    this.teaser = null
+    try {
+      sessionStorage.setItem(`vexter:teaser:${this.boot.tenant}`, 'off')
+    } catch {
+      /* no pasa nada */
+    }
+  }
+
+  /**
+   * Abre el panel solo una vez por sesión, y —si se pidió `desktop`— solo en
+   * pantallas anchas: en un celular taparía toda la web del cliente.
+   */
+  private maybeAutoOpen(): void {
+    const mode = this.boot.autoOpen
+    if (!mode) return
+    if (mode === 'desktop' && window.innerWidth < 900) return
+    try {
+      if (sessionStorage.getItem(`vexter:autoopen:${this.boot.tenant}`) === 'done') return
+      sessionStorage.setItem(`vexter:autoopen:${this.boot.tenant}`, 'done')
+    } catch {
+      /* sin storage: se abre igual, una vez por carga */
+    }
+    window.setTimeout(() => this.toggle(true), 1400)
+  }
+
+  /**
+   * API para la página anfitriona: `window.VexterChat.ask('...')` y los
+   * atributos `[data-vexter-ask]` / `[data-vexter-open]` en cualquier botón.
+   * Es lo que le da al chat protagonismo DENTRO del contenido, no solo en la
+   * esquina.
+   */
+  private exposeApi(): void {
+    const api = {
+      open: () => this.toggle(true),
+      close: () => this.toggle(false),
+      ask: (text: string) => this.ask(text),
+    }
+    ;(window as unknown as { VexterChat?: typeof api }).VexterChat = api
+
+    document.addEventListener('click', (e) => {
+      const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(
+        '[data-vexter-ask], [data-vexter-open]',
+      )
+      if (!el) return
+      e.preventDefault()
+      const q = el.getAttribute('data-vexter-ask')
+      if (q) this.ask(q)
+      else this.toggle(true)
+    })
+  }
+
+  /** Abre el panel y manda un mensaje de una. Para los botones de la página. */
+  ask(text: string): void {
+    this.toggle(true)
+    void this.send(text)
+  }
+
+  /** Sugerencias clickeables: la persona no tiene que pensar qué escribir. */
+  private renderChips(): void {
+    const cfg = this.config!
+    this.chips.innerHTML = ''
+    for (const s of cfg.suggestions) {
+      const b = document.createElement('button')
+      b.className = 'chip'
+      b.type = 'button'
+      b.textContent = s
+      b.addEventListener('click', () => void this.send(s))
+      this.chips.appendChild(b)
+    }
+  }
+
+  private toggle(force?: boolean): void {
+    this.open = force ?? !this.open
+    this.panel.dataset.open = String(this.open)
+    // El anzuelo ya cumplió su función: al abrir, se va.
+    if (this.open && this.teaser) this.dismissTeaser()
+    if (this.open) this.input.focus()
+  }
+
+  private addMessage(role: 'user' | 'assistant' | 'error', text: string): HTMLDivElement {
+    const el = document.createElement('div')
+    el.className = 'msg'
+    el.dataset.role = role
+    el.textContent = text
+    this.log.appendChild(el)
+    this.log.scrollTop = this.log.scrollHeight
+    return el
+  }
+
+  private async send(raw: string): Promise<void> {
+    const message = raw.trim()
+    if (!message || this.busy) return
+
+    this.busy = true
+    this.sendBtn.disabled = true
+    this.input.value = ''
+    this.input.style.height = 'auto'
+    this.chips.innerHTML = '' // las sugerencias son solo para el primer mensaje
+
+    this.addMessage('user', message)
+
+    const bubble = this.addMessage('assistant', '')
+    bubble.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>'
+
+    try {
+      const res = await fetch(`${this.boot.apiBase}/v1/chat`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          tenant: this.boot.tenant,
+          sessionId: this.sessionId,
+          message,
+        }),
+      })
+
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as ChatErrorBody | null
+        bubble.remove()
+        // El core ya manda el mensaje redactado para la persona. Si por lo que
+        // sea no vino, hay un texto neutro de respaldo — nunca un stack trace.
+        this.addMessage('error', body?.message ?? 'No pude responder. Probá de nuevo en un momento.')
+        return
+      }
+
+      await this.stream(res, bubble)
+    } catch {
+      bubble.remove()
+      this.addMessage('error', 'Se cortó la conexión. Revisá tu internet y probá de nuevo.')
+    } finally {
+      this.busy = false
+      this.sendBtn.disabled = false
+      this.input.focus()
+    }
+  }
+
+  /** Lee el stream de texto y lo va pintando. Por eso parece que escribe. */
+  private async stream(res: Response, bubble: HTMLDivElement): Promise<void> {
+    const reader = res.body?.getReader()
+    if (!reader) {
+      bubble.textContent = await res.text()
+      return
+    }
+
+    const decoder = new TextDecoder()
+    let text = ''
+    let first = true
+
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+
+      if (first) {
+        bubble.textContent = '' // saca los puntitos recién cuando llega algo
+        first = false
+      }
+
+      text += decoder.decode(value, { stream: true })
+      bubble.textContent = text
+      this.log.scrollTop = this.log.scrollHeight
+    }
+
+    // Si el modelo falló, el stream llega vacío (el error queda en el log del
+    // core). Sin esto, la persona ve una burbuja en blanco y no entiende nada.
+    if (!text.trim()) {
+      bubble.remove()
+      this.addMessage('error', 'No pude responder. Probá de nuevo en un momento.')
+    }
+  }
+}
+
+/** El texto del tenant se inyecta como HTML: hay que escaparlo sí o sí. */
+function escapeHtml(s: string): string {
+  const d = document.createElement('div')
+  d.textContent = s
+  return d.innerHTML
+}
+
+/* ──────────────────────────── arranque ─────────────────────────────── */
+
+if (boot) {
+  const start = () => void new VexterChat(boot).init()
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true })
+  } else {
+    start()
+  }
+}

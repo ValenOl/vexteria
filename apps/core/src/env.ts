@@ -1,0 +1,53 @@
+import { z } from 'zod'
+
+/**
+ * Variables de entorno, validadas al arrancar.
+ *
+ * Si falta una, el proceso muere ACÁ con un mensaje claro — no dentro de una
+ * request a las 3 de la mañana con un `undefined` incomprensible.
+ */
+const schema = z.object({
+  DATABASE_URL: z.string().min(1),
+
+  /* ── Vertex AI (capa LLM, ver apps/core/src/lib/llm.ts) ────────────────────
+     Se usa Vertex y no la Gemini API de AI Studio porque en Argentina esta
+     última exige prepago con tarjeta antes de tocar cualquier crédito. Vertex
+     consume los créditos del Google Developer Program directo. AGENTS.md §9. */
+  GOOGLE_VERTEX_PROJECT: z.string().min(1),
+  GOOGLE_VERTEX_LOCATION: z.string().default('us-central1'),
+  /** JSON del service account, en base64. Se arma con:
+   *  `base64 -w0 vertex-sa.json`
+   *  Va en base64 para no escapar los `\n` de la private key en el .env. */
+  GOOGLE_VERTEX_CREDENTIALS_B64: z.string().min(1),
+
+  UPSTASH_REDIS_REST_URL: z.string().url(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
+
+  /** Modelo por defecto. Ver AGENTS.md §4 para costos.
+   *  El lite es el PRIMARIO a propósito: medido 1.4s vs 3.2s, 3x más barato, y
+   *  con las preguntas reales del consultorio respondió igual de bien o mejor
+   *  (más conciso y empujando al turno). Ver decisión E en §9. */
+  VEXTER_MODEL: z.string().default('gemini-2.5-flash-lite'),
+  /** Modelos de respaldo, separados por coma. Se prueban en orden.
+   *  Vertex rebota con 429 (cuota) o 503 (saturación); sin respaldo, la demo
+   *  queda muerta justo cuando la campaña está corriendo.
+   *  En Vertex se usan ids versionados/GA: son estables, no como los alias
+   *  de AI Studio que se pudrían. */
+  VEXTER_MODEL_FALLBACK: z.string().default('gemini-2.5-flash'),
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+})
+
+const parsed = schema.safeParse(process.env)
+
+if (!parsed.success) {
+  console.error('❌ Variables de entorno inválidas:')
+  // Una línea por variable con el motivo real. `treeifyError` anida tanto que
+  // la consola de Node lo colapsa en "[Array]" y no te enterás de nada.
+  for (const issue of parsed.error.issues) {
+    console.error(`   • ${issue.path.join('.') || '(raíz)'}: ${issue.message}`)
+  }
+  console.error(`   Archivo esperado: ${process.cwd()}/../../.env`)
+  throw new Error('Configuración inválida — revisá tu .env')
+}
+
+export const env = parsed.data

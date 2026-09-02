@@ -1,0 +1,33 @@
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import { logger } from 'hono/logger'
+import { chatRoute } from './routes/chat.js'
+import { configRoute } from './routes/config.js'
+import { pruebaRoute, widgetRoute } from './routes/widget.js'
+
+/**
+ * Core de Vexter IA — un solo backend para todos los tenants (decisión A1).
+ *
+ * La app se exporta separada del servidor para que el mismo código corra en
+ * Vercel, Cloudflare, Node o Bun sin tocar una línea.
+ */
+export const app = new Hono()
+
+app.use('*', logger())
+
+// El widget se embebe en dominios ajenos: sin CORS abierto no hay producto.
+// El control de quién puede usar cada tenant NO se hace acá — se hace por
+// tenant en isOriginAllowed(), que es donde tenemos la lista real.
+app.use('/v1/*', cors({ origin: '*', allowMethods: ['GET', 'POST', 'OPTIONS'] }))
+
+app.get('/health', (c) => c.json({ ok: true }))
+
+app.route('/chat.js', widgetRoute)
+app.route('/prueba', pruebaRoute)
+app.route('/v1/chat', chatRoute)
+app.route('/v1/config', configRoute)
+
+app.onError((err, c) => {
+  console.error('[core] error no controlado', err)
+  return c.json({ error: 'upstream_error', message: 'Algo falló. Probá de nuevo.' }, 500)
+})

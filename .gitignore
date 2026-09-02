@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.turbo/
+.vercel/
+.astro/
+*.tsbuildinfo
+
+# Secretos — NUNCA commitear (decisión A5)
+.env
+.env.*
+!.env.example
+# JSON del service account de Vertex — el .env lleva su base64, este archivo
+# es solo el paso intermedio y no debe quedar en el repo
+vertex-sa.json
+*-sa.json
+*.credentials.json
+
+.DS_Store

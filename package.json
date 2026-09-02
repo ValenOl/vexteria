@@ -1,0 +1,27 @@
+{
+  "name": "vexteria",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.13.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "db:generate": "pnpm --filter @vexteria/db generate",
+    "db:migrate": "pnpm --filter @vexteria/db migrate",
+    "db:studio": "pnpm --filter @vexteria/db studio",
+    "db:seed": "pnpm --filter @vexteria/db seed",
+    "verificar": "bash scripts/verificar.sh",
+    "check:env": "bash scripts/check-env.sh",
+    "check:gemini": "pnpm --filter @vexteria/core exec tsx scripts/check-gemini.mts"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.5",
+    "typescript": "^5.9.2",
+    "@types/node": "^24.3.0",
+    "tsx": "^4.20.5"
+  }
+}

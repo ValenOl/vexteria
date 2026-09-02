@@ -1,0 +1,988 @@
+---
+/**
+ * Consultorio Odontológico Del Valle — primera demo pública de Vexter IA.
+ *
+ * Los datos son ficticios a propósito (AGENTS.md §7) pero coinciden EXACTO con
+ * el systemPrompt del tenant `demo-odonto-delvalle` en packages/db/src/seed.ts.
+ * Si cambiás un precio acá, cambialo allá: que la web y el bot digan cosas
+ * distintas es la forma más rápida de romper la demo.
+ *
+ * El widget se carga desde el core (apps/core). En dev apunta a localhost:3001;
+ * en producción, al dominio del core.
+ */
+import Logo from '../components/Logo.astro'
+
+const CORE = import.meta.env.PUBLIC_CORE_URL ?? 'http://localhost:3001'
+const TENANT = 'demo-odonto-delvalle'
+
+const precios = [
+  { t: 'Consulta y diagnóstico', d: 'Se bonifica si hacés el tratamiento acá', p: '$18.000' },
+  { t: 'Limpieza y detartraje', d: 'Lo más pedido, y lo que más previene', p: '$32.000' },
+  { t: 'Arreglo con composite', d: 'Según el tamaño de la restauración', p: '$45.000' },
+  { t: 'Blanqueamiento', d: 'En consultorio, dos sesiones incluidas', p: '$180.000' },
+  { t: 'Ortodoncia', d: 'Consulta $25.000, y $38.000 por mes de control', p: '$420.000' },
+  { t: 'Implante unitario', d: 'Incluye la corona', p: '$950.000' },
+]
+
+const faqs = [
+  {
+    q: '¿Cómo saco un turno?',
+    a: 'Por el chat de esta página. Le decís qué necesitás y te ofrece los horarios libres. Si es una urgencia con dolor, te busca un lugar en el día.',
+  },
+  {
+    q: '¿Qué llevo a la primera visita?',
+    a: 'DNI y la credencial de tu obra social. Nada más.',
+  },
+  {
+    q: '¿Hacen todo en el mismo consultorio?',
+    a: 'Sí. Consultas, limpieza, estética, ortodoncia e implantes, todo acá y con los mismos dos profesionales. Solo derivamos en casos muy puntuales, y en ese caso te lo decimos de entrada.',
+  },
+  {
+    q: '¿Trabajan con mi obra social?',
+    a: 'Trabajamos con OSDE, Swiss Medical, Galeno y Medifé. La cobertura varía según el plan, así que la verificamos al momento de agendar el turno.',
+  },
+  {
+    q: '¿Cómo puedo pagar?',
+    a: 'Efectivo, transferencia, débito y hasta 6 cuotas sin interés con tarjeta de crédito. Y la consulta se bonifica si hacés el tratamiento en el consultorio.',
+  },
+]
+---
+
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Consultorio Odontológico Del Valle · Villa Crespo, Buenos Aires</title>
+  <meta
+    name="description"
+    content="Odontología general, estética, ortodoncia e implantes en Villa Crespo, Buenos Aires. El plan y los precios en la primera visita, los mismos dos profesionales siempre. Turnos por chat, las 24 horas."
+  />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Karla:wght@400;500;600&display=swap"
+  />
+</head>
+
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="nav__brand" href="/">
+      <Logo size={34} />
+    </a>
+    <nav class="nav__links">
+      <a href="#trabajo">Cómo trabajamos</a>
+      <a href="#precios">Precios</a>
+      <a href="#equipo">Equipo</a>
+      <a href="#donde">Dónde</a>
+      <a class="nav__cta" href="#turno" data-vexter-open>Pedir un turno</a>
+    </nav>
+  </header>
+
+  <!-- ══ Portada ══ -->
+  <section class="hero">
+    <div class="hero__text">
+      <p class="lbl hero__eyebrow">Villa Crespo, Buenos Aires</p>
+      <h1 class="s hero__h1">
+        Odontología que se<br />explica <em>antes</em><br />de empezar.
+      </h1>
+      <p class="k hero__lead">
+        Consultas, limpieza, estética, ortodoncia e implantes. Te damos el plan
+        completo y los valores en la primera visita, y te atienden siempre los
+        mismos dos profesionales.
+      </p>
+      <div class="hero__cta">
+        <a class="btn" href="#turno" data-vexter-open>Pedir un turno</a>
+        <a class="btn btn--ghost" href="#precios">Ver los precios</a>
+      </div>
+
+      <!-- El chat, arriba de todo. La demo existe para mostrar el asistente:
+           acá está a la vista, no escondido en una esquina. -->
+      <div class="hero__ask">
+        <span class="lbl">Preguntale al asistente</span>
+        <div class="hero__ask-row">
+          <button class="ask-chip" data-vexter-ask="¿Cuánto sale una limpieza?">¿Cuánto sale una limpieza?</button>
+          <button class="ask-chip" data-vexter-ask="¿Trabajan con OSDE?">¿Trabajan con OSDE?</button>
+          <button class="ask-chip" data-vexter-ask="Quiero un turno para esta semana">Quiero un turno esta semana</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero__photo">
+      <img
+        src="/img/hero.webp"
+        width="1200"
+        height="670"
+        alt="Una paciente conversa distendida con la odontóloga en el consultorio, antes de empezar."
+        fetchpriority="high"
+      />
+    </div>
+
+    <div class="facts">
+      <div>
+        <span class="lbl facts__l">Atención</span>
+        <p>Lun a Vie, 9 a 20</p>
+        <p>Sábados, 9 a 13</p>
+      </div>
+      <div>
+        <span class="lbl facts__l">Dirección</span>
+        <p>Av. Corrientes 5340</p>
+        <p class="facts__dim">Estacionamiento a media cuadra</p>
+      </div>
+      <div>
+        <span class="lbl facts__l">Pago</span>
+        <p>6 cuotas sin interés</p>
+        <p class="facts__dim">Débito y transferencia</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ Cómo trabajamos — editorial, sin cards ni pasos numerados ══ -->
+  <section class="band" id="trabajo">
+    <div class="approach">
+      <div class="approach__lead">
+        <span class="lbl">Cómo trabajamos</span>
+        <p class="s approach__stmt">
+          Primero el plan y el precio.<br /><em>Después</em>, el sillón.
+        </p>
+      </div>
+      <div class="approach__body">
+        <p class="k">
+          En la primera consulta revisamos todo, te mostramos las opciones y te
+          pasamos el plan completo con los valores. Nada arranca hasta que sepas
+          qué incluye, cuánto sale y en cuánto tiempo. Sin presupuestos que
+          cambian a mitad de camino.
+        </p>
+        <p class="k">
+          Y no hay recepción que te derive de un profesional a otro: la Dra. Del
+          Valle lleva la parte general y la estética, el Dr. Sosa la ortodoncia y
+          los implantes. El tratamiento entero, con la misma persona.
+        </p>
+      </div>
+      <p class="approach__note">
+        La consulta de diagnóstico se bonifica si el tratamiento se hace en el
+        consultorio.
+      </p>
+    </div>
+  </section>
+
+  <!-- ══ Precios ══ -->
+  <section class="section" id="precios">
+    <div class="head">
+      <h2 class="s head__h">Los precios, a la vista.</h2>
+      <p class="k head__note">
+        Valores en pesos. Si tu caso necesita algo distinto, te lo decimos en la
+        consulta, antes de arrancar.
+      </p>
+    </div>
+
+    <ul class="price">
+      {precios.map((x) => (
+        <li>
+          <div class="price__name">
+            <h3 class="s">{x.t}</h3>
+            <p class="k">{x.d}</p>
+          </div>
+          <span class="price__dots" aria-hidden="true"></span>
+          <span class="s price__n">{x.p}</span>
+        </li>
+      ))}
+    </ul>
+    <p class="s foot-note">
+      Ortodoncia, implantes y composite arrancan en ese piso. El definitivo sale
+      de la consulta.
+    </p>
+  </section>
+
+  <!-- ══ El asistente — el chat como protagonista, no como burbuja ══ -->
+  <section class="assistant" id="turno">
+    <div class="assistant__text">
+      <span class="lbl assistant__l">El asistente</span>
+      <h2 class="s assistant__h">
+        Preguntale lo mismo que le<br />preguntarías a la recepción.
+      </h2>
+      <p class="k assistant__p">
+        Responde al instante, las 24 horas. Cotiza, explica cada tratamiento y te
+        agenda el turno. Tocá una pregunta y te contesta acá mismo.
+      </p>
+      <div class="assistant__bubble">
+        ¡Hola! Soy el asistente del Consultorio Del Valle 🦷 ¿En qué te ayudo?
+      </div>
+    </div>
+    <div class="assistant__grid">
+      <button class="ask-chip ask-chip--lg" data-vexter-ask="¿Cuánto sale una limpieza?">¿Cuánto sale una limpieza?</button>
+      <button class="ask-chip ask-chip--lg" data-vexter-ask="¿Cómo es un blanqueamiento?">¿Cómo es un blanqueamiento?</button>
+      <button class="ask-chip ask-chip--lg" data-vexter-ask="¿Trabajan con Swiss Medical?">¿Trabajan con Swiss Medical?</button>
+      <button class="ask-chip ask-chip--lg" data-vexter-ask="Quiero un turno para esta semana">Quiero un turno esta semana</button>
+      <button class="ask-chip ask-chip--lg" data-vexter-ask="Se me rompió un diente, ¿me atienden hoy?">Se me rompió un diente</button>
+      <button class="ask-chip ask-chip--lg" data-vexter-ask="¿Puedo pagar con débito?">¿Puedo pagar con débito?</button>
+    </div>
+  </section>
+
+  <!-- ══ Urgencias ══ -->
+  <section class="urg" id="urgencias">
+    <div>
+      <span class="lbl urg__l">Urgencias</span>
+      <h2 class="s urg__h">Si te duele, <em>hoy</em>.</h2>
+      <p class="k urg__p">
+        Las urgencias con dolor se atienden en el día. Escribile al asistente y
+        te busca un lugar. La consulta de urgencia sale $25.000.
+      </p>
+    </div>
+    <button class="btn" data-vexter-ask="Tengo una urgencia, me duele una muela">Avisar por el chat</button>
+  </section>
+
+  <!-- ══ Equipo ══ -->
+  <section class="section" id="equipo">
+    <div class="head head--stack">
+      <h2 class="s head__h">Los mismos dos, siempre.</h2>
+      <p class="k head__lead">
+        No hay rotación. Vas a ver la misma cara cada vez, y con eso el
+        tratamiento largo se hace mucho más simple.
+      </p>
+    </div>
+    <div class="team">
+      <article>
+        <img class="portrait" src="/img/laura.webp" width="900" height="502" alt="Dra. Laura Del Valle en el consultorio." />
+        <h3 class="s">Dra. Laura Del Valle</h3>
+        <p class="lbl team__role">Odontología general y estética</p>
+        <p class="k">
+          Consultas, limpiezas, arreglos con composite y blanqueamiento. Lleva
+          toda la parte general y la estética del consultorio.
+        </p>
+      </article>
+      <article class="team__offset">
+        <img class="portrait" src="/img/martin.webp" width="900" height="502" alt="Dr. Martín Sosa en el consultorio, con un modelo de implante." />
+        <h3 class="s">Dr. Martín Sosa</h3>
+        <p class="lbl team__role">Ortodoncia e implantes</p>
+        <p class="k">
+          Brackets, alineación e implantes. Los tratamientos largos los lleva él
+          de principio a fin, sin pasarte de mano.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ══ Obras sociales y pago ══ -->
+  <section class="band">
+    <div class="two">
+      <div>
+        <span class="lbl">Obras sociales</span>
+        <h2 class="s two__h">Trabajamos con cuatro.</h2>
+        <ul class="chips">
+          <li>OSDE</li>
+          <li>Swiss Medical</li>
+          <li>Galeno</li>
+          <li>Medifé</li>
+        </ul>
+        <p class="k">
+          La cobertura depende de tu plan, así que la verificamos cuando
+          agendás. Consulta y limpieza suelen estar cubiertas. Estética y
+          ortodoncia, casi nunca.
+        </p>
+      </div>
+      <div>
+        <span class="lbl">Formas de pago</span>
+        <h2 class="s two__h">Si no tenés cobertura, se financia.</h2>
+        <ul class="rows">
+          <li>Hasta <strong>6 cuotas sin interés</strong> con tarjeta de crédito</li>
+          <li>Efectivo, transferencia y débito</li>
+          <li>La consulta se bonifica si hacés el tratamiento acá</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ Preguntas ══ -->
+  <section class="section">
+    <div class="split">
+      <div class="split__aside">
+        <h2 class="s">Lo que todos preguntan antes de venir.</h2>
+        <p class="k">
+          Si la tuya no está acá, escribísela al asistente. Contesta al toque, a
+          cualquier hora.
+        </p>
+        <button class="btn btn--ghost split__cta" data-vexter-open>Abrir el chat</button>
+      </div>
+      <div class="faq">
+        {faqs.map((f) => (
+          <details>
+            <summary>
+              <span class="s">{f.q}</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </summary>
+            <p class="k">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ Dónde queda ══ -->
+  <section class="where" id="donde">
+    <div class="where__info">
+      <span class="lbl where__l">Dónde queda</span>
+      <h2 class="s where__h">Av. Corrientes 5340</h2>
+      <p class="k where__p">Villa Crespo, Ciudad de Buenos Aires.</p>
+      <ul class="where__rows">
+        <li>
+          <strong>Lunes a viernes de 9 a 20. Sábados de 9 a 13.</strong>
+          <span>Domingos cerrado</span>
+        </li>
+        <li>
+          <strong>Estacionamiento con convenio</strong>
+          <span>A media cuadra del consultorio</span>
+        </li>
+        <li>
+          <strong>Para la primera visita</strong>
+          <span>DNI y credencial de la obra social</span>
+        </li>
+      </ul>
+    </div>
+    <div class="where__map">
+      <div class="where__grid"></div>
+      <div class="where__ave"></div>
+      <div class="where__pin">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+          <circle cx="12" cy="10" r="2.6" />
+        </svg>
+      </div>
+      <span class="where__cap">[ MAPA de Google embebido ]</span>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <div class="foot__top">
+      <div class="foot__brand">
+        <Logo tone="cream" size={30} />
+        <p class="k">Av. Corrientes 5340, Villa Crespo<br />Ciudad de Buenos Aires</p>
+      </div>
+      <div class="foot__cols">
+        <div>
+          <span class="lbl">Tratamientos</span>
+          <a href="#precios">Limpieza</a>
+          <a href="#precios">Estética</a>
+          <a href="#precios">Ortodoncia</a>
+          <a href="#precios">Implantes</a>
+        </div>
+        <div>
+          <span class="lbl">El consultorio</span>
+          <a href="#trabajo">Cómo trabajamos</a>
+          <a href="#equipo">El equipo</a>
+          <a href="#urgencias">Urgencias</a>
+          <a href="#donde">Cómo llegar</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot__bar">
+      <p class="k foot__demo">
+        <strong>Esto es una demostración.</strong> El Consultorio Del Valle no
+        existe: los precios y los profesionales son ficticios. El asistente del
+        chat sí es real y responde de verdad.
+      </p>
+      <p class="k">Sitio y asistente de IA por <a href="https://vexteria.com">Vexter IA</a></p>
+    </div>
+  </footer>
+
+  <!--
+    El widget real del core. `data-teaser` cuelga una burbuja sobre el botón y
+    `data-open="desktop"` lo abre solo una vez por sesión en pantalla ancha —
+    en celular taparía toda la página. Los botones [data-vexter-ask] de arriba
+    también lo manejan.
+  -->
+  <script
+    src={`${CORE}/chat.js`}
+    data-tenant={TENANT}
+    data-teaser="¿Tenés una duda? Preguntame, te respondo al toque."
+    data-open="desktop"
+    is:inline
+  ></script>
+</body>
+</html>
+
+<style is:global>
+  :root {
+    --paper: #f6f1e8;
+    --paper-2: #efe7d9;
+    --sand: #e4d7c0;
+    --sand-2: #dbccb1;
+    --ink: #182b29;
+    --deep: #14231f;
+    --deepest: #0e1917;
+    --muted: #4c5c5a;
+    --gold: #c0a882;
+    --gold-t: #a08f6e;
+    --teal: #0ea5a4;
+    --teal-d: #0b6e6d;
+    --rule: #dfd3be;
+    --pad: 22px;
+  }
+
+  @media (min-width: 900px) {
+    :root { --pad: 72px; }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    font-family: Karla, "Helvetica Neue", system-ui, sans-serif;
+    color: var(--muted);
+    overflow-x: hidden;
+  }
+
+  /* Textura de papel. Sutil, pero es lo que saca a la página del look plano
+     de plantilla. */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.13'/></svg>");
+  }
+
+  .s {
+    font-family: Newsreader, Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    color: var(--ink);
+    margin: 0;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .s em { font-style: italic; color: var(--teal-d); }
+
+  .k { margin: 0; line-height: 1.62; text-wrap: pretty; }
+
+  .lbl {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+    color: var(--gold-t);
+    margin: 0;
+  }
+
+  .num {
+    display: block;
+    font-family: Newsreader, Georgia, serif;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--gold);
+    font-size: clamp(48px, 6vw, 72px);
+    line-height: 1;
+  }
+  .num--sm { font-size: 22px; }
+
+  a { color: var(--teal-d); text-decoration: none; }
+  a:hover { color: #084f4e; text-decoration: underline; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 16px 32px;
+    border-radius: 2px;
+    background: var(--teal);
+    color: #fff;
+    font-size: 16.5px;
+    font-weight: 500;
+  }
+  .btn:hover { background: #0c8e8d; color: #fff; text-decoration: none; }
+  .btn--ghost {
+    background: transparent;
+    color: var(--ink);
+    border: 1.5px solid #cdbfa6;
+  }
+  .btn--ghost:hover { background: transparent; color: var(--ink); border-color: var(--ink); }
+
+  .ask-chip {
+    font-family: Karla, system-ui, sans-serif;
+    font-size: 14px;
+    color: var(--ink);
+    background: transparent;
+    border: 1px solid #cdbfa6;
+    border-radius: 999px;
+    padding: 9px 15px;
+    min-height: 40px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .ask-chip:hover { border-color: var(--teal); color: var(--teal-d); background: #fff; }
+  .ask-chip--lg {
+    font-size: 15.5px;
+    padding: 15px 20px;
+    min-height: 52px;
+    border-radius: 4px;
+  }
+
+  /* ── Nav ── */
+  .nav {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px var(--pad);
+  }
+  .nav__brand { display: flex; align-items: baseline; gap: 10px; }
+  .nav__brand:hover { text-decoration: none; }
+  .nav__name { font-size: 24px; letter-spacing: -0.03em; }
+  .nav__sub { font-size: 10px; letter-spacing: 0.2em; }
+  .nav__links { display: none; align-items: center; gap: 36px; }
+  .nav__links a { font-size: 14.5px; color: var(--muted); }
+  .nav__cta {
+    font-weight: 500;
+    color: var(--ink) !important;
+    border-bottom: 1.5px solid var(--teal);
+    padding-bottom: 3px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  @media (min-width: 900px) { .nav__links { display: flex; } }
+
+  /* ── Portada ── */
+  .hero { position: relative; z-index: 2; padding: 24px var(--pad) 0; }
+  .hero__eyebrow { margin-bottom: 30px; }
+  .hero__h1 { font-size: clamp(46px, 6.6vw, 88px); line-height: 0.98; }
+  .hero__lead { font-size: clamp(17px, 1.5vw, 19.5px); margin-top: 26px; max-width: 460px; }
+  .hero__cta { display: flex; flex-direction: column; gap: 12px; margin-top: 30px; }
+
+  .hero__ask {
+    margin-top: 34px;
+    padding-top: 26px;
+    border-top: 1px solid var(--rule);
+  }
+  .hero__ask .lbl { margin-bottom: 13px; }
+  .hero__ask-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (min-width: 900px) {
+    .hero__cta { flex-direction: row; }
+  }
+
+  .hero__photo {
+    position: relative;
+    margin: 34px calc(var(--pad) * -1) 0 0;
+    height: 380px;
+    background: var(--sand);
+    border-radius: 190px 0 0 190px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+  .hero__photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 40%;
+    display: block;
+  }
+  .hero__blob { display: none; }
+
+  /* Placeholder que queda para el mapa */
+  .ph {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 11px;
+    color: #a8916d;
+    text-align: center;
+  }
+  .ph svg { width: 40px; height: 40px; }
+  .ph span { font-size: 12px; color: #96805c; letter-spacing: 0.04em; max-width: 220px; }
+
+  .portrait {
+    width: 100%;
+    height: 320px;
+    object-fit: cover;
+    object-position: 50% 30%;
+    border-radius: 2px;
+    display: block;
+    background: var(--sand);
+  }
+  @media (min-width: 900px) {
+    .portrait { height: 420px; }
+  }
+
+  .facts {
+    position: relative;
+    background: var(--deep);
+    padding: 24px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border-radius: 2px;
+  }
+  .facts > div + div { border-top: 1px solid #2b4340; padding-top: 16px; }
+  .facts__l { color: #6d8481; margin-bottom: 6px; }
+  .facts p { margin: 0; font-size: 15px; color: #f1eadc; }
+  .facts__dim { color: #8fa3a0 !important; }
+
+  /* El hero en grilla solo cuando hay ancho REAL para las dos columnas.
+     Debajo de esto la versión apilada (mobile) anda perfecta; forzar la
+     grilla antes hacía que la columna de texto se aplastara y la foto se
+     montara encima, comiéndose los clics. */
+  @media (min-width: 1080px) {
+    .hero {
+      padding-bottom: 90px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(420px, 560px);
+      grid-template-rows: auto auto;
+      align-items: start;
+      column-gap: 48px;
+      row-gap: 0;
+    }
+    .hero__text { grid-column: 1; grid-row: 1; padding-top: 28px; max-width: none; }
+    .hero__cta { flex-direction: row; }
+    .hero__photo {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      margin: 0 calc(var(--pad) * -1) 0 0;
+      height: min(600px, 44vw);
+      border-radius: 280px 20px 20px 280px;
+      align-self: start;
+    }
+    .facts {
+      grid-column: 1;
+      grid-row: 2;
+      flex-direction: row;
+      gap: 36px;
+      align-self: end;
+      margin-right: -40px;
+      z-index: 3;
+      padding: 24px 30px;
+    }
+    .facts > div + div {
+      border-top: 0;
+      border-left: 1px solid #2b4340;
+      padding-top: 0;
+      padding-left: 36px;
+    }
+  }
+
+  /* ── Bandas y secciones ── */
+  .band { position: relative; z-index: 2; padding: 64px var(--pad); background: var(--paper-2); }
+  .section { position: relative; z-index: 2; padding: 64px var(--pad); }
+  @media (min-width: 900px) {
+    .band, .section { padding: 100px var(--pad); }
+  }
+
+  .split { display: grid; gap: 36px; }
+  .split__aside { display: flex; flex-direction: column; gap: 16px; }
+  .split__aside h2 { font-size: clamp(34px, 3.5vw, 46px); line-height: 1.03; }
+  .split__aside p { font-size: 16.5px; }
+  @media (min-width: 1000px) {
+    .split { grid-template-columns: 390px minmax(0, 1fr); gap: 100px; align-items: start; }
+    .split__aside { position: sticky; top: 40px; }
+  }
+
+  /* ── Cómo trabajamos ── */
+  .approach { display: grid; gap: 28px; }
+  .approach__lead { display: flex; flex-direction: column; gap: 16px; }
+  .approach__stmt {
+    font-size: clamp(30px, 3.4vw, 44px);
+    line-height: 1.08;
+  }
+  .approach__body { display: flex; flex-direction: column; gap: 18px; }
+  .approach__body .k { font-size: 17px; }
+  .approach__note {
+    font-family: Newsreader, Georgia, serif;
+    font-style: italic;
+    font-size: clamp(19px, 2vw, 24px);
+    color: var(--teal-d);
+    margin: 6px 0 0;
+    padding: 24px 0 0;
+    border-top: 1px solid var(--rule);
+    text-wrap: balance;
+  }
+  @media (min-width: 960px) {
+    .approach {
+      grid-template-columns: 420px minmax(0, 1fr);
+      column-gap: 90px;
+      row-gap: 40px;
+      align-items: start;
+    }
+    .approach__note { grid-column: 1 / -1; }
+  }
+
+  /* ── El asistente (chat protagonista) ── */
+  .assistant {
+    position: relative;
+    z-index: 2;
+    background: var(--deep);
+    padding: 64px var(--pad);
+    display: grid;
+    gap: 40px;
+  }
+  .assistant__l { color: var(--gold); margin-bottom: 14px; }
+  .assistant__h {
+    font-size: clamp(30px, 3.4vw, 46px);
+    color: #f1eadc;
+    line-height: 1.06;
+  }
+  .assistant__h em { color: #4fc7c6; }
+  .assistant__p {
+    font-size: 17px;
+    color: #a3b5b2;
+    margin-top: 16px;
+    max-width: 460px;
+  }
+  .assistant__bubble {
+    margin-top: 24px;
+    background: #f6f1e8;
+    color: #182b29;
+    border-radius: 16px 16px 16px 4px;
+    padding: 14px 18px;
+    font-size: 15px;
+    line-height: 1.5;
+    max-width: 340px;
+  }
+  .assistant__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+  .assistant__grid .ask-chip {
+    color: #f1eadc;
+    border-color: #2b4340;
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .assistant__grid .ask-chip:hover {
+    border-color: #4fc7c6;
+    color: #fff;
+    background: rgba(79, 199, 198, 0.1);
+  }
+  @media (min-width: 900px) {
+    .assistant {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 70px;
+      padding: 92px var(--pad);
+      align-items: center;
+    }
+    .assistant__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .split__cta { margin-top: 6px; align-self: flex-start; }
+
+  .head { display: flex; flex-direction: column; gap: 16px; margin-bottom: 36px; }
+  .head__h { font-size: clamp(38px, 4vw, 52px); line-height: 1.02; max-width: 520px; }
+  .head__note, .head__lead { font-size: 16px; max-width: 380px; }
+  .head--stack { max-width: 640px; }
+  @media (min-width: 900px) {
+    .head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 60px; margin-bottom: 56px; }
+    .head--stack { flex-direction: column; align-items: flex-start; }
+    .head__note { text-align: right; padding-bottom: 8px; }
+    .head__lead { max-width: 600px; text-align: left; }
+  }
+
+  /* ── Precios como carta ── */
+  .price { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .price li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .price__name h3 { font-size: clamp(21px, 1.8vw, 24px); }
+  .price__name p { font-size: 13.5px; margin-top: 4px; }
+  .price__dots { display: none; }
+  .price__n { font-size: clamp(23px, 2.2vw, 27px); color: var(--teal-d); flex-shrink: 0; }
+
+  @media (min-width: 900px) {
+    .price {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 88px;
+      border-top: 0;
+    }
+    .price li { padding: 24px 0; border-top: 1px solid var(--rule); border-bottom: 0; }
+    .price li:nth-child(5), .price li:nth-child(6) { border-bottom: 1px solid var(--rule); }
+    .price__name { flex-shrink: 0; max-width: 320px; }
+    .price__dots {
+      display: block;
+      flex-grow: 1;
+      border-bottom: 1.5px dotted #cdbfa6;
+      transform: translateY(-5px);
+    }
+  }
+
+  .foot-note {
+    font-style: italic;
+    font-size: 16px;
+    color: #8a9391;
+    margin-top: 20px;
+  }
+
+  /* ── Urgencias ── */
+  .urg {
+    position: relative;
+    z-index: 2;
+    background: var(--deep);
+    padding: 56px var(--pad);
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+  .urg__l { color: var(--gold); margin-bottom: 12px; }
+  .urg__h { font-size: clamp(42px, 4.5vw, 56px); color: #f1eadc; line-height: 1; }
+  .urg__h em { color: #4fc7c6; }
+  .urg__p { font-size: 17.5px; color: #a3b5b2; margin-top: 14px; max-width: 520px; }
+  @media (min-width: 900px) {
+    .urg { flex-direction: row; align-items: center; justify-content: space-between; gap: 60px; padding: 76px var(--pad); }
+    .urg .btn { flex-shrink: 0; }
+  }
+
+  /* ── Equipo ── */
+  .team { display: grid; gap: 40px; }
+  .team h3 { font-size: clamp(28px, 2.6vw, 34px); margin-top: 18px; }
+  .team__role { color: var(--teal-d); margin-top: 8px; }
+  .team p.k { font-size: 15.5px; margin-top: 10px; }
+  @media (min-width: 900px) {
+    .team { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; align-items: start; }
+    .team__offset { margin-top: 72px; }
+  }
+
+  /* ── Dos columnas ── */
+  .two { display: grid; gap: 44px; }
+  .two__h { font-size: clamp(30px, 2.8vw, 38px); line-height: 1.05; margin-top: 12px; }
+  @media (min-width: 900px) { .two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 88px; } }
+
+  .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 18px; padding: 0; }
+  .chips li {
+    border: 1px solid #cdbfa6;
+    padding: 10px 18px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+    border-radius: 2px;
+  }
+
+  .rows { list-style: none; margin: 20px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+  .rows li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule);
+    font-size: 16px;
+    color: var(--ink);
+  }
+  .rows strong { font-weight: 600; }
+
+  /* ── Preguntas ── */
+  .faq { border-top: 1px solid var(--rule); }
+  .faq details { border-bottom: 1px solid var(--rule); }
+  .faq summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 22px 0;
+    min-height: 44px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 20px;
+    color: var(--teal-d);
+  }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary .s { font-size: clamp(21px, 1.9vw, 25px); }
+  .faq summary svg { width: 21px; height: 21px; flex-shrink: 0; transition: transform 0.2s ease; }
+  .faq details[open] summary svg { transform: rotate(45deg); }
+  .faq p { font-size: 16.5px; padding: 0 0 24px; margin-top: -4px; max-width: 640px; }
+
+  /* ── Dónde ── */
+  .where { position: relative; z-index: 2; display: grid; }
+  .where__info { background: var(--deep); padding: 56px var(--pad); order: 2; }
+  .where__l { color: var(--gold); margin-bottom: 12px; }
+  .where__h { font-size: clamp(36px, 3.5vw, 46px); color: #f1eadc; line-height: 1.02; }
+  .where__p { font-size: 16.5px; color: #a3b5b2; margin-top: 10px; }
+  .where__rows { list-style: none; margin: 26px 0 0; padding: 0; border-top: 1px solid #2b4340; }
+  .where__rows li {
+    padding: 16px 0;
+    border-bottom: 1px solid #2b4340;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .where__rows strong { font-size: 15.5px; color: #f1eadc; font-weight: 400; }
+  .where__rows span { font-size: 14px; color: #7a908d; }
+
+  .where__map {
+    position: relative;
+    order: 1;
+    min-height: 300px;
+    background: var(--sand);
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+  .where__grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, var(--sand-2) 0 1px, transparent 1px 50px),
+      repeating-linear-gradient(90deg, var(--sand-2) 0 1px, transparent 1px 50px);
+  }
+  .where__ave { position: absolute; width: 160%; height: 18px; background: #d5c3a4; transform: rotate(-17deg); }
+  .where__pin {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--teal);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.2);
+  }
+  .where__pin svg { width: 21px; height: 21px; }
+  .where__cap { position: relative; font-size: 12px; color: #96805c; letter-spacing: 0.04em; margin-top: 10px; }
+
+  @media (min-width: 900px) {
+    .where { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .where__info { order: 1; padding: 96px var(--pad); }
+    .where__map { order: 2; min-height: 480px; }
+  }
+
+  /* ── Pie ── */
+  .foot { position: relative; z-index: 2; background: var(--deepest); padding: 44px var(--pad) 32px; }
+  .foot__top { display: flex; flex-direction: column; gap: 34px; padding-bottom: 30px; }
+  .foot__brand .s { font-size: 25px; color: #f1eadc; }
+  .foot__brand p { font-size: 14.5px; color: #7a908d; margin-top: 10px; }
+  .foot__cols { display: flex; gap: 64px; }
+  .foot__cols > div { display: flex; flex-direction: column; gap: 12px; }
+  .foot__cols .lbl { color: #4f6663; }
+  .foot__cols a { font-size: 14.5px; color: #b3c4c1; }
+  .foot__bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-top: 1px solid #22322f;
+    padding-top: 24px;
+  }
+  .foot__bar p { font-size: 13px; color: #7a908d; }
+  .foot__bar a { color: #4fc7c6; font-weight: 500; }
+  .foot__demo { max-width: 640px; line-height: 1.55; }
+  .foot__demo strong { color: #c0a882; font-weight: 600; }
+  @media (min-width: 900px) {
+    .foot { padding: 60px var(--pad) 38px; }
+    .foot__top { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 60px; padding-bottom: 36px; }
+    .foot__bar { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 40px; }
+    .foot__bar p + p { flex-shrink: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
