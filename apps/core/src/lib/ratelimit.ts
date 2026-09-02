@@ -33,8 +33,16 @@ export async function checkRateLimit(tenantSlug: string, ip: string) {
  * IP del cliente detrás del proxy de Vercel.
  * `x-forwarded-for` puede traer una cadena: la primera es la real.
  */
-export function clientIp(headers: Headers): string {
-  const fwd = headers.get('x-forwarded-for')
+/**
+ * Recibe un lector de cabeceras, no un objeto `Headers`.
+ *
+ * Depender del tipo `Headers`/`Request` del entorno es acoplarse al host: cada
+ * runtime (Node, Vercel, Cloudflare, Bun) los declara distinto y el mismo
+ * código que compila en tu máquina revienta en el deploy. Con una función se
+ * pasa `c.req.header` de Hono y no hace falta ningún tipo global.
+ */
+export function clientIp(header: (name: string) => string | undefined): string {
+  const fwd = header('x-forwarded-for')
   const first = fwd?.split(',')[0]?.trim()
-  return first || headers.get('x-real-ip') || '0.0.0.0'
+  return first || header('x-real-ip') || '0.0.0.0'
 }

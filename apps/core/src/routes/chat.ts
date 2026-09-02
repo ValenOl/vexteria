@@ -34,7 +34,7 @@ chatRoute.post('/', async (c) => {
      era regalar cientos de milisegundos en el camino crítico. */
   const [found, rl] = await Promise.all([
     findActiveTenantWithUsage(slug),
-    checkRateLimit(slug, clientIp(c.req.raw.headers)),
+    checkRateLimit(slug, clientIp((n) => c.req.header(n))),
   ])
 
   if (!found) {
