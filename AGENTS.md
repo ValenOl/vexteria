@@ -345,6 +345,18 @@ Las 3 demos son públicas, sin login, y con tráfico pago apuntándoles. Es deci
 | `demo-gym-forma` | 🏋️ Fitness / academias | Gimnasio Forma | planes, precios, horarios de clases | Agendar clase de prueba |
 | `demo-inmo-norte` | 🏠 Inmobiliaria / hogar | Inmobiliaria Norte | zonas, disponibilidad, "¿cuánto sale?" | Agendar visita / cotización |
 
+### 🎯 Cada demo prueba una CAPACIDAD distinta (decisión H, §9)
+
+Si las tres contestan preguntas frecuentes, el prospecto ve tres veces la misma
+función y piensa "ah, es un FAQ automático". Con capacidades distintas el
+argumento **se acumula**: quien ve las tres entiende que es un sistema.
+
+| Demo | Capacidad que demuestra | Por qué importa comercialmente |
+|---|---|---|
+| Consultorio | **Contesta con datos reales y agenda** | Es la base: reemplaza a la recepción |
+| Gimnasio | **Razona sobre opciones y RECOMIENDA** | El bot vende, no informa. Y dice cuándo el plan caro NO conviene, que es lo que lo hace creíble |
+| Inmobiliaria | **FILTRA sobre inventario y no inventa** | Cruza varios criterios contra un catálogo. La instrucción clave no es cómo buscar: es la prohibición de inventar |
+
 **Reglas de las demos:**
 - Rubro **concreto y reconocible**, nombre ficticio pero creíble, precios realistas de mercado.
 - El prospecto tiene que abrir la demo y pensar *"esto es mi negocio"*. Nada de "Empresa Genérica S.A.".
@@ -595,6 +607,70 @@ Al cerrar cualquier sesión de trabajo:
 ---
 
 ## 11. Estado del código
+
+### Las 3 demos: identidades deliberadamente opuestas
+
+Que no se parezcan **es el objetivo**. Si el prospecto abre dos y ve la misma
+página con otros colores, piensa "plantilla" y ahí se cae el precio.
+
+| App | Puerto local | Tipografías | Paleta | Pieza de firma |
+|---|---|---|---|---|
+| `demo-odonto` | 4321 | Newsreader + Karla | Crema `#f6f1e8` + teal `#0ea5a4`, textura de papel | Los precios como carta de restaurante, con puntos guía |
+| `demo-gym` | 4322 | Archivo + Chivo (Omnibus-Type, **fundición argentina**) | Casi negro `#0c0c0d` + naranja `#e8552f` | La grilla de horarios como cartel, y la marquesina |
+| `demo-inmo` | 4323 | Syne + IBM Plex Sans/Mono | Papel frío `#f2f1ed` + navy `#2a4b7c` | El inventario como índice técnico, con filtro en vivo |
+
+**El concepto que une a las tres:** la página se comporta como el bot. El
+gimnasio pregunta la frecuencia igual que el asistente; la inmobiliaria filtra
+los mismos criterios y, cuando no encuentra nada, dice **"no tengo nada así"**,
+exactamente lo mismo que responde el bot. Ninguno de los dos inventa nada para
+no quedar mal.
+
+### Movimiento: todo con CSS, cero JavaScript de más
+
+El único script de estos sitios es el widget del chat. Las animaciones usan:
+- `animation-timeline: view()` para los revelados al scroll (fotos, filas)
+- `document.startViewTransition()` para el cambio de plan y el filtro
+- Máscaras con `overflow: hidden` para el revelado de los titulares
+- Todo apagado bajo `prefers-reduced-motion`
+
+### `packages/site-kit`
+
+Cuatro componentes, y nada más: `ChatWidget`, `DemoNotice`, `Head`, `AskChip`.
+La regla para decidir qué entra: **si el visitante lo puede ver, no va en el
+kit.** Ver `packages/site-kit/README.md`.
+
+### Banco de pruebas de prompts
+
+```bash
+pnpm probar:prompt scripts/prompts/<caso>.json
+```
+
+Corre una conversación contra los modelos de la cadena y muestra respuesta,
+latencia y costo, **sin tocar Neon ni levantar el core**. Los casos viven en
+`apps/core/scripts/prompts/`.
+
+**Usalo ANTES de diseñar el sitio** (decisión I): la capacidad del bot define el
+concepto de la demo.
+
+> 📌 **Lo más útil que salió de usarlo:** una regla que el modelo ignora suele
+> cumplirse cuando se le agrega **prioridad explícita y un ejemplo concreto**.
+> La regla sola no alcanza. Pasó con "escuchá las pistas" de la inmobiliaria,
+> que solo funcionó al escribirle un diálogo de ejemplo.
+
+**Costos medidos** con `gemini-2.5-flash-lite`, por cada mil conversaciones:
+consultorio ~USD 0,40 · gimnasio USD 0,37 · inmobiliaria ~USD 0,45.
+
+### Fotos
+
+Se optimizan con `sharp` (viene con Astro) a WebP. Medido: de 1,8 MB a 256 KB
+en el gimnasio, de 2 MB a 100 KB en el consultorio.
+
+> ⚠️ **Revisá SIEMPRE los textos dentro de las imágenes generadas.** Aparecieron
+> tres veces: el ambo del consultorio decía otra marca, el vidrio del gimnasio
+> también, y la fachada de la inmobiliaria traía el cartel de **otra
+> inmobiliaria** con el texto deformado. Se resolvió recortando. Un texto
+> ilegible o de la competencia dentro de una foto grita "esto lo hizo una IA".
+
 
 **Construido el 2026-09-02.** Typecheck en verde en los 3 paquetes. Endpoints probados con servidor local.
 
