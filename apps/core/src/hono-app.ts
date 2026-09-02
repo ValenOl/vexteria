@@ -10,6 +10,13 @@ import { pruebaRoute, widgetRoute } from './routes/widget.js'
  *
  * La app se exporta separada del servidor para que el mismo código corra en
  * Vercel, Cloudflare, Node o Bun sin tocar una línea.
+ *
+ * ⚠️ NO renombrar este archivo a `app.ts`. Vercel busca el entrypoint del
+ * servidor por nombre y en orden: app.js, index.js, server.js. Si existe
+ * `dist/app.js` lo toma a él, espera un `export default` que sea función o
+ * servidor, no lo encuentra y la función muere con
+ * "Invalid export found in module". Con este nombre cae a `dist/server.js`,
+ * que es el que sabe arrancar.
  */
 export const app = new Hono()
 

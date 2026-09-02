@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
  * Servidor de desarrollo local. En Vercel se usa `app` directamente y las
  * variables las inyecta la plataforma.
  *
- * OJO CON EL ORDEN: `./app.js` importa `./env.js`, que valida las variables
+ * OJO CON EL ORDEN: `./hono-app.js` importa `./env.js`, que valida las variables
  * AL EVALUARSE el módulo. Los imports estáticos de ESM se resuelven ANTES de
  * que corra la primera línea de este archivo — así que un `import { app }`
  * arriba haría explotar la validación antes de cargar el .env.
@@ -23,7 +23,7 @@ try {
   }
 }
 
-const { app } = await import('./app.js')
+const { app } = await import('./hono-app.js')
 
 const port = Number(process.env.PORT ?? 3001)
 

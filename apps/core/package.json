@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "pnpm --filter @vexteria/shared --filter @vexteria/db --filter @vexteria/widget build && tsc -p tsconfig.build.json && node scripts/copy-widget.mjs",
+    "build": "pnpm --filter @vexteria/shared --filter @vexteria/db --filter @vexteria/widget build && rm -rf dist && tsc -p tsconfig.build.json && node scripts/copy-widget.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
