@@ -19,3 +19,8 @@ vertex-sa.json
 
 # Generado por el build del core (copia del widget compilado)
 apps/core/public/chat.js
+
+# El canvas de diseño generado: 2 MB de editor empaquetado. Se regenera
+# desde los .dc.html, que sí se versionan.
+apps/*/design/*.html
+!apps/*/design/*.dc.html

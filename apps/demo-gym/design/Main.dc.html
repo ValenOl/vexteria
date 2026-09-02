@@ -1,0 +1,353 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Chivo:ital,wght@0,300;0,400;0,700;1,400&display=swap">
+  <style>
+    body { margin: 0; background: #0C0C0D; }
+    * { box-sizing: border-box; }
+    a { color: #E8552F; text-decoration: none; }
+    a:hover { color: #FF7A57; }
+    .d { font-family: Archivo, "Helvetica Neue", Arial, sans-serif; font-weight: 900; color: #F2F0EB; margin: 0; letter-spacing: -0.045em; line-height: .86; text-transform: uppercase; }
+    .b { font-family: Chivo, "Helvetica Neue", Arial, sans-serif; color: #9A9A94; margin: 0; line-height: 1.6; }
+    .tag { font-family: Archivo, Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: #E8552F; margin: 0; }
+    .rule { height: 1px; background: #26262A; border: 0; margin: 0; }
+
+    /* Revelado del titular: cada línea sube desde su propia máscara. Un solo
+       gesto bien orquestado rinde más que diez microinteracciones sueltas. */
+    .mask { overflow: hidden; display: block; }
+    .mask > span { display: block; animation: subir .82s cubic-bezier(.16,.84,.3,1) both; }
+    @keyframes subir { from { transform: translateY(105%); } }
+
+    /* Aparición escalonada de las filas de la grilla. */
+    .fila { animation: entrar .5s ease both; }
+    @keyframes entrar { from { opacity: 0; transform: translateY(10px); } }
+
+    /* Marquesina de la banda naranja: el run tipográfico se desplaza solo.
+       Es lo que la vuelve un cartel y no un bloque de color con texto. */
+    .marquesina { display: flex; width: max-content; animation: correr 38s linear infinite; }
+    .marquesina:hover { animation-play-state: paused; }
+    @keyframes correr { to { transform: translateX(-50%); } }
+
+    .suave { transition: background .22s ease, border-color .22s ease, color .22s ease; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .mask > span, .fila, .marquesina { animation: none; }
+      .suave { transition: none; }
+    }
+  </style>
+</helmet>
+
+<div style="width: 1440px; background: #0C0C0D; font-family: Chivo, Arial, sans-serif; position: relative;">
+
+  <!-- ═══ NAV ═══ -->
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 26px 64px; border-bottom: 1px solid #26262A;">
+    <div style="display: flex; align-items: baseline; gap: 14px;">
+      <span class="d" style="font-size: 30px; letter-spacing: -0.05em;">Forma</span>
+      <span class="tag" style="color: #56565C;">Caballito</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 38px;">
+      <a href="#" class="b" style="font-size: 14px; color: #9A9A94;">Planes</a>
+      <a href="#" class="b" style="font-size: 14px; color: #9A9A94;">Horarios</a>
+      <a href="#" class="b" style="font-size: 14px; color: #9A9A94;">El lugar</a>
+      <a href="#" style="background: #E8552F; color: #0C0C0D; font-family: Archivo, Arial, sans-serif; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 14px 24px; min-height: 46px; display: inline-flex; align-items: center;">Clase gratis</a>
+    </div>
+  </div>
+
+  <!-- ═══ HERO: el sitio hace la misma pregunta que el bot ═══ -->
+  <div style="padding: 74px 64px 0;">
+    <p class="tag" style="margin-bottom: 30px;">Antes de que elijas un plan</p>
+    <h1 class="d" style="font-size: 134px;">
+      <span class="mask"><span style="animation-delay: .05s;">¿Cuántas veces</span></span>
+      <span class="mask"><span style="animation-delay: .16s;">por semana,</span></span>
+      <span class="mask"><span style="animation-delay: .27s; color: #E8552F;">en serio?</span></span>
+    </h1>
+    <p class="b" style="font-size: 20px; max-width: 560px; margin-top: 34px;">Casi todos firman el pase libre y después vienen dos veces. Acá te decimos cuál te conviene de verdad, aunque nos convenga menos a nosotros.</p>
+  </div>
+
+  <!-- ═══ SELECTOR: la lógica del bot, hecha visual ═══ -->
+  <div style="padding: 56px 64px 0;">
+    <hr class="rule">
+    <div style="display: grid; grid-template-columns: 520px minmax(0, 1fr); gap: 80px; padding: 44px 0 52px; align-items: start;">
+
+      <div>
+        <p class="tag" style="color: #56565C; margin-bottom: 22px;">Tocá tu frecuencia real</p>
+        <div style="display: flex; gap: 12px;">
+          <sc-for list="{{opciones}}" as="o" hint-placeholder-count="3">
+            <div onClick="{{ o.elegir }}" class="suave" style="flex-grow: 1; cursor: pointer; border: 1px solid {{o.borde}}; background: {{o.fondo}}; padding: 24px 0 20px; text-align: center; min-height: 110px;">
+              <div class="d" style="font-size: 58px; color: {{o.tinta}}; line-height: 1;">{{ o.n }}</div>
+              <div class="b" style="font-size: 12px; color: {{o.sub}}; letter-spacing: .1em; text-transform: uppercase; margin-top: 8px;">{{ o.rotulo }}</div>
+            </div>
+          </sc-for>
+        </div>
+        <p class="b" style="font-size: 14px; margin-top: 20px; color: #6E6E68;">Contá los días que vas a venir de verdad, no los que te gustaría.</p>
+      </div>
+
+      <div style="border-left: 1px solid #26262A; padding-left: 60px;">
+        <p class="tag" style="color: #56565C; margin-bottom: 16px;">Te conviene</p>
+        <div class="d" style="font-size: 54px; color: #E8552F;">{{ elegido.plan }}</div>
+        <div style="display: flex; align-items: flex-end; gap: 44px; margin-top: 28px;">
+          <div>
+            <div class="b" style="font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #56565C;">Por mes</div>
+            <div class="d" style="font-size: 46px; margin-top: 6px;">{{ elegido.precio }}</div>
+          </div>
+          <div style="width: 1px; height: 54px; background: #26262A;"></div>
+          <div>
+            <div class="b" style="font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #56565C;">Cada visita</div>
+            <div class="d" style="font-size: 46px; margin-top: 6px;">{{ elegido.visita }}</div>
+          </div>
+        </div>
+        <p class="b" style="font-size: 15.5px; margin-top: 24px; max-width: 440px;">{{ elegido.detalle }}</p>
+        <p class="b" style="font-size: 15.5px; margin-top: 14px; max-width: 440px; color: #E8552F; font-style: italic; font-family: Chivo, Arial, sans-serif;">{{ elegido.honestidad }}</p>
+        <div style="display: flex; gap: 12px; margin-top: 32px;">
+          <a href="#" style="background: #E8552F; color: #0C0C0D; font-family: Archivo, Arial, sans-serif; font-size: 14px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 17px 30px; min-height: 52px; display: inline-flex; align-items: center;">Probar una clase gratis</a>
+          <a href="#" style="border: 1px solid #3A3A40; color: #F2F0EB; font-family: Archivo, Arial, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 17px 30px; min-height: 52px; display: inline-flex; align-items: center;">Ver todos los planes</a>
+        </div>
+      </div>
+    </div>
+    <hr class="rule">
+  </div>
+
+  <!-- ═══ FOTO: sangrada, integrada a la grilla ═══ -->
+  <div style="display: grid; grid-template-columns: 1fr 1fr; margin-top: 0;">
+    <div style="background: #141416; height: 460px; display: flex; flex-direction: column; justify-content: flex-end; padding: 40px 40px 36px; border-right: 1px solid #26262A; position: relative; overflow: hidden;">
+      <div style="position: absolute; inset: 0; background-image: repeating-linear-gradient(135deg, #191919 0 2px, transparent 2px 11px);"></div>
+      <svg viewBox="0 0 24 24" fill="none" stroke="#3A3A40" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" style="width: 34px; height: 34px; position: relative; margin-bottom: 16px;"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10.5" r="2"/><path d="m3.5 17.5 4.6-4.2a2 2 0 0 1 2.7 0l6.7 6.2"/></svg>
+      <p class="b" style="position: relative; font-size: 13px; color: #56565C; letter-spacing: .04em; max-width: 320px;">[ FOTO 1. La sala de musculación en un horario cargado. Gente entrenando de verdad, sin poses ni miradas a cámara. Luz cruda del lugar. ]</p>
+    </div>
+    <div style="background: #141416; height: 460px; display: flex; flex-direction: column; justify-content: flex-end; padding: 40px 40px 36px; position: relative; overflow: hidden;">
+      <div style="position: absolute; inset: 0; background-image: repeating-linear-gradient(135deg, #191919 0 2px, transparent 2px 11px);"></div>
+      <svg viewBox="0 0 24 24" fill="none" stroke="#3A3A40" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" style="width: 34px; height: 34px; position: relative; margin-bottom: 16px;"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10.5" r="2"/><path d="m3.5 17.5 4.6-4.2a2 2 0 0 1 2.7 0l6.7 6.2"/></svg>
+      <p class="b" style="position: relative; font-size: 13px; color: #56565C; letter-spacing: .04em; max-width: 320px;">[ FOTO 2. Una clase de funcional en plena serie. Que se vea el grupo y el profe corrigiendo, no una pose de tapa de revista. ]</p>
+    </div>
+  </div>
+
+  <!-- ═══ GRILLA DE HORARIOS: la pieza de firma ═══ -->
+  <div style="padding: 96px 64px 88px; border-top: 1px solid #26262A;">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 60px; margin-bottom: 46px;">
+      <div>
+        <p class="tag" style="margin-bottom: 20px;">La semana entera</p>
+        <h2 class="d" style="font-size: 82px;">Grilla de<br>clases</h2>
+      </div>
+      <p class="b" style="font-size: 16px; max-width: 360px; padding-bottom: 10px;">Todas incluidas en cualquier plan menos en Solo Musculación. No hay que reservar: venís y entrás.</p>
+    </div>
+
+    <div style="border-top: 1px solid #3A3A40;">
+      <!-- encabezado de días -->
+      <div style="display: grid; grid-template-columns: 108px repeat(6, minmax(0, 1fr)); border-bottom: 1px solid #26262A;">
+        <div style="padding: 16px 0;"></div>
+        <sc-for list="{{dias}}" as="d" hint-placeholder-count="6">
+          <div class="d" style="font-size: 15px; color: #56565C; padding: 16px 0 16px 14px; letter-spacing: .08em;">{{ d }}</div>
+        </sc-for>
+      </div>
+
+      <sc-for list="{{filas}}" as="f" hint-placeholder-count="7">
+        <div class="fila" style="display: grid; grid-template-columns: 108px repeat(6, minmax(0, 1fr)); border-bottom: 1px solid #26262A; align-items: stretch; animation-delay: {{ f.retraso }};">
+          <div class="d" style="font-size: 34px; color: #F2F0EB; padding: 22px 0; letter-spacing: -0.03em;">{{ f.hora }}</div>
+          <sc-for list="{{f.celdas}}" as="c" hint-placeholder-count="6">
+            <div style="padding: 22px 14px; border-left: 1px solid #26262A; display: flex; align-items: center;">
+              <sc-if value="{{ c.hay }}" hint-placeholder-val="{{ true }}">
+                <span class="d" style="font-size: 17px; color: #E8552F; letter-spacing: -0.01em;">{{ c.clase }}</span>
+              </sc-if>
+              <sc-if value="{{ c.vacia }}" hint-placeholder-val="{{ false }}">
+                <span style="display: block; width: 14px; height: 1px; background: #26262A;"></span>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+
+    <p class="b" style="font-size: 14px; color: #56565C; margin-top: 20px;">Sala de musculación abierta de lunes a viernes de 7 a 22 y sábados de 9 a 14. Domingos cerrado.</p>
+  </div>
+
+  <!-- ═══ PLANES: lista editorial, no tarjetas ═══ -->
+  <div style="padding: 0 64px 96px;">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 60px; margin-bottom: 44px;">
+      <div>
+        <p class="tag" style="margin-bottom: 20px;">Sin permanencia</p>
+        <h2 class="d" style="font-size: 82px;">Todos los<br>planes</h2>
+      </div>
+      <p class="b" style="font-size: 16px; max-width: 380px; padding-bottom: 10px;">Te podés cambiar de plan cuando quieras, sin costo. Matrícula de $15.000 por única vez, bonificada si arrancás con débito automático.</p>
+    </div>
+
+    <div style="border-top: 1px solid #3A3A40;">
+      <sc-for list="{{planes}}" as="p" hint-placeholder-count="5">
+        <div style="display: grid; grid-template-columns: 300px minmax(0, 1fr) 200px; gap: 40px; align-items: baseline; padding: 26px 0; border-bottom: 1px solid #26262A;">
+          <div class="d" style="font-size: 30px;">{{ p.nombre }}</div>
+          <div class="b" style="font-size: 15.5px;">{{ p.detalle }}</div>
+          <div class="d" style="font-size: 36px; color: #E8552F; text-align: right; letter-spacing: -0.04em;">{{ p.precio }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <!-- ═══ LO QUE HAY: run tipográfico, sin tarjetas ═══ -->
+  <div style="background: #E8552F; padding: 62px 0 66px; overflow: hidden;">
+    <p class="tag" style="color: #0C0C0D; opacity: .55; margin: 0 0 26px 64px;">Lo que vas a encontrar</p>
+    <div class="marquesina">
+      <span class="d" style="font-size: 62px; color: #0C0C0D; line-height: .95; white-space: nowrap; padding-right: 40px;">Sala de musculación <span style="opacity: .42;">/</span> Funcional <span style="opacity: .42;">/</span> Spinning <span style="opacity: .42;">/</span> HIIT <span style="opacity: .42;">/</span> Yoga <span style="opacity: .42;">/</span> Zumba <span style="opacity: .42;">/</span> Vestuarios con duchas <span style="opacity: .42;">/</span> </span>
+      <span class="d" aria-hidden="true" style="font-size: 62px; color: #0C0C0D; line-height: .95; white-space: nowrap; padding-right: 40px;">Sala de musculación <span style="opacity: .42;">/</span> Funcional <span style="opacity: .42;">/</span> Spinning <span style="opacity: .42;">/</span> HIIT <span style="opacity: .42;">/</span> Yoga <span style="opacity: .42;">/</span> Zumba <span style="opacity: .42;">/</span> Vestuarios con duchas <span style="opacity: .42;">/</span> </span>
+    </div>
+  </div>
+
+  <!-- ═══ DÓNDE ═══ -->
+  <div style="display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid #26262A;">
+    <div style="padding: 80px 64px;">
+      <p class="tag" style="margin-bottom: 22px;">Dónde queda</p>
+      <h2 class="d" style="font-size: 58px;">Av. Rivadavia<br>5200</h2>
+      <p class="b" style="font-size: 17px; margin-top: 18px;">Caballito, Ciudad de Buenos Aires.</p>
+      <div style="margin-top: 34px; border-top: 1px solid #26262A;">
+        <div style="display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid #26262A;">
+          <span class="b" style="font-size: 15px; color: #F2F0EB;">Lunes a viernes</span>
+          <span class="d" style="font-size: 17px;">7 a 22</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid #26262A;">
+          <span class="b" style="font-size: 15px; color: #F2F0EB;">Sábados</span>
+          <span class="d" style="font-size: 17px;">9 a 14</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid #26262A;">
+          <span class="b" style="font-size: 15px; color: #56565C;">Domingos</span>
+          <span class="d" style="font-size: 17px; color: #56565C;">Cerrado</span>
+        </div>
+      </div>
+    </div>
+    <div style="background: #141416; min-height: 440px; border-left: 1px solid #26262A; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 40px;">
+      <div style="position: absolute; inset: 0; background-image: repeating-linear-gradient(0deg, #1C1C1F 0 1px, transparent 1px 54px), repeating-linear-gradient(90deg, #1C1C1F 0 1px, transparent 1px 54px);"></div>
+      <div style="position: absolute; width: 140%; height: 16px; background: #1C1C1F; transform: rotate(-9deg); top: 46%;"></div>
+      <div style="position: absolute; top: 50%; left: 50%; width: 16px; height: 16px; background: #E8552F; transform: translate(-50%, -50%);"></div>
+      <p class="b" style="position: relative; font-size: 13px; color: #56565C; letter-spacing: .04em;">[ MAPA de Google embebido ]</p>
+    </div>
+  </div>
+
+  <!-- ═══ PIE ═══ -->
+  <div style="padding: 62px 64px 40px;">
+    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 60px; padding-bottom: 40px;">
+      <div>
+        <div class="d" style="font-size: 46px;">Forma</div>
+        <p class="b" style="font-size: 14.5px; margin-top: 12px;">Av. Rivadavia 5200, Caballito<br>Ciudad de Buenos Aires</p>
+      </div>
+      <div style="display: flex; gap: 64px;">
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <span class="tag" style="color: #3A3A40;">Entrenar</span>
+          <a href="#" class="b" style="font-size: 14.5px; color: #9A9A94;">Planes</a>
+          <a href="#" class="b" style="font-size: 14.5px; color: #9A9A94;">Grilla de clases</a>
+          <a href="#" class="b" style="font-size: 14.5px; color: #9A9A94;">Clase de prueba</a>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <span class="tag" style="color: #3A3A40;">El lugar</span>
+          <a href="#" class="b" style="font-size: 14.5px; color: #9A9A94;">Cómo llegar</a>
+          <a href="#" class="b" style="font-size: 14.5px; color: #9A9A94;">Horarios</a>
+          <a href="#" class="b" style="font-size: 14.5px; color: #9A9A94;">Formas de pago</a>
+        </div>
+      </div>
+    </div>
+    <hr class="rule">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; padding-top: 26px;">
+      <p class="b" style="font-size: 13px; color: #56565C; max-width: 620px; line-height: 1.55;"><span style="color: #E8552F; font-weight: 700;">Esto es una demostración.</span> Gimnasio Forma no existe: los precios y los horarios son ficticios. El asistente del chat sí es real y responde de verdad.</p>
+      <p class="b" style="font-size: 13px; color: #6E6E68; flex-shrink: 0;">Sitio y asistente de IA por <a href="#">Vexter IA</a></p>
+    </div>
+  </div>
+
+  <!-- ═══ WIDGET DE CHAT ═══ -->
+  <div style="position: absolute; bottom: 20px; right: 20px; display: flex; flex-direction: column; align-items: flex-end; gap: 12px;">
+    <div style="background: #fff; border: 1px solid #E5E7EB; border-radius: 14px; padding: 12px 15px; box-shadow: 0 12px 40px rgba(0,0,0,.4); max-width: 262px;">
+      <p style="margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; line-height: 1.5; color: #1a1a1a;">Contame cuántas veces por semana venís y te digo qué plan te conviene.</p>
+    </div>
+    <div style="width: 56px; height: 56px; border-radius: 50%; background: #E8552F; display: grid; place-items: center; box-shadow: 0 4px 16px rgba(0,0,0,.24);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0C0C0D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width: 26px; height: 26px;"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+
+<script data-dc-script data-props='{"$preview":{"width":1440,"height":4680}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { freq: 3 };
+  }
+
+  renderVals() {
+    const PLANES = {
+      2: {
+        plan: 'Plan 2 Días',
+        precio: '$22.000',
+        visita: '$2.750',
+        detalle: 'Dos accesos por semana, sala y todas las clases incluidas. Son 8 visitas al mes.',
+        honestidad: 'Si venís menos de dos veces, te conviene el pase diario de $6.500.'
+      },
+      3: {
+        plan: 'Plan 3 Días',
+        precio: '$28.000',
+        visita: '$2.333',
+        detalle: 'Tres accesos por semana, sala y todas las clases incluidas. Son 12 visitas al mes.',
+        honestidad: 'El Pase Libre yendo 3 veces te sale $3.500 la visita. No te lo vamos a vender.'
+      },
+      5: {
+        plan: 'Pase Libre',
+        precio: '$42.000',
+        visita: '$2.100',
+        detalle: 'Todos los días, todas las clases, sin límite. Son 20 visitas al mes.',
+        honestidad: 'Recién desde 4 veces por semana el Libre empieza a rendir.'
+      }
+    };
+
+    const ROTULOS = { 2: 'veces', 3: 'veces', 5: 'o más' };
+
+    const opciones = [2, 3, 5].map((n) => {
+      const activo = this.state.freq === n;
+      return {
+        n: String(n),
+        rotulo: ROTULOS[n],
+        borde: activo ? '#E8552F' : '#26262A',
+        fondo: activo ? '#E8552F' : 'transparent',
+        tinta: activo ? '#0C0C0D' : '#F2F0EB',
+        sub: activo ? '#0C0C0D' : '#56565C',
+        elegir: () => this.setState({ freq: n })
+      };
+    });
+
+    const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+    // null = sin clase a esa hora. El sábado solo abre a la mañana.
+    const GRILLA = [
+      ['07:00', ['Funcional', 'Funcional', 'Funcional', 'Funcional', 'Funcional', null]],
+      ['09:00', ['Yoga', null, 'Yoga', null, 'Yoga', 'Funcional']],
+      ['12:00', [null, 'HIIT', null, 'HIIT', null, 'Spinning']],
+      ['18:00', ['Funcional', 'Funcional', 'Funcional', 'Funcional', 'Funcional', null]],
+      ['19:00', ['Spinning', 'Zumba', 'Spinning', 'Zumba', 'Spinning', null]],
+      ['20:00', ['HIIT', 'HIIT', 'HIIT', 'HIIT', 'HIIT', null]],
+      ['21:00', [null, 'Yoga', null, 'Yoga', null, null]]
+    ];
+
+    const filas = GRILLA.map(([hora, celdas], i) => ({
+      hora,
+      retraso: `${0.06 * i}s`,
+      celdas: celdas.map((clase) => ({
+        clase: clase || '',
+        hay: Boolean(clase),
+        vacia: !clase
+      }))
+    }));
+
+    const planes = [
+      { nombre: 'Pase Libre', detalle: 'Todos los días, todas las clases, sin límite', precio: '$42.000' },
+      { nombre: 'Plan 3 Días', detalle: 'Tres accesos por semana, sala y clases', precio: '$28.000' },
+      { nombre: 'Plan 2 Días', detalle: 'Dos accesos por semana, sala y clases', precio: '$22.000' },
+      { nombre: 'Solo Musculación', detalle: 'Sala de aparatos sin límite de días, sin clases', precio: '$19.000' },
+      { nombre: 'Pase diario', detalle: 'Un día suelto, sin plan ni matrícula', precio: '$6.500' }
+    ];
+
+    return { opciones, elegido: PLANES[this.state.freq], dias: DIAS, filas, planes };
+  }
+}
+</script>
+</body>
+</html>

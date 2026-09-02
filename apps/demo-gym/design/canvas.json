@@ -1,0 +1,30 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html", "x": 0, "y": 0, "w": 1440, "h": 4700, "title": "Escritorio", "is_interactive": true },
+    { "file": "Mobile.dc.html", "x": 1600, "y": 0, "w": 390, "h": 5000, "title": "Teléfono", "is_interactive": true }
+  ],
+  "annotations": [
+    {
+      "id": "concepto",
+      "x": 0,
+      "y": -220,
+      "w": 620,
+      "text": "GIMNASIO FORMA — demo 2 de Vexter IA\n\nLa idea: el sitio hace la MISMA pregunta que hace el bot.\nEl bot recomienda el plan según la frecuencia real; la página\ntambién. Tocá 2 / 3 / 5 y mirá cómo cambia la recomendación.\n\nEl posicionamiento es la honestidad: \"te vendemos el plan que\nvas a usar, no el más caro\". Por eso dice, en naranja, que el\nPase Libre yendo 3 veces es tirar plata."
+    },
+    {
+      "id": "tipografia",
+      "x": 700,
+      "y": -220,
+      "w": 420,
+      "text": "TIPOGRAFÍA ARGENTINA\n\nArchivo y Chivo, las dos de Omnibus-Type, fundición de\nBuenos Aires. Tipografía argentina para un gimnasio\nargentino. No es decorativo: es una decisión con historia\npara contar cuando lo muestres."
+    },
+    {
+      "id": "fotos",
+      "x": 1600,
+      "y": -220,
+      "w": 390,
+      "text": "LOS LUGARES DE FOTO\n\nEstán marcados con lo que va en cada uno. Son dos:\nla sala en horario cargado, y una clase de funcional\nen plena serie. La consigna en los dos es la misma:\ngente entrenando de verdad, sin poses ni miradas\na cámara."
+    }
+  ],
+  "launch": { "view": "focused", "file": "Main.dc.html" }
+}

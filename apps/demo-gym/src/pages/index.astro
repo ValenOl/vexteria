@@ -1,0 +1,696 @@
+---
+/**
+ * Gimnasio Forma — segunda demo pública de Vexter IA.
+ *
+ * Datos ficticios (§7) que coinciden EXACTO con el systemPrompt del tenant
+ * `demo-gym-forma` en packages/db/src/seed.ts. Si cambia un precio acá,
+ * cambialo allá: que la web y el bot se contradigan rompe la demo.
+ *
+ * La idea que gobierna el diseño: la página hace la MISMA pregunta que el bot.
+ * El bot pregunta la frecuencia real antes de recomendar; la página también.
+ * Y las dos dicen lo mismo cuando el plan caro no conviene.
+ */
+import Head from '@vexteria/site-kit/Head.astro'
+import ChatWidget from '@vexteria/site-kit/ChatWidget.astro'
+import DemoNotice from '@vexteria/site-kit/DemoNotice.astro'
+import AskChip from '@vexteria/site-kit/AskChip.astro'
+
+const TENANT = 'demo-gym-forma'
+
+/** Archivo y Chivo, las dos de Omnibus-Type, fundición de Buenos Aires. */
+const FUENTES =
+  'https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Chivo:ital,wght@0,300;0,400;0,700;1,400&display=swap'
+
+const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+
+/** null = no hay clase a esa hora. El sábado solo abre a la mañana. */
+const GRILLA: [string, (string | null)[]][] = [
+  ['07:00', ['Funcional', 'Funcional', 'Funcional', 'Funcional', 'Funcional', null]],
+  ['09:00', ['Yoga', null, 'Yoga', null, 'Yoga', 'Funcional']],
+  ['12:00', [null, 'HIIT', null, 'HIIT', null, 'Spinning']],
+  ['18:00', ['Funcional', 'Funcional', 'Funcional', 'Funcional', 'Funcional', null]],
+  ['19:00', ['Spinning', 'Zumba', 'Spinning', 'Zumba', 'Spinning', null]],
+  ['20:00', ['HIIT', 'HIIT', 'HIIT', 'HIIT', 'HIIT', null]],
+  ['21:00', [null, 'Yoga', null, 'Yoga', null, null]],
+]
+
+const PLANES = [
+  { nombre: 'Pase Libre', detalle: 'Todos los días, todas las clases, sin límite', precio: '$42.000' },
+  { nombre: 'Plan 3 Días', detalle: 'Tres accesos por semana, sala y clases', precio: '$28.000' },
+  { nombre: 'Plan 2 Días', detalle: 'Dos accesos por semana, sala y clases', precio: '$22.000' },
+  { nombre: 'Solo Musculación', detalle: 'Sala de aparatos sin límite de días, sin clases', precio: '$19.000' },
+  { nombre: 'Pase diario', detalle: 'Un día suelto, sin plan ni matrícula', precio: '$6.500' },
+]
+
+const CORRIDA = 'Sala de musculación / Funcional / Spinning / HIIT / Yoga / Zumba / Vestuarios con duchas / '
+---
+
+<!doctype html>
+<html lang="es">
+<head>
+  <Head
+    title="Gimnasio Forma · Caballito, Buenos Aires"
+    description="Gimnasio en Caballito con sala de musculación y clases de funcional, spinning, HIIT, yoga y zumba. Te decimos qué plan te conviene según los días que vengas de verdad. Clase de prueba gratis."
+    fonts={FUENTES}
+    noindex
+  />
+</head>
+
+<body>
+  <header class="nav">
+    <a class="nav__brand" href="/">
+      <span class="d nav__name">Forma</span>
+      <span class="tag nav__sub">Caballito</span>
+    </a>
+    <nav class="nav__links">
+      <a href="#planes">Planes</a>
+      <a href="#horarios">Horarios</a>
+      <a href="#donde">El lugar</a>
+    </nav>
+    <a class="btn nav__cta" href="#elegir" data-vexter-open>Clase gratis</a>
+  </header>
+
+  <!-- ══ La misma pregunta que hace el bot ══ -->
+  <section class="hero">
+    <p class="tag">Antes de que elijas un plan</p>
+    <h1 class="d hero__h1">
+      <span class="mask"><span style="animation-delay:.05s">¿Cuántas veces</span></span>
+      <span class="mask"><span style="animation-delay:.16s">por semana,</span></span>
+      <span class="mask"><span style="animation-delay:.27s;color:var(--accent)">en serio?</span></span>
+    </h1>
+    <p class="b hero__lead">
+      Casi todos firman el pase libre y después vienen dos veces. Acá te decimos
+      cuál te conviene de verdad, aunque nos convenga menos a nosotros.
+    </p>
+  </section>
+
+  <!-- ══ La lógica del bot, hecha visual ══ -->
+  <section class="elegir" id="elegir">
+    <div class="elegir__grid">
+      <div>
+        <p class="tag tag--dim">Tocá tu frecuencia real</p>
+        <div class="freqs">
+          <button class="freq" type="button" data-freq="2" aria-pressed="false">
+            <span class="d freq__n">2</span><span class="freq__l">veces</span>
+          </button>
+          <button class="freq is-on" type="button" data-freq="3" aria-pressed="true">
+            <span class="d freq__n">3</span><span class="freq__l">veces</span>
+          </button>
+          <button class="freq" type="button" data-freq="5" aria-pressed="false">
+            <span class="d freq__n">5</span><span class="freq__l">o más</span>
+          </button>
+        </div>
+        <p class="b freqs__nota">Contá los días que vas a venir de verdad, no los que te gustaría.</p>
+      </div>
+
+      <div class="panel">
+        <p class="tag tag--dim">Te conviene</p>
+        <div class="d panel__plan" data-plan>Plan 3 Días</div>
+        <div class="panel__nums">
+          <div>
+            <div class="panel__k">Por mes</div>
+            <div class="d panel__v" data-precio>$28.000</div>
+          </div>
+          <span class="panel__sep"></span>
+          <div>
+            <div class="panel__k">Cada visita</div>
+            <div class="d panel__v" data-visita>$2.333</div>
+          </div>
+        </div>
+        <p class="b panel__detalle" data-detalle>
+          Tres accesos por semana, sala y todas las clases incluidas. Son 12 visitas al mes.
+        </p>
+        <p class="panel__honesto" data-honesto>
+          El Pase Libre yendo 3 veces te sale $3.500 la visita. No te lo vamos a vender.
+        </p>
+        <div class="panel__cta">
+          <AskChip class="btn" ask="Quiero probar una clase gratis">Probar una clase gratis</AskChip>
+          <a class="btn btn--ghost" href="#planes">Ver todos los planes</a>
+        </div>
+
+        <div class="ask">
+          <p class="tag tag--dim">O preguntale al asistente</p>
+          <div class="ask__row">
+            <AskChip class="chip" ask="¿Qué plan me conviene si voy 2 veces por semana?">¿Y si voy 2 veces?</AskChip>
+            <AskChip class="chip" ask="¿Qué clases tienen y a qué hora?">¿Qué clases hay?</AskChip>
+            <AskChip class="chip" ask="¿Puedo cambiar de plan después?">¿Puedo cambiar de plan?</AskChip>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ Foto a página completa. Separadas a propósito: juntas competían. ══ -->
+  <figure class="foto">
+    <img
+      src="/img/sala.webp"
+      width="1376"
+      height="768"
+      alt="La sala de musculación en un horario cargado, con varias personas levantando al mismo tiempo."
+      loading="lazy"
+      decoding="async"
+      style="object-position: 50% 46%"
+    />
+  </figure>
+
+  <!-- ══ La grilla, tratada como cartel ══ -->
+  <section class="section" id="horarios">
+    <div class="head">
+      <div>
+        <p class="tag">La semana entera</p>
+        <h2 class="d head__h">Grilla de<br />clases</h2>
+      </div>
+      <p class="b head__nota">
+        Todas incluidas en cualquier plan menos en Solo Musculación. No hay que
+        reservar: venís y entrás.
+      </p>
+    </div>
+
+    <div class="grilla__scroll">
+      <div class="grilla">
+        <div class="grilla__cab">
+          <div></div>
+          {DIAS.map((d) => <div class="d grilla__dia">{d}</div>)}
+        </div>
+        {
+          GRILLA.map(([hora, celdas], i) => (
+            <div class="grilla__fila" style={`--i:${i}`}>
+              <div class="d grilla__hora">{hora}</div>
+              {celdas.map((c) => (
+                <div class="grilla__celda">
+                  {c ? <span class="d grilla__clase">{c}</span> : <span class="grilla__vacia"></span>}
+                </div>
+              ))}
+            </div>
+          ))
+        }
+      </div>
+    </div>
+    <p class="b grilla__pie">
+      Sala de musculación abierta de lunes a viernes de 7 a 22 y sábados de 9 a 14.
+      Domingos cerrado.
+    </p>
+  </section>
+
+  <!-- ══ Planes ══ -->
+  <section class="section" id="planes">
+    <div class="head">
+      <div>
+        <p class="tag">Sin permanencia</p>
+        <h2 class="d head__h">Todos los<br />planes</h2>
+      </div>
+      <p class="b head__nota">
+        Te podés cambiar de plan cuando quieras, sin costo. Matrícula de $15.000
+        por única vez, bonificada si arrancás con débito automático.
+      </p>
+    </div>
+    <ul class="planes">
+      {
+        PLANES.map((p) => (
+          <li>
+            <span class="d planes__n">{p.nombre}</span>
+            <span class="b planes__d">{p.detalle}</span>
+            <span class="d planes__p">{p.precio}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- ══ Marquesina ══ -->
+  <section class="banda">
+    <p class="tag banda__tag">Lo que vas a encontrar</p>
+    <div class="marquesina">
+      <span class="d">{CORRIDA}</span>
+      <span class="d" aria-hidden="true">{CORRIDA}</span>
+    </div>
+  </section>
+
+  <figure class="foto">
+    <img
+      src="/img/clase.webp"
+      width="1376"
+      height="768"
+      alt="Una profesora acompaña a una alumna en una sentadilla frontal, corrigiéndole la postura durante la clase."
+      loading="lazy"
+      decoding="async"
+      style="object-position: 55% 52%"
+    />
+  </figure>
+
+  <!-- ══ Dónde ══ -->
+  <section class="donde" id="donde">
+    <div class="donde__info">
+      <p class="tag">Dónde queda</p>
+      <h2 class="d donde__h">Av. Rivadavia<br />5200</h2>
+      <p class="b donde__p">Caballito, Ciudad de Buenos Aires.</p>
+      <ul class="donde__rows">
+        <li><span>Lunes a viernes</span><span class="d">7 a 22</span></li>
+        <li><span>Sábados</span><span class="d">9 a 14</span></li>
+        <li class="is-off"><span>Domingos</span><span class="d">Cerrado</span></li>
+      </ul>
+    </div>
+    <div class="mapa">
+      <div class="mapa__grid"></div>
+      <div class="mapa__av"></div>
+      <div class="mapa__pin"></div>
+      <span class="mapa__cap">[ MAPA de Google embebido ]</span>
+    </div>
+  </section>
+
+  <footer class="pie">
+    <div class="pie__top">
+      <div>
+        <div class="d pie__marca">Forma</div>
+        <p class="b">Av. Rivadavia 5200, Caballito<br />Ciudad de Buenos Aires</p>
+      </div>
+      <div class="pie__cols">
+        <div>
+          <span class="tag tag--off">Entrenar</span>
+          <a href="#planes">Planes</a>
+          <a href="#horarios">Grilla de clases</a>
+          <a href="#elegir">Clase de prueba</a>
+        </div>
+        <div>
+          <span class="tag tag--off">El lugar</span>
+          <a href="#donde">Cómo llegar</a>
+          <a href="#donde">Horarios</a>
+          <a href="#planes">Formas de pago</a>
+        </div>
+      </div>
+    </div>
+    <div class="pie__bar">
+      <DemoNotice business="Gimnasio Forma" fictional="los precios y los horarios" />
+      <p class="b">Sitio y asistente de IA por <a href="https://vexteria.com">Vexter IA</a></p>
+    </div>
+  </footer>
+
+  <ChatWidget
+    tenant={TENANT}
+    teaser="Contame cuántas veces por semana venís y te digo qué plan te conviene."
+    open="desktop"
+  />
+
+  <script is:inline>
+    // El selector replica la recomendación del bot. Con View Transitions los
+    // números se transicionan en vez de saltar, que es justo para lo que existe
+    // la API. Sin soporte, se pinta directo y no pasa nada.
+    const PLANES = {
+      2: {
+        plan: 'Plan 2 Días', precio: '$22.000', visita: '$2.750',
+        detalle: 'Dos accesos por semana, sala y todas las clases incluidas. Son 8 visitas al mes.',
+        honesto: 'Si venís menos de dos veces, te conviene el pase diario de $6.500.',
+      },
+      3: {
+        plan: 'Plan 3 Días', precio: '$28.000', visita: '$2.333',
+        detalle: 'Tres accesos por semana, sala y todas las clases incluidas. Son 12 visitas al mes.',
+        honesto: 'El Pase Libre yendo 3 veces te sale $3.500 la visita. No te lo vamos a vender.',
+      },
+      5: {
+        plan: 'Pase Libre', precio: '$42.000', visita: '$2.100',
+        detalle: 'Todos los días, todas las clases, sin límite. Son 20 visitas al mes.',
+        honesto: 'Recién desde 4 veces por semana el Libre empieza a rendir.',
+      },
+    }
+
+    const campos = {
+      plan: document.querySelector('[data-plan]'),
+      precio: document.querySelector('[data-precio]'),
+      visita: document.querySelector('[data-visita]'),
+      detalle: document.querySelector('[data-detalle]'),
+      honesto: document.querySelector('[data-honesto]'),
+    }
+    const botones = [...document.querySelectorAll('[data-freq]')]
+
+    function pintar(n) {
+      const p = PLANES[n]
+      if (!p) return
+      campos.plan.textContent = p.plan
+      campos.precio.textContent = p.precio
+      campos.visita.textContent = p.visita
+      campos.detalle.textContent = p.detalle
+      campos.honesto.textContent = p.honesto
+      for (const b of botones) {
+        const on = b.dataset.freq === n
+        b.classList.toggle('is-on', on)
+        b.setAttribute('aria-pressed', String(on))
+      }
+    }
+
+    for (const b of botones) {
+      b.addEventListener('click', () => {
+        const n = b.dataset.freq
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+        if (document.startViewTransition && !reduce) {
+          document.startViewTransition(() => pintar(n))
+        } else {
+          pintar(n)
+        }
+      })
+    }
+  </script>
+</body>
+</html>
+
+<style is:global>
+  :root {
+    --ink: #0c0c0d;
+    --panel: #141416;
+    --paper: #f2f0eb;
+    --gray: #9a9a94;
+    --dim: #56565c;
+    --dimmer: #3a3a40;
+    --line: #26262a;
+    --line2: #3a3a40;
+    --accent: #e8552f;
+    --pad: 22px;
+    --demo-notice-fg: #56565c;
+    --demo-notice-accent: #e8552f;
+  }
+  @media (min-width: 960px) { :root { --pad: 64px; } }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--gray);
+    font-family: Chivo, 'Helvetica Neue', Arial, sans-serif;
+    overflow-x: hidden;
+  }
+
+  .d {
+    font-family: Archivo, 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 900;
+    color: var(--paper);
+    margin: 0;
+    letter-spacing: -0.045em;
+    line-height: 0.88;
+    text-transform: uppercase;
+  }
+  .b { margin: 0; line-height: 1.6; }
+  .tag {
+    font-family: Archivo, Arial, sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0;
+  }
+  .tag--dim { color: var(--dim); }
+  .tag--off { color: var(--dimmer); }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: #ff7a57; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    padding: 16px 28px;
+    background: var(--accent);
+    color: var(--ink);
+    border: 1px solid var(--accent);
+    font-family: Archivo, Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .btn:hover { background: #ff7a57; border-color: #ff7a57; color: var(--ink); }
+  .btn--ghost { background: transparent; color: var(--paper); border-color: var(--line2); }
+  .btn--ghost:hover { background: transparent; color: var(--paper); border-color: var(--paper); }
+
+  /* Revelado del titular: cada línea sube desde su propia máscara. */
+  .mask { overflow: hidden; display: block; }
+  .mask > span { display: block; animation: subir 0.82s cubic-bezier(0.16, 0.84, 0.3, 1) both; }
+  @keyframes subir { from { transform: translateY(105%); } }
+
+  /* ── Nav ── */
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px var(--pad);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav__brand { display: flex; align-items: baseline; gap: 11px; }
+  .nav__brand:hover { color: inherit; }
+  .nav__name { font-size: 24px; letter-spacing: -0.05em; }
+  .nav__sub { color: var(--dim); }
+  .nav__links { display: none; gap: 34px; }
+  .nav__links a { font-size: 14px; color: var(--gray); }
+  .nav__cta { min-height: 46px; padding: 13px 22px; font-size: 13px; }
+  @media (min-width: 960px) {
+    .nav { padding: 26px var(--pad); }
+    .nav__name { font-size: 30px; }
+    .nav__links { display: flex; }
+  }
+
+  /* ── Hero ── */
+  .hero { padding: 40px var(--pad) 0; }
+  .hero .tag { margin-bottom: 22px; }
+  .hero__h1 { font-size: clamp(50px, 9.2vw, 134px); }
+  .hero__lead { font-size: clamp(17px, 1.6vw, 20px); margin-top: 26px; max-width: 560px; }
+  @media (min-width: 960px) { .hero { padding-top: 74px; } }
+
+  /* ── Selector ── */
+  .elegir { padding: 36px var(--pad) 0; }
+  .elegir__grid {
+    display: grid;
+    gap: 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 28px 0 32px;
+  }
+  @media (min-width: 1080px) {
+    .elegir { padding-top: 56px; }
+    .elegir__grid { grid-template-columns: 520px minmax(0, 1fr); gap: 80px; padding: 44px 0 52px; align-items: start; }
+  }
+
+  .freqs { display: flex; gap: 10px; margin-top: 16px; }
+  .freq {
+    flex-grow: 1;
+    min-height: 96px;
+    padding: 18px 0 15px;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--paper);
+    cursor: pointer;
+    text-align: center;
+    font-family: inherit;
+    transition: background 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+  }
+  .freq:hover { border-color: var(--line2); }
+  .freq.is-on { background: var(--accent); border-color: var(--accent); color: var(--ink); }
+  .freq__n { font-size: clamp(42px, 4.4vw, 58px); line-height: 1; color: inherit; display: block; }
+  .freq__l {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 7px;
+    color: var(--dim);
+  }
+  .freq.is-on .freq__l { color: var(--ink); }
+  .freqs__nota { font-size: 14px; margin-top: 18px; color: #6e6e68; }
+  @media (min-width: 960px) { .freq { min-height: 110px; padding: 24px 0 20px; } }
+
+  .panel { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 26px; }
+  .panel__plan { font-size: clamp(36px, 3.8vw, 54px); color: var(--accent); margin-top: 12px; view-transition-name: plan; }
+  .panel__nums { display: flex; align-items: flex-end; gap: 30px; margin-top: 22px; }
+  .panel__k { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); }
+  .panel__v { font-size: clamp(32px, 3.2vw, 46px); margin-top: 6px; }
+  .panel__sep { width: 1px; height: 44px; background: var(--line); }
+  .panel__detalle { font-size: 15.5px; margin-top: 22px; max-width: 440px; }
+  .panel__honesto {
+    font-size: 15.5px;
+    margin: 13px 0 0;
+    max-width: 440px;
+    color: var(--accent);
+    font-style: italic;
+    line-height: 1.6;
+    view-transition-name: honesto;
+  }
+  .panel__cta { display: flex; flex-direction: column; gap: 10px; margin-top: 28px; }
+  @media (min-width: 640px) { .panel__cta { flex-direction: row; } }
+  @media (min-width: 1080px) {
+    .panel { border-top: 0; border-left: 1px solid var(--line); margin-top: 0; padding: 0 0 0 60px; }
+  }
+
+  .ask { margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .ask__row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+  .chip {
+    font-family: Chivo, Arial, sans-serif;
+    font-size: 13.5px;
+    color: var(--paper);
+    background: transparent;
+    border: 1px solid var(--line2);
+    padding: 10px 15px;
+    min-height: 40px;
+    cursor: pointer;
+    transition: border-color 0.18s ease, color 0.18s ease;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Foto a página completa ──
+     Van de a una y en momentos distintos de la página. Juntas competían: las
+     dos son densas y llenas de gente, y ninguna ganaba. Separadas, cada una
+     tiene su momento y además cortan el ritmo de la lectura. */
+  .foto {
+    position: relative;
+    margin: 0;
+    height: clamp(320px, 44vw, 620px);
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    /* Bajarles un punto la saturación las integra a la paleta casi negra.
+       Sin esto la foto a todo color queda pegada encima del diseño. */
+    filter: saturate(0.82) contrast(1.06);
+  }
+
+  /* El efecto: la imagen entra apenas ampliada y se acomoda a medida que
+     aparece. Es una animación atada al scroll, sin una línea de JavaScript.
+     Donde el navegador no la soporta, la foto se ve normal y listo. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .foto img {
+        animation: asentar linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 55%;
+      }
+      @keyframes asentar {
+        from { transform: scale(1.14); opacity: .55; }
+        to { transform: scale(1); opacity: 1; }
+      }
+    }
+  }
+
+  /* ── Secciones ── */
+  .section { padding: 56px var(--pad); border-top: 1px solid var(--line); }
+  @media (min-width: 960px) { .section { padding: 96px var(--pad) 88px; } }
+
+  .head { margin-bottom: 32px; }
+  .head .tag { margin-bottom: 18px; }
+  .head__h { font-size: clamp(46px, 5.8vw, 82px); }
+  .head__nota { font-size: 15.5px; margin-top: 16px; max-width: 380px; }
+  @media (min-width: 960px) {
+    .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 60px; margin-bottom: 46px; }
+    .head__nota { margin-top: 0; padding-bottom: 10px; }
+  }
+
+  /* ── Grilla de clases: una sola marcación, con scroll propio en pantalla chica ── */
+  .grilla__scroll { overflow-x: auto; border-top: 1px solid var(--line2); }
+  .grilla { min-width: 720px; }
+  .grilla__cab,
+  .grilla__fila {
+    display: grid;
+    grid-template-columns: 92px repeat(6, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+  }
+  .grilla__cab { padding: 0; }
+  .grilla__dia { font-size: 14px; color: var(--dim); padding: 15px 0 15px 13px; letter-spacing: 0.08em; }
+  .grilla__fila { animation: entrar 0.5s ease both; animation-delay: calc(var(--i) * 0.06s); }
+  @keyframes entrar { from { opacity: 0; transform: translateY(10px); } }
+  .grilla__hora { font-size: clamp(24px, 2.6vw, 34px); padding: 20px 0; letter-spacing: -0.03em; }
+  .grilla__celda { padding: 20px 13px; border-left: 1px solid var(--line); display: flex; align-items: center; }
+  .grilla__clase { font-size: 16px; color: var(--accent); letter-spacing: -0.01em; }
+  .grilla__vacia { display: block; width: 14px; height: 1px; background: var(--line); }
+  .grilla__pie { font-size: 13.5px; color: var(--dim); margin-top: 18px; }
+  @media (min-width: 960px) { .grilla { min-width: 0; } .grilla__cab, .grilla__fila { grid-template-columns: 108px repeat(6, minmax(0, 1fr)); } }
+
+  /* ── Planes ── */
+  .planes { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line2); }
+  .planes li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 14px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+    align-items: baseline;
+  }
+  .planes__n { font-size: clamp(21px, 2vw, 30px); }
+  .planes__d { font-size: 13.5px; grid-column: 1 / -1; }
+  .planes__p { font-size: clamp(25px, 2.6vw, 36px); color: var(--accent); letter-spacing: -0.04em; text-align: right; }
+  @media (min-width: 960px) {
+    .planes li { grid-template-columns: 300px minmax(0, 1fr) 200px; gap: 40px; padding: 26px 0; }
+    .planes__d { grid-column: auto; font-size: 15.5px; }
+  }
+
+  /* ── Marquesina ── */
+  .banda { background: var(--accent); padding: 44px 0 48px; overflow: hidden; }
+  .banda__tag { color: var(--ink); opacity: 0.55; margin: 0 0 22px var(--pad); }
+  .marquesina { display: flex; width: max-content; animation: correr 32s linear infinite; }
+  .marquesina:hover { animation-play-state: paused; }
+  .marquesina .d { font-size: clamp(36px, 4.4vw, 62px); color: var(--ink); white-space: nowrap; padding-right: 30px; line-height: 0.95; }
+  @keyframes correr { to { transform: translateX(-50%); } }
+
+  /* ── Dónde ── */
+  .donde { display: grid; border-top: 1px solid var(--line); }
+  .donde__info { padding: 52px var(--pad); }
+  .donde__info .tag { margin-bottom: 18px; }
+  .donde__h { font-size: clamp(40px, 4.2vw, 58px); }
+  .donde__p { font-size: 16px; margin-top: 14px; }
+  .donde__rows { list-style: none; margin: 26px 0 0; padding: 0; border-top: 1px solid var(--line); }
+  .donde__rows li { display: flex; justify-content: space-between; align-items: baseline; padding: 15px 0; border-bottom: 1px solid var(--line); }
+  .donde__rows span:first-child { font-size: 14.5px; color: var(--paper); }
+  .donde__rows .d { font-size: 16px; }
+  .donde__rows .is-off span:first-child, .donde__rows .is-off .d { color: var(--dim); }
+
+  .mapa { position: relative; min-height: 220px; background: var(--panel); overflow: hidden; display: flex; align-items: flex-end; padding: 22px var(--pad); }
+  .mapa__grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, #1c1c1f 0 1px, transparent 1px 50px),
+      repeating-linear-gradient(90deg, #1c1c1f 0 1px, transparent 1px 50px);
+  }
+  .mapa__av { position: absolute; width: 160%; height: 15px; background: #1c1c1f; transform: rotate(-11deg); top: 46%; }
+  .mapa__pin { position: absolute; top: 50%; left: 50%; width: 15px; height: 15px; background: var(--accent); transform: translate(-50%, -50%); }
+  .mapa__cap { position: relative; font-size: 12.5px; color: var(--dim); }
+  @media (min-width: 960px) {
+    .donde { grid-template-columns: 1fr 1fr; }
+    .donde__info { padding: 80px var(--pad); }
+    .mapa { min-height: 440px; border-left: 1px solid var(--line); padding: 40px; }
+  }
+
+  /* ── Pie ── */
+  .pie { padding: 44px var(--pad) 40px; border-top: 1px solid var(--line); }
+  .pie__top { display: flex; flex-direction: column; gap: 32px; padding-bottom: 34px; }
+  .pie__marca { font-size: clamp(34px, 3.4vw, 46px); }
+  .pie__top .b { font-size: 14px; margin-top: 11px; }
+  .pie__cols { display: flex; gap: 56px; }
+  .pie__cols > div { display: flex; flex-direction: column; gap: 11px; }
+  .pie__cols a { font-size: 14.5px; color: var(--gray); }
+  .pie__bar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+  }
+  .pie__bar .b { font-size: 12.5px; color: #6e6e68; }
+  @media (min-width: 960px) {
+    .pie { padding: 62px var(--pad) 40px; }
+    .pie__top { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 60px; padding-bottom: 40px; }
+    .pie__bar { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 40px; }
+    .pie__bar .b { flex-shrink: 0; }
+  }
+
+  /* Las View Transitions del cambio de plan. */
+  @media (prefers-reduced-motion: reduce) {
+    .mask > span, .grilla__fila, .marquesina { animation: none; }
+    .freq, .chip { transition: none; }
+  }
+</style>
