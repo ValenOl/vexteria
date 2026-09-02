@@ -16,7 +16,8 @@
     "db:seed": "pnpm --filter @vexteria/db seed",
     "verificar": "bash scripts/verificar.sh",
     "check:env": "bash scripts/check-env.sh",
-    "check:gemini": "pnpm --filter @vexteria/core exec tsx scripts/check-gemini.mts"
+    "check:gemini": "pnpm --filter @vexteria/core exec tsx scripts/check-gemini.mts",
+    "probar:prompt": "pnpm --filter @vexteria/core exec tsx scripts/probar-prompt.mts"
   },
   "devDependencies": {
     "turbo": "^2.5.5",
