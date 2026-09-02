@@ -1,0 +1,28 @@
+---
+/**
+ * Botón que abre el chat y le manda una pregunta ya escrita.
+ *
+ * Es el mecanismo que le da protagonismo al chat DENTRO del contenido, en vez
+ * de dejarlo escondido en la esquina (decisión F). El visitante no tiene que
+ * pensar qué escribir: toca y la conversación arranca sola.
+ *
+ * El `data-vexter-ask` lo maneja el widget con un listener delegado, así que
+ * funciona en cualquier parte de la página y no necesita JavaScript propio.
+ * Sin `ask`, el botón solo abre el chat.
+ *
+ * Deliberadamente SIN estilos de identidad: cada sitio le da su forma con la
+ * clase que le pase. Si el chip se viera igual en los tres sitios, sería la
+ * pista de que son la misma plantilla.
+ */
+interface Props {
+  /** Pregunta que se manda al tocar. Si no viene, solo abre el chat. */
+  ask?: string
+  class?: string
+}
+
+const { ask, class: className } = Astro.props
+---
+
+<button class={className} type="button" data-vexter-ask={ask} data-vexter-open={ask ? undefined : ''}>
+  <slot />
+</button>

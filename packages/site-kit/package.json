@@ -1,0 +1,19 @@
+{
+  "name": "@vexteria/site-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./Head.astro": "./src/Head.astro",
+    "./ChatWidget.astro": "./src/ChatWidget.astro",
+    "./AskChip.astro": "./src/AskChip.astro",
+    "./DemoNotice.astro": "./src/DemoNotice.astro",
+    "./core": "./src/core.ts"
+  },
+  "scripts": {
+    "typecheck": "echo 'los .astro los chequea cada sitio con astro check'"
+  },
+  "peerDependencies": {
+    "astro": "^7.0.0"
+  }
+}

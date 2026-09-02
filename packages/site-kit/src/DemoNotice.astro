@@ -1,0 +1,45 @@
+---
+/**
+ * Aviso de que el negocio es ficticio. Regla §7, INNEGOCIABLE.
+ *
+ * Vive acá por un motivo concreto: si estuviera copiado en cada sitio, algún
+ * día falta en uno. Acá es imposible olvidárselo.
+ *
+ * Y no es una obligación molesta, es el mejor argumento de venta que hay: los
+ * precios son inventados, pero el asistente es real y contesta de verdad. Eso
+ * convierte mejor que cualquier testimonio falso, y no es frágil.
+ *
+ * Los colores salen de variables CSS que define cada sitio, así el aviso se
+ * integra a su paleta en vez de parecer pegado encima.
+ */
+interface Props {
+  /** Nombre del negocio ficticio, ej. "El Consultorio Del Valle". */
+  business: string
+  /** Qué es lo inventado, ej. "los precios y los profesionales". */
+  fictional?: string
+}
+
+const { business, fictional = 'los precios y los datos' } = Astro.props
+---
+
+<p class="demo-notice">
+  <strong>Esto es una demostración.</strong>
+  {business} no existe: {fictional} son ficticios. El asistente del chat sí es real
+  y responde de verdad.
+</p>
+
+<style>
+  .demo-notice {
+    margin: 0;
+    max-width: 640px;
+    font-size: 13px;
+    line-height: 1.55;
+    /* Cada sitio define estas variables en su paleta. Los valores de respaldo
+       son neutros para que nunca quede texto invisible. */
+    color: var(--demo-notice-fg, #7a908d);
+  }
+  .demo-notice strong {
+    color: var(--demo-notice-accent, #c0a882);
+    font-weight: 600;
+  }
+</style>

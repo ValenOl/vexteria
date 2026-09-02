@@ -63,6 +63,9 @@ importers:
 
   apps/demo-odonto:
     dependencies:
+      '@vexteria/site-kit':
+        specifier: workspace:*
+        version: link:../../packages/site-kit
       astro:
         specifier: ^7.2.10
         version: 7.2.10(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.3)(@types/node@24.13.3)(@upstash/redis@1.38.3)(tsx@4.23.13)
@@ -108,6 +111,12 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+
+  packages/site-kit:
+    dependencies:
+      astro:
+        specifier: ^7.0.0
+        version: 7.2.10(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.3)(@types/node@24.13.3)(@upstash/redis@1.38.3)(tsx@4.23.13)
 
 packages:
 

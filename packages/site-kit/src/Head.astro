@@ -1,0 +1,47 @@
+---
+/**
+ * El `<head>` de cualquier sitio de Vexter IA.
+ *
+ * La ESTRUCTURA se comparte (charset, viewport, SEO, favicon, precarga de
+ * fuentes). El CONTENIDO no: título, descripción y tipografías los pone cada
+ * sitio, porque son parte de su identidad.
+ *
+ * `fonts` recibe la URL de Google Fonts de ESE sitio. Es a propósito que no
+ * haya una tipografía por defecto: si la hubiera, todos los sitios terminarían
+ * con la misma y ahí empieza la cara de plantilla.
+ */
+interface Props {
+  title: string
+  description: string
+  /** URL completa del stylesheet de Google Fonts de este sitio. */
+  fonts?: string
+  /** Las demos no se indexan: son negocios ficticios (§7). */
+  noindex?: boolean
+  favicon?: string
+}
+
+const { title, description, fonts, noindex = false, favicon = '/favicon.svg' } = Astro.props
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<title>{title}</title>
+<meta name="description" content={description} />
+{noindex && <meta name="robots" content="noindex" />}
+
+<link rel="icon" href={favicon} type="image/svg+xml" />
+
+{
+  fonts && (
+    <>
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link rel="stylesheet" href={fonts} />
+    </>
+  )
+}
+
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content="website" />

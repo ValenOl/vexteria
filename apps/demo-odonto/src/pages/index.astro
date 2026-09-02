@@ -10,10 +10,17 @@
  * El widget se carga desde el core (apps/core). En dev apunta a localhost:3001;
  * en producción, al dominio del core.
  */
+import Head from '@vexteria/site-kit/Head.astro'
+import ChatWidget from '@vexteria/site-kit/ChatWidget.astro'
+import DemoNotice from '@vexteria/site-kit/DemoNotice.astro'
+import AskChip from '@vexteria/site-kit/AskChip.astro'
 import Logo from '../components/Logo.astro'
 
-const CORE = import.meta.env.PUBLIC_CORE_URL ?? 'http://localhost:3001'
 const TENANT = 'demo-odonto-delvalle'
+
+/** Tipografías de ESTE sitio. Cada demo tiene la suya: es su identidad. */
+const FUENTES =
+  'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Karla:wght@400;500;600&display=swap'
 
 const precios = [
   { t: 'Consulta y diagnóstico', d: 'Se bonifica si hacés el tratamiento acá', p: '$18.000' },
@@ -51,20 +58,11 @@ const faqs = [
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Consultorio Odontológico Del Valle · Villa Crespo, Buenos Aires</title>
-  <meta
-    name="description"
-    content="Odontología general, estética, ortodoncia e implantes en Villa Crespo, Buenos Aires. El plan y los precios en la primera visita, los mismos dos profesionales siempre. Turnos por chat, las 24 horas."
-  />
-  <meta name="robots" content="noindex" />
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300;1,6..72,400&family=Karla:wght@400;500;600&display=swap"
+  <Head
+    title="Consultorio Odontológico Del Valle · Villa Crespo, Buenos Aires"
+    description="Odontología general, estética, ortodoncia e implantes en Villa Crespo, Buenos Aires. El plan y los precios en la primera visita, los mismos dos profesionales siempre. Turnos por chat, las 24 horas."
+    fonts={FUENTES}
+    noindex
   />
 </head>
 
@@ -106,9 +104,9 @@ const faqs = [
       <div class="hero__ask">
         <span class="lbl">Preguntale al asistente</span>
         <div class="hero__ask-row">
-          <button class="ask-chip" data-vexter-ask="¿Cuánto sale una limpieza?">¿Cuánto sale una limpieza?</button>
-          <button class="ask-chip" data-vexter-ask="¿Trabajan con OSDE?">¿Trabajan con OSDE?</button>
-          <button class="ask-chip" data-vexter-ask="Quiero un turno para esta semana">Quiero un turno esta semana</button>
+          <AskChip class="ask-chip" ask="¿Cuánto sale una limpieza?">¿Cuánto sale una limpieza?</AskChip>
+          <AskChip class="ask-chip" ask="¿Trabajan con OSDE?">¿Trabajan con OSDE?</AskChip>
+          <AskChip class="ask-chip" ask="Quiero un turno para esta semana">Quiero un turno esta semana</AskChip>
         </div>
       </div>
     </div>
@@ -215,12 +213,12 @@ const faqs = [
       </div>
     </div>
     <div class="assistant__grid">
-      <button class="ask-chip ask-chip--lg" data-vexter-ask="¿Cuánto sale una limpieza?">¿Cuánto sale una limpieza?</button>
-      <button class="ask-chip ask-chip--lg" data-vexter-ask="¿Cómo es un blanqueamiento?">¿Cómo es un blanqueamiento?</button>
-      <button class="ask-chip ask-chip--lg" data-vexter-ask="¿Trabajan con Swiss Medical?">¿Trabajan con Swiss Medical?</button>
-      <button class="ask-chip ask-chip--lg" data-vexter-ask="Quiero un turno para esta semana">Quiero un turno esta semana</button>
-      <button class="ask-chip ask-chip--lg" data-vexter-ask="Se me rompió un diente, ¿me atienden hoy?">Se me rompió un diente</button>
-      <button class="ask-chip ask-chip--lg" data-vexter-ask="¿Puedo pagar con débito?">¿Puedo pagar con débito?</button>
+      <AskChip class="ask-chip ask-chip--lg" ask="¿Cuánto sale una limpieza?">¿Cuánto sale una limpieza?</AskChip>
+      <AskChip class="ask-chip ask-chip--lg" ask="¿Cómo es un blanqueamiento?">¿Cómo es un blanqueamiento?</AskChip>
+      <AskChip class="ask-chip ask-chip--lg" ask="¿Trabajan con Swiss Medical?">¿Trabajan con Swiss Medical?</AskChip>
+      <AskChip class="ask-chip ask-chip--lg" ask="Quiero un turno para esta semana">Quiero un turno esta semana</AskChip>
+      <AskChip class="ask-chip ask-chip--lg" ask="Se me rompió un diente, ¿me atienden hoy?">Se me rompió un diente</AskChip>
+      <AskChip class="ask-chip ask-chip--lg" ask="¿Puedo pagar con débito?">¿Puedo pagar con débito?</AskChip>
     </div>
   </section>
 
@@ -383,28 +381,16 @@ const faqs = [
       </div>
     </div>
     <div class="foot__bar">
-      <p class="k foot__demo">
-        <strong>Esto es una demostración.</strong> El Consultorio Del Valle no
-        existe: los precios y los profesionales son ficticios. El asistente del
-        chat sí es real y responde de verdad.
-      </p>
+      <DemoNotice business="El Consultorio Del Valle" fictional="los precios y los profesionales" />
       <p class="k">Sitio y asistente de IA por <a href="https://vexteria.com">Vexter IA</a></p>
     </div>
   </footer>
 
-  <!--
-    El widget real del core. `data-teaser` cuelga una burbuja sobre el botón y
-    `data-open="desktop"` lo abre solo una vez por sesión en pantalla ancha —
-    en celular taparía toda la página. Los botones [data-vexter-ask] de arriba
-    también lo manejan.
-  -->
-  <script
-    src={`${CORE}/chat.js`}
-    data-tenant={TENANT}
-    data-teaser="¿Tenés una duda? Preguntame, te respondo al toque."
-    data-open="desktop"
-    is:inline
-  ></script>
+  <ChatWidget
+    tenant={TENANT}
+    teaser="¿Tenés una duda? Preguntame, te respondo al toque."
+    open="desktop"
+  />
 </body>
 </html>
 

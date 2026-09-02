@@ -1,0 +1,31 @@
+---
+/**
+ * El widget de chat. Decisión A4: un solo tag y el cliente no configura nada.
+ *
+ * Vive acá y no copiado en cada sitio porque el día que cambie el contrato del
+ * widget (un atributo nuevo, otra forma de abrir), se toca UN archivo y llega a
+ * todos los sitios. Copiado en tres lados, algún día uno queda viejo.
+ *
+ * `open="desktop"` abre el panel una vez por sesión solo en pantallas anchas.
+ * En celular taparía toda la página del cliente, por eso nunca es el default.
+ */
+import { CORE_URL } from './core.ts'
+
+interface Props {
+  /** Slug del tenant, ej. "demo-odonto-delvalle". */
+  tenant: string
+  /** Burbuja que cuelga sobre el botón. Sin esto, el chat pasa desapercibido. */
+  teaser?: string
+  /** `"desktop"` abre una vez por sesión en ≥900px. `"true"` siempre. */
+  open?: 'desktop' | 'true'
+}
+
+const { tenant, teaser, open } = Astro.props
+---
+
+<script
+  src={`${CORE_URL}/chat.js`}
+  data-tenant={tenant}
+  data-teaser={teaser}
+  data-open={open}
+  is:inline></script>
