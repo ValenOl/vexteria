@@ -1,8 +1,11 @@
 packages:
   - "apps/*"
   - "packages/*"
+# esbuild necesita correr su postinstall para bajar el binario nativo.
+# Sin esto pnpm aborta el install con ERR_PNPM_IGNORED_BUILDS (falla el
+# deploy) y en local tsx queda colgado sin mensaje de error. Ver §11.
 allowBuilds:
-  esbuild: set this to true or false
+  esbuild: true
 minimumReleaseAgeExclude:
   - '@ai-sdk/anthropic@4.0.48'
   - '@ai-sdk/google-vertex@5.0.74'
