@@ -9,6 +9,10 @@
  *
  * Los `rewrites` de vercel.json se aplican DESPUÉS del filesystem, así que el
  * archivo estático gana sobre la función. La ruta de Hono queda para desarrollo.
+ *
+ * OJO: el `build` del core compila el widget primero a propósito. Vercel solo
+ * corre el build de ESTE paquete (Root Directory = apps/core), así que no puede
+ * confiar en que Turbo haya compilado las dependencias como pasa en local.
  */
 import { copyFile, mkdir } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
