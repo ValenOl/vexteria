@@ -1,7 +1,7 @@
 # AGENTS.md — Vexter IA
 
 > **Fuente de verdad viva del proyecto.** Todo agente (y humano) que trabaje acá lee este archivo primero y lo actualiza al terminar.
-> Última actualización: **2026-09-02** · Estado: **El core está EN PRODUCCIÓN y responde.** Demo 1 lista, falta publicarla.
+> Última actualización: **2026-09-02** · Estado: **Core en producción y LAS 3 DEMOS CONSTRUIDAS.** Falta publicarlas.
 > **Sin bloqueantes.** https://vexteria-core.vercel.app · Modelo primario: `gemini-2.5-flash-lite` (decisión E).
 
 ---
@@ -13,37 +13,60 @@
 > verificados desde afuera. Latencia real medida: **1,7s total, 1,5s al primer
 > byte**. La demo 1 está terminada pero todavía corre solo en local.
 
-### 1. LO PRIMERO: publicar el sitio de la demo
+### 1. LO PRIMERO: publicar las tres demos
 
-Es lo único que separa el proyecto de tener un link para mandar por WhatsApp
-o poner en un anuncio. Astro en Vercel no tiene la fricción que tuvo el core.
+Es lo único que separa el proyecto de tener links para mandar por WhatsApp o
+poner en un anuncio. Astro en Vercel no tiene la fricción que tuvo el core.
+
+Para cada una (`demo-odonto`, `demo-gym`, `demo-inmo`):
 
 ```bash
-cd apps/demo-odonto
-npx vercel link --yes --project vexteria-demo-odonto
-npx vercel env add PUBLIC_CORE_URL production   # valor: https://vexteria-core.vercel.app
+cd apps/demo-gym
+npx vercel link --yes --project vexteria-demo-gym
+npx vercel env add PUBLIC_CORE_URL production   # https://vexteria-core.vercel.app
 npx vercel git connect https://github.com/ValenOl/vexteria --yes
 ```
-Root Directory del proyecto = `apps/demo-odonto`.
+Root Directory de cada proyecto = su carpeta en `apps/`.
 
 ### 2. Levantar en local
 
 ```bash
 pnpm check:env                          # credenciales
 pnpm --filter @vexteria/core dev        # terminal 1 → :3001
+
 # El dev server de Astro se CAE a los 30s en WSL leyendo /mnt/c.
-# Se usa build estático:
-cd apps/demo-odonto && npx astro build && (cd dist && python3 -m http.server 4321)
-# abrir http://localhost:4321
+# Se usa build estático, un puerto por demo:
+cd apps/demo-odonto && npx astro build && (cd dist && python3 -m http.server 4321) &
+cd apps/demo-gym    && npx astro build && (cd dist && python3 -m http.server 4322) &
+cd apps/demo-inmo   && npx astro build && (cd dist && python3 -m http.server 4323) &
 ```
+
+| Demo | Puerto | Tenant |
+|---|---|---|
+| Consultorio Del Valle | 4321 | `demo-odonto-delvalle` |
+| Gimnasio Forma | 4322 | `demo-gym-forma` |
+| Inmobiliaria Norte | 4323 | `demo-inmo-norte` |
+
+### 2b. Escribir el prompt de un tenant nuevo
+
+```bash
+pnpm probar:prompt scripts/prompts/<caso>.json
+```
+Corre la conversación contra los modelos y muestra respuesta, latencia y costo,
+sin tocar Neon ni levantar el core. **Hacelo ANTES de diseñar el sitio**: la
+capacidad del bot define el concepto de la demo (decisión I).
+
+Aprendizaje del banco de pruebas: una regla que el modelo ignora suele
+cumplirse cuando se le agrega **prioridad explícita y un ejemplo concreto**.
+La regla sola no alcanza.
 
 ### 3. Y seguir con esto, en este orden
 
 | # | Tarea | Por qué primero |
 |---|---|---|
-| 1 | **Publicar `apps/demo-odonto`** | Sin URL pública no hay video de Instagram, ni anuncio, ni nada que mostrar. |
-| 2 | **Mapa de Google** (decisión G, §9) | Usar **Maps Embed API**: gratis e ilimitada. La dirección sale del tenant. |
-| 3 | Demos 2 y 3 (gimnasio, inmobiliaria) | Recién al armar la segunda se extrae `packages/site-kit`. No antes. |
+| 1 | **Publicar las 3 demos** en Vercel | Sin URL pública no hay video de Instagram, ni anuncio, ni nada que mostrar. Un proyecto por app, Root Directory `apps/demo-*`, con `PUBLIC_CORE_URL=https://vexteria-core.vercel.app`. |
+| 2 | **Mandarle la demo del rubro a 20 prospectos** | Antes de gastar un peso en publicidad. Si 2 contestan, hay negocio. Si de 20 no contesta ninguno, la oferta está mal y te enteraste gratis. |
+| 3 | **Mapa de Google** (decisión G, §9) | Maps Embed API: gratis e ilimitada. La dirección sale del tenant. |
 | 4 | **Context caching** (§4) | Optimización de costo, y hoy el costo es casi cero. No corre apuro. |
 | 5 | vexteria.com con el bot que agenda | La demo más importante de todas (§6). |
 
@@ -151,8 +174,11 @@ vexteria/
 │  ├─ core/          # API Hono — el cerebro multi-tenant
 │  ├─ widget/        # embebible, Vite lib mode → chat.js
 │  ├─ web/           # vexteria.com (Astro) + bot calificador
-│  └─ demo-odonto/   # demo 1: Consultorio Del Valle (Astro) — EN CURSO
+│  ├─ demo-gym/      # demo 2: Gimnasio Forma (Astro)
+│  ├─ demo-inmo/     # demo 3: Inmobiliaria Norte (Astro)
+│  └─ demo-odonto/   # demo 1: Consultorio Del Valle (Astro)
 ├─ packages/
+│  ├─ site-kit/      # lo que comparten TODOS los sitios (4 componentes)
 │  ├─ db/            # schema Drizzle + migraciones
 │  └─ shared/        # tipos del contrato de chat
 └─ AGENTS.md
@@ -439,14 +465,24 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
 - [x] **Bot verificado end-to-end contra Vertex** (`/prueba`): precio correcto de la base de conocimiento + guarda de tema aguantó una pregunta fuera de rubro
 - [ ] Context caching — la palanca de costo más grande (§4)
 
-### 🟡 Fase 2 — Las 3 demos (semana 3) ← **EN CURSO**
-- [~] **Demo 1: `apps/demo-odonto`** (Astro) — landing de una página, estilo
-  editorial cálido (Newsreader + Karla, crema + teal, textura de papel). Fotos
-  y logo del cliente vectorizado. Widget embebido con protagonismo (chips de
-  preguntas en el hero + banda "El asistente" + teaser + auto-open desktop).
-  Datos = seed.ts del tenant. Falta: mapa real, iterar diseño con feedback.
-- [ ] Demo 2 y 3 (gimnasio, inmobiliaria) — al armar la 2ª se extrae `packages/site-kit`
-- [ ] 3 tenants con su prompt, conocimiento y tools
+### 🟡 Fase 2 — Las 3 demos (semana 3) ← **CONSTRUIDAS, falta publicarlas**
+- [x] **`packages/site-kit`** extraído: ChatWidget, DemoNotice, Head y AskChip.
+  Solo lo que ya estaba fijado por una decisión y no puede variar entre rubros.
+- [x] **Demo 1: `apps/demo-odonto`** — editorial cálido. Newsreader + Karla,
+  crema y teal, textura de papel. Fotos reales y logo vectorizado.
+  El bot contesta con datos y agenda.
+- [x] **Demo 2: `apps/demo-gym`** — cartel brutalista. Archivo + Chivo
+  (Omnibus-Type, fundición argentina), casi negro y naranja. La grilla de
+  horarios como pieza de firma, marquesina, revelado al scroll sin JS.
+  El bot RECOMIENDA un plan y dice cuándo el caro no conviene.
+- [x] **Demo 3: `apps/demo-inmo`** — dossier de arquitectura. Syne + IBM Plex
+  Sans y Mono, papel frío y navy. El índice completo con filtro en vivo que,
+  cuando no encuentra nada, dice lo mismo que el bot: "no tengo nada así".
+  El bot FILTRA sobre inventario y no inventa propiedades (probado).
+- [x] Los 3 tenants cargados en Neon con su prompt medido
+- [ ] **Publicar las tres** en Vercel (Root Directory por app, `PUBLIC_CORE_URL`)
+- [ ] Mapa real de Google en las tres (Maps Embed API, decisión G)
+- [ ] Fotos de la inmobiliaria (fachada). Las otras dos ya tienen.
 - [ ] Verificar que el core soporta los 3 rubros sin tocar código
 
 ### ⬜ Fase 3 — Web propia + Instagram (semana 4)
@@ -476,6 +512,8 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
 | 2026-09-02 | Backend único multi-tenant | Escalabilidad de mantenimiento (A1). |
 | 2026-09-02 | Gemini 2.5 Flash como default, detrás de interfaz propia | Mejor relación costo/calidad; los precios cambian (§4). |
 | 2026-09-02 | **F — Core desplegado en Vercel como servidor Node nativo**, no como función con adaptador | `src/server.ts` ya estaba escrito para esto (lee PORT, tolera que no haya .env). Se probó primero con `api/index.ts` + `hono/vercel` + rewrites y fue peor: más piezas, más superficie de error. `vercel.json` quedó en una línea. |
+| 2026-09-02 | **H — Cada demo prueba una CAPACIDAD distinta del producto**, no tres skins de lo mismo | Si las tres contestan preguntas frecuentes, el prospecto ve tres veces la misma función. Así el argumento se acumula: el consultorio contesta con datos y agenda, el gimnasio razona sobre opciones y recomienda, la inmobiliaria filtra sobre inventario sin alucinar. El que ve las tres entiende que es un sistema, no un contestador. |
+| 2026-09-02 | **I — Escribir y MEDIR el prompt antes de diseñar el sitio** | La capacidad del bot define el concepto de la demo. Si el modelo no puede hacerlo, el diseño entero cambia. Con `pnpm probar:prompt` eso se sabe en dos minutos en vez de después de construir la web. Se usó en las demos 2 y 3, y por eso salieron mucho más rápido que la 1. |
 | 2026-09-02 | **G — El mapa va con Maps Embed API, no con Maps JavaScript API** | La Embed es **gratis e ilimitada**; la JS sale ~$7 cada 1.000 cargas y no aporta nada acá. La dirección sale del tenant, así que un cliente nuevo no requiere copiar un iframe a mano (misma lógica que A1). La key de Maps SÍ va en el HTML: se protege con **restricción por referrer HTTP**, no es el caso de A5. |
 | 2026-09-02 | **E — `gemini-2.5-flash-lite` como modelo PRIMARIO** (flash pasa a respaldo) | Medido con las preguntas reales del consultorio: **1.4s vs 3.2s** y **3x más barato**. Y la calidad no bajó — al contrario: el lite fue más conciso y cerró ofreciendo **agendar un turno** en vez de un "¿algo más?" tibio. El turno es la métrica que le vendés al cliente. Mejor producto Y mejor negocio. |
 | 2026-09-02 | **D — Migrar de la Gemini API (AI Studio) a Vertex AI** (`@ai-sdk/google-vertex`) | AI Studio en Argentina exige prepago con tarjeta antes de tocar los $10/mes de crédito gratis. Vertex consume ese crédito directo (probado: $0.88 bonificados). Bonus: recupera `gemini-2.5-flash`/`lite`, 5x más barato que 3.x. Costo: auth por service account. Tocó 1 archivo (A6 se pagó sola). |

@@ -1,0 +1,16 @@
+{
+  "name": "@vexteria/demo-inmo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 4323",
+    "build": "astro build",
+    "preview": "astro preview",
+    "typecheck": "astro check"
+  },
+  "dependencies": {
+    "astro": "^7.2.10",
+    "@vexteria/site-kit": "workspace:*"
+  }
+}

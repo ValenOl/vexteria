@@ -1,0 +1,624 @@
+---
+/**
+ * Inmobiliaria Norte — tercera demo pública de Vexter IA.
+ *
+ * Datos ficticios (§7) que coinciden EXACTO con el inventario del systemPrompt
+ * del tenant `demo-inmo-norte` en packages/db/src/seed.ts. Acá la coincidencia
+ * importa más que nunca: si la web lista una propiedad que el bot no tiene, o
+ * al revés, la demo se cae sola delante del prospecto.
+ *
+ * La idea del diseño: la página se comporta como el bot. El filtro cruza los
+ * mismos criterios, y cuando no hay nada que encaje dice "no tengo nada así",
+ * igual que el asistente. Ninguno de los dos inventa una propiedad.
+ */
+import Head from '@vexteria/site-kit/Head.astro'
+import ChatWidget from '@vexteria/site-kit/ChatWidget.astro'
+import DemoNotice from '@vexteria/site-kit/DemoNotice.astro'
+import AskChip from '@vexteria/site-kit/AskChip.astro'
+
+const TENANT = 'demo-inmo-norte'
+
+const FUENTES =
+  'https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap'
+
+interface Prop {
+  cod: string
+  op: 'alquiler' | 'venta'
+  zona: string
+  amb: number
+  m2: number
+  precio: string
+  expensas?: string
+  detalle: string
+}
+
+/** El inventario COMPLETO. Ocho, y las ocho están acá. */
+const PROPS: Prop[] = [
+  { cod: 'NOR-104', op: 'alquiler', zona: 'Olivos', amb: 2, m2: 48, precio: '$650.000', expensas: '$95.000', detalle: 'Piso 4 al frente, balcón, cochera opcional. Apto mascota chica.' },
+  { cod: 'NOR-118', op: 'alquiler', zona: 'Martínez', amb: 3, m2: 72, precio: '$980.000', expensas: '$140.000', detalle: 'Living comedor, dos baños, lavadero independiente. Amenities.' },
+  { cod: 'NOR-121', op: 'alquiler', zona: 'Florida', amb: 2, m2: 44, precio: '$520.000', expensas: '$70.000', detalle: 'Contrafrente, muy luminoso. Sin cochera.' },
+  { cod: 'NOR-133', op: 'alquiler', zona: 'Vicente López', amb: 1, m2: 32, precio: '$410.000', expensas: '$55.000', detalle: 'Monoambiente dividido, a tres cuadras del tren.' },
+  { cod: 'NOR-140', op: 'alquiler', zona: 'San Isidro', amb: 4, m2: 110, precio: '$1.450.000', expensas: '$210.000', detalle: 'Casa con jardín y parrilla. Dos cocheras.' },
+  { cod: 'NOR-147', op: 'alquiler', zona: 'Boulogne', amb: 3, m2: 68, precio: '$740.000', expensas: '$85.000', detalle: 'PH sin expensas altas, patio propio. Apto mascota.' },
+  { cod: 'NOR-205', op: 'venta', zona: 'Vicente López', amb: 2, m2: 52, precio: 'USD 145.000', detalle: 'A estrenar, con balcón aterrazado.' },
+  { cod: 'NOR-212', op: 'venta', zona: 'San Isidro', amb: 4, m2: 140, precio: 'USD 320.000', detalle: 'Casa en lote propio de 300 m2, pileta.' },
+]
+
+const ZONAS = [...new Set(PROPS.map((p) => p.zona))]
+---
+
+<!doctype html>
+<html lang="es">
+<head>
+  <Head
+    title="Inmobiliaria Norte · Alquiler y venta en Zona Norte"
+    description="Alquiler y venta de departamentos, PH y casas en Vicente López, Olivos, Martínez, San Isidro, Florida y Boulogne. Todas las propiedades con el precio a la vista, expensas incluidas."
+    fonts={FUENTES}
+    noindex
+  />
+</head>
+
+<body>
+  <header class="nav">
+    <a class="nav__brand" href="/">
+      <span class="s nav__name">Norte</span>
+      <span class="mono nav__sub">Inmobiliaria</span>
+    </a>
+    <nav class="nav__links">
+      <a href="#index">Propiedades</a>
+      <a href="#zonas">Zonas</a>
+      <a href="#oficina">La oficina</a>
+    </nav>
+    <AskChip class="btn nav__cta">Consultar</AskChip>
+  </header>
+
+  <!-- ══ El ángulo honesto: nadie publica el precio ══ -->
+  <section class="hero">
+    <p class="mono kicker">Zona Norte, GBA</p>
+    <h1 class="s hero__h1">
+      Ocho propiedades.<br />Todos los precios<br /><em>a la vista</em>.
+    </h1>
+    <p class="hero__lead">
+      Acá no vas a leer "consultar precio" ni una sola vez. Está todo publicado,
+      con las expensas al lado, porque el precio real es la suma de los dos.
+    </p>
+    <div class="hero__meta">
+      <div><span class="mono hero__k">Disponibles hoy</span><span class="mono hero__v">08</span></div>
+      <div><span class="mono hero__k">Zonas</span><span class="mono hero__v">06</span></div>
+      <div><span class="mono hero__k">Actualizado</span><span class="mono hero__v">Esta semana</span></div>
+    </div>
+  </section>
+
+  <!-- ══ El índice: la pieza de firma. Filtra igual que el bot ══ -->
+  <section class="index" id="index">
+    <div class="index__head">
+      <h2 class="s index__h">El inventario<br />completo</h2>
+      <p class="index__nota">
+        No hay una lista secreta con lo bueno. Esto es todo lo que hay hoy, y se
+        mueve todas las semanas.
+      </p>
+    </div>
+
+    <div class="filtros">
+      <div class="filtro">
+        <span class="mono filtro__k">Operación</span>
+        <div class="filtro__row">
+          <button class="f is-on" type="button" data-f="op" data-v="">Todas</button>
+          <button class="f" type="button" data-f="op" data-v="alquiler">Alquiler</button>
+          <button class="f" type="button" data-f="op" data-v="venta">Venta</button>
+        </div>
+      </div>
+      <div class="filtro">
+        <span class="mono filtro__k">Zona</span>
+        <div class="filtro__row">
+          <button class="f is-on" type="button" data-f="zona" data-v="">Todas</button>
+          {ZONAS.map((z) => <button class="f" type="button" data-f="zona" data-v={z}>{z}</button>)}
+        </div>
+      </div>
+      <div class="filtro">
+        <span class="mono filtro__k">Ambientes</span>
+        <div class="filtro__row">
+          <button class="f is-on" type="button" data-f="amb" data-v="">Todos</button>
+          {[1, 2, 3, 4].map((a) => <button class="f" type="button" data-f="amb" data-v={String(a)}>{a}</button>)}
+        </div>
+      </div>
+    </div>
+
+    <div class="tabla">
+      <div class="tabla__cab mono">
+        <span>Código</span><span>Zona</span><span>Amb</span><span>m2</span><span class="ta-r">Precio</span>
+      </div>
+      {
+        PROPS.map((p) => (
+          <article class="fila" data-op={p.op} data-zona={p.zona} data-amb={p.amb}>
+            <span class="mono fila__cod">{p.cod}</span>
+            <span class="fila__zona">{p.zona}</span>
+            <span class="mono fila__amb">{p.amb}</span>
+            <span class="mono fila__m2">{p.m2}</span>
+            <span class="mono fila__precio">
+              {p.precio}
+              {p.expensas && <em class="fila__exp">+ {p.expensas} exp.</em>}
+            </span>
+            <p class="fila__detalle">{p.detalle}</p>
+            <AskChip class="fila__cta" ask={`Quiero ver la ${p.cod}`}>Coordinar visita</AskChip>
+          </article>
+        ))
+      }
+      <!-- Cuando el filtro no encuentra nada, la página dice lo mismo que el bot. -->
+      <p class="vacio" hidden>
+        No tengo nada así hoy. Sacá algún filtro, o preguntale al asistente y te
+        avisamos cuando entre algo que encaje.
+      </p>
+    </div>
+
+    <div class="index__pie">
+      <span class="mono" data-conteo>Mostrando 8 de 8</span>
+      <div class="ask__row">
+        <AskChip class="chip" ask="¿Qué tienen cerca del tren?">¿Qué hay cerca del tren?</AskChip>
+        <AskChip class="chip" ask="Busco algo apto mascota">Busco apto mascota</AskChip>
+        <AskChip class="chip" ask="Quiero comprar en San Isidro">Comprar en San Isidro</AskChip>
+      </div>
+    </div>
+  </section>
+
+  <figure class="foto">
+    <div class="foto__trama"></div>
+    <figcaption>
+      <span class="mono">Foto 1</span>
+      Una fachada real de las que se alquilan, tomada de vereda. Que se vea la
+      cuadra y el barrio, no un render ni una foto de catálogo.
+    </figcaption>
+  </figure>
+
+  <!-- ══ Zonas ══ -->
+  <section class="zonas" id="zonas">
+    <div class="zonas__head">
+      <p class="mono kicker">Dónde operamos</p>
+      <h2 class="s zonas__h">Seis barrios, y nada más</h2>
+      <p class="zonas__nota">
+        No publicamos en zonas que no caminamos. Si buscás en otro lado te lo
+        decimos de entrada en vez de hacerte perder el viaje.
+      </p>
+    </div>
+    <ul class="zonas__list">
+      {
+        ZONAS.map((z) => (
+          <li>
+            <span class="s">{z}</span>
+            <span class="mono">{String(PROPS.filter((p) => p.zona === z).length).padStart(2, '0')}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- ══ Cómo trabajamos ══ -->
+  <section class="modo">
+    <p class="mono kicker">Cómo trabajamos</p>
+    <p class="s modo__stmt">
+      Preferimos decirte que <em>no tenemos</em> antes que mostrarte algo que no
+      es lo que pediste.
+    </p>
+    <div class="modo__cuerpo">
+      <p>
+        El inventario es chico a propósito. Ocho propiedades que conocemos por
+        dentro, en seis barrios que caminamos. Cuando preguntás por algo que no
+        tenemos, la respuesta es "no tengo", y después la alternativa más cercana
+        que sí existe.
+      </p>
+      <p>
+        Las visitas se coordinan con 24 horas de anticipación. Vas a ir a ver
+        exactamente lo que viste publicado, con el mismo precio.
+      </p>
+    </div>
+  </section>
+
+  <!-- ══ La oficina ══ -->
+  <section class="oficina" id="oficina">
+    <div class="oficina__info">
+      <p class="mono kicker">La oficina</p>
+      <h2 class="s oficina__h">Av. del Libertador 2400</h2>
+      <p class="oficina__p">Olivos, Vicente López.</p>
+      <ul class="oficina__rows">
+        <li><span>Lunes a viernes</span><span class="mono">9 a 18</span></li>
+        <li><span>Sábados</span><span class="mono">10 a 13</span></li>
+        <li class="is-off"><span>Domingos</span><span class="mono">Cerrado</span></li>
+        <li><span>Visitas</span><span class="mono">Con 24 h</span></li>
+      </ul>
+    </div>
+    <div class="mapa">
+      <div class="mapa__grid"></div>
+      <div class="mapa__av"></div>
+      <div class="mapa__pin"></div>
+      <span class="mono mapa__cap">[ MAPA de Google embebido ]</span>
+    </div>
+  </section>
+
+  <footer class="pie">
+    <div class="pie__top">
+      <div>
+        <div class="s pie__marca">Norte</div>
+        <p>Av. del Libertador 2400, Olivos<br />Vicente López, Buenos Aires</p>
+      </div>
+      <div class="pie__cols">
+        <div>
+          <span class="mono pie__k">Operaciones</span>
+          <a href="#index">Alquiler</a>
+          <a href="#index">Venta</a>
+          <a href="#index">Coordinar visita</a>
+        </div>
+        <div>
+          <span class="mono pie__k">La inmobiliaria</span>
+          <a href="#zonas">Zonas</a>
+          <a href="#oficina">La oficina</a>
+          <a href="#oficina">Horarios</a>
+        </div>
+      </div>
+    </div>
+    <div class="pie__bar">
+      <DemoNotice business="Inmobiliaria Norte" fictional="las propiedades y los precios" />
+      <p>Sitio y asistente de IA por <a href="https://vexteria.com">Vexter IA</a></p>
+    </div>
+  </footer>
+
+  <ChatWidget
+    tenant={TENANT}
+    teaser="Contame qué buscás y te digo qué hay disponible hoy."
+    open="desktop"
+  />
+
+  <script is:inline>
+    // El filtro cruza los mismos criterios que el bot. Y cuando no encuentra
+    // nada dice lo mismo que él: "no tengo nada así". Ninguno de los dos
+    // inventa una propiedad para no quedar mal.
+    const estado = { op: '', zona: '', amb: '' }
+    const filas = [...document.querySelectorAll('.fila')]
+    const vacio = document.querySelector('.vacio')
+    const conteo = document.querySelector('[data-conteo]')
+
+    function aplicar() {
+      let visibles = 0
+      for (const f of filas) {
+        const ok =
+          (!estado.op || f.dataset.op === estado.op) &&
+          (!estado.zona || f.dataset.zona === estado.zona) &&
+          (!estado.amb || f.dataset.amb === estado.amb)
+        f.hidden = !ok
+        if (ok) visibles++
+      }
+      vacio.hidden = visibles > 0
+      conteo.textContent = `Mostrando ${visibles} de ${filas.length}`
+    }
+
+    for (const b of document.querySelectorAll('[data-f]')) {
+      b.addEventListener('click', () => {
+        const { f, v } = b.dataset
+        estado[f] = v
+        for (const otro of document.querySelectorAll(`[data-f="${f}"]`)) {
+          otro.classList.toggle('is-on', otro === b)
+        }
+        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+        if (document.startViewTransition && !reduce) {
+          document.startViewTransition(() => aplicar())
+        } else {
+          aplicar()
+        }
+      })
+    }
+  </script>
+</body>
+</html>
+
+<style is:global>
+  :root {
+    --paper: #f2f1ed;
+    --paper2: #e9e7e1;
+    --ink: #14171a;
+    --gray: #5c6166;
+    --dim: #8d9095;
+    --rule: #d9d7cf;
+    --rule2: #c2bfb5;
+    --navy: #2a4b7c;
+    --pad: 22px;
+    --demo-notice-fg: #8d9095;
+    --demo-notice-accent: #2a4b7c;
+  }
+  @media (min-width: 960px) { :root { --pad: 60px; } }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--gray);
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    font-weight: 400;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  p { margin: 0; }
+
+  .s {
+    font-family: Syne, 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 0;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+  }
+  .s em { font-style: normal; color: var(--navy); }
+  .mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .kicker {
+    font-size: 11.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--navy);
+  }
+  .ta-r { text-align: right; }
+
+  a { color: var(--navy); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 12px 20px;
+    background: var(--navy);
+    color: var(--paper);
+    border: 1px solid var(--navy);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .btn:hover { background: #1d3a63; text-decoration: none; }
+
+  /* ── Nav ── */
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 18px var(--pad);
+    border-bottom: 1px solid var(--rule);
+  }
+  .nav__brand { display: flex; align-items: baseline; gap: 10px; }
+  .nav__brand:hover { text-decoration: none; }
+  .nav__name { font-size: 24px; }
+  .nav__sub { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  .nav__links { display: none; gap: 30px; }
+  .nav__links a { font-size: 14px; color: var(--gray); }
+  @media (min-width: 960px) { .nav__links { display: flex; } .nav__name { font-size: 28px; } }
+
+  /* ── Hero ── */
+  .hero { padding: 44px var(--pad) 0; }
+  .hero .kicker { margin-bottom: 22px; }
+  .hero__h1 { font-size: clamp(40px, 6.4vw, 88px); }
+  .hero__lead { font-size: clamp(16px, 1.5vw, 19px); margin-top: 24px; max-width: 520px; }
+  .hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px;
+    margin-top: 36px;
+    padding: 22px 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .hero__meta > div { display: flex; flex-direction: column; gap: 5px; }
+  .hero__k { font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--dim); }
+  .hero__v { font-size: 19px; color: var(--ink); }
+  @media (min-width: 960px) { .hero { padding-top: 72px; } }
+
+  /* ── El índice ── */
+  .index { padding: 56px var(--pad) 64px; }
+  .index__head { margin-bottom: 32px; }
+  .index__h { font-size: clamp(34px, 3.6vw, 52px); }
+  .index__nota { font-size: 15.5px; margin-top: 14px; max-width: 400px; }
+  @media (min-width: 960px) {
+    .index { padding: 84px var(--pad) 88px; }
+    .index__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 60px; margin-bottom: 44px; }
+    .index__nota { margin-top: 0; padding-bottom: 6px; }
+  }
+
+  .filtros { display: flex; flex-direction: column; gap: 18px; margin-bottom: 26px; }
+  .filtro__k { display: block; font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--dim); margin-bottom: 9px; }
+  .filtro__row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .f {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13.5px;
+    min-height: 38px;
+    padding: 8px 15px;
+    background: transparent;
+    border: 1px solid var(--rule2);
+    color: var(--gray);
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+  .f:hover { border-color: var(--ink); color: var(--ink); }
+  .f.is-on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  @media (min-width: 760px) { .filtros { flex-direction: row; gap: 44px; } }
+
+  .tabla { border-top: 1px solid var(--rule2); }
+  .tabla__cab {
+    display: none;
+    font-size: 10.5px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--dim);
+    padding: 12px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .fila {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 3px 14px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--rule);
+    align-items: baseline;
+  }
+  .fila[hidden] { display: none; }
+  .fila__cod { font-size: 13px; color: var(--dim); }
+  .fila__zona { font-family: Syne, sans-serif; font-weight: 700; font-size: 19px; color: var(--ink); letter-spacing: -0.02em; }
+  .fila__amb::after { content: ' amb'; color: var(--dim); }
+  .fila__m2::after { content: ' m2'; color: var(--dim); }
+  .fila__amb, .fila__m2 { font-size: 14px; color: var(--gray); }
+  .fila__precio { font-size: 18px; color: var(--navy); font-weight: 500; grid-column: 1 / -1; }
+  .fila__exp { font-style: normal; font-size: 13px; color: var(--dim); margin-left: 6px; }
+  .fila__detalle { grid-column: 1 / -1; font-size: 14px; margin-top: 4px; }
+  .fila__cta {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 10px;
+    background: transparent;
+    border: 1px solid var(--rule2);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    min-height: 38px;
+    padding: 8px 15px;
+    cursor: pointer;
+  }
+  .fila__cta:hover { border-color: var(--navy); color: var(--navy); }
+
+  @media (min-width: 960px) {
+    .tabla__cab, .fila {
+      display: grid;
+      grid-template-columns: 108px minmax(0, 1fr) 90px 90px 230px;
+      gap: 0 20px;
+      align-items: baseline;
+    }
+    .tabla__cab { display: grid; }
+    .fila { padding: 22px 0; row-gap: 6px; }
+    .fila__precio { grid-column: 5; text-align: right; }
+    .fila__detalle { grid-column: 2 / 5; margin-top: 0; }
+    .fila__cta { grid-column: 5; justify-self: end; margin-top: 4px; }
+  }
+
+  .vacio {
+    padding: 40px 0;
+    font-size: 16px;
+    color: var(--ink);
+    max-width: 460px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .vacio[hidden] { display: none; }
+
+  .index__pie { display: flex; flex-direction: column; gap: 18px; margin-top: 22px; }
+  .index__pie > .mono { font-size: 12.5px; color: var(--dim); }
+  .ask__row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    min-height: 38px;
+    padding: 8px 14px;
+    background: transparent;
+    border: 1px solid var(--rule2);
+    color: var(--gray);
+    cursor: pointer;
+  }
+  .chip:hover { border-color: var(--navy); color: var(--navy); }
+  @media (min-width: 760px) { .index__pie { flex-direction: row; align-items: center; justify-content: space-between; } }
+
+  /* ── Foto ── */
+  .foto {
+    position: relative;
+    margin: 0;
+    height: clamp(280px, 36vw, 480px);
+    background: var(--paper2);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    align-items: flex-end;
+    padding: 26px var(--pad);
+    overflow: hidden;
+  }
+  .foto__trama {
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, #dedcd5 0 1px, transparent 1px 40px),
+      repeating-linear-gradient(90deg, #dedcd5 0 1px, transparent 1px 40px);
+  }
+  .foto figcaption { position: relative; font-size: 13px; color: var(--dim); max-width: 420px; line-height: 1.55; }
+  .foto figcaption .mono {
+    display: block;
+    font-size: 10.5px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--navy);
+    margin-bottom: 7px;
+  }
+
+  /* ── Zonas ── */
+  .zonas { padding: 56px var(--pad); }
+  .zonas__head { margin-bottom: 28px; }
+  .zonas__h { font-size: clamp(30px, 3.2vw, 44px); margin-top: 16px; }
+  .zonas__nota { font-size: 15.5px; margin-top: 14px; max-width: 440px; }
+  .zonas__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule2); }
+  .zonas__list li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .zonas__list .s { font-size: clamp(22px, 2.4vw, 32px); }
+  .zonas__list .mono { font-size: 14px; color: var(--dim); }
+  @media (min-width: 960px) { .zonas { padding: 84px var(--pad); } }
+
+  /* ── Cómo trabajamos ── */
+  .modo { padding: 56px var(--pad); background: var(--paper2); border-top: 1px solid var(--rule); }
+  .modo__stmt { font-size: clamp(26px, 3.2vw, 42px); margin-top: 18px; max-width: 780px; }
+  .modo__cuerpo { display: flex; flex-direction: column; gap: 16px; margin-top: 26px; max-width: 620px; font-size: 16px; }
+  @media (min-width: 960px) { .modo { padding: 84px var(--pad); } }
+
+  /* ── Oficina ── */
+  .oficina { display: grid; border-top: 1px solid var(--rule); }
+  .oficina__info { padding: 52px var(--pad); }
+  .oficina__h { font-size: clamp(28px, 3vw, 42px); margin-top: 16px; }
+  .oficina__p { font-size: 16px; margin-top: 12px; }
+  .oficina__rows { list-style: none; margin: 26px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+  .oficina__rows li { display: flex; justify-content: space-between; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--rule); font-size: 15px; }
+  .oficina__rows span:first-child { color: var(--ink); }
+  .oficina__rows .mono { color: var(--gray); }
+  .oficina__rows .is-off span { color: var(--dim); }
+
+  .mapa { position: relative; min-height: 240px; background: var(--paper2); overflow: hidden; display: flex; align-items: flex-end; padding: 22px var(--pad); }
+  .mapa__grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, #dedcd5 0 1px, transparent 1px 46px),
+      repeating-linear-gradient(90deg, #dedcd5 0 1px, transparent 1px 46px);
+  }
+  .mapa__av { position: absolute; width: 160%; height: 13px; background: #dedcd5; transform: rotate(-8deg); top: 48%; }
+  .mapa__pin { position: absolute; top: 50%; left: 50%; width: 13px; height: 13px; background: var(--navy); transform: translate(-50%, -50%); }
+  .mapa__cap { position: relative; font-size: 12px; color: var(--dim); }
+  @media (min-width: 960px) {
+    .oficina { grid-template-columns: 1fr 1fr; }
+    .oficina__info { padding: 80px var(--pad); }
+    .mapa { min-height: 420px; border-left: 1px solid var(--rule); padding: 40px; }
+  }
+
+  /* ── Pie ── */
+  .pie { padding: 44px var(--pad) 38px; border-top: 1px solid var(--rule); }
+  .pie__top { display: flex; flex-direction: column; gap: 30px; padding-bottom: 32px; }
+  .pie__marca { font-size: clamp(28px, 3vw, 38px); }
+  .pie__top p { font-size: 14px; margin-top: 10px; }
+  .pie__cols { display: flex; gap: 52px; }
+  .pie__cols > div { display: flex; flex-direction: column; gap: 10px; }
+  .pie__k { font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase; color: var(--dim); }
+  .pie__cols a { font-size: 14px; color: var(--gray); }
+  .pie__bar { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--rule); padding-top: 22px; }
+  .pie__bar p { font-size: 12.5px; color: var(--dim); }
+  @media (min-width: 960px) {
+    .pie { padding: 60px var(--pad) 38px; }
+    .pie__top { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 60px; }
+    .pie__bar { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 40px; }
+    .pie__bar p { flex-shrink: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) { .f, .chip { transition: none; } }
+</style>
