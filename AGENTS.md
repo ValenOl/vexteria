@@ -26,24 +26,22 @@ Arranca solo.
 > Vercel (`npx vercel`), no con el plugin MCP** — el plugin no tiene permiso de
 > lectura sobre el team y da 404/403 en todo lo que no sea crear.
 
-### 1. LO PRIMERO: cerrar el aviso del circuit breaker
+### 1. LO PRIMERO: terminar de configurar el aviso del circuit breaker
 
-Hay un commit **local sin pushear** (`70cddfa`): `feat(core): aviso por mail
-cuando el circuit breaker corta un tenant`. El código está terminado, compila y
-corre con Node puro. **Falta, en orden:**
+El código del aviso por mail está **deployado** (commits `70cddfa` + `df75d8b`,
+migración `0001` aplicada en Neon el 2026-09-03). El core anda con o sin Resend:
+sin las variables, el aviso se saltea con un warn en el log.
 
-1. **OK de Valentín + aplicar la migración 0001 en Neon**: `pnpm db:migrate`
-   (agrega la columna nullable `usage_daily.cap_alerted_at`, no rompe nada).
-2. **Recién ahí pushear** `70cddfa` a `main` (dispara el deploy del core).
-3. **Resend** (Valentín lo dejó para más adelante): crear cuenta con
-   `valenolivero94@gmail.com`, verificar el dominio `vexter.com.ar` (cargar los
-   registros DNS que da Resend — falta saber dónde está la zona DNS), generar
-   API key.
-4. **Cargar 3 variables** en el `.env` local y en el proyecto `vexteria-core` de
+**Falta, en orden:**
+
+1. **Resend**: crear cuenta con `valenolivero94@gmail.com`, verificar el dominio
+   `vexter.com.ar` (cargar los registros DNS que da Resend — falta saber dónde
+   está la zona DNS), generar API key.
+2. **Cargar 3 variables** en el `.env` local y en el proyecto `vexteria-core` de
    Vercel: `RESEND_API_KEY`, `ALERT_EMAIL_FROM` (ej. `alertas@vexter.com.ar`),
    `ALERT_EMAIL_TO` (`valenolivero94@gmail.com`). Ya están en `turbo.json` y en
-   `env.ts` (opcionales: sin ellas el aviso se saltea con un warn).
-5. **Probar el camino completo**: bajar el `dailyConversationCap` de un tenant a
+   `env.ts` (opcionales).
+3. **Probar el camino completo**: bajar el `dailyConversationCap` de un tenant a
    1 en Neon, mandar 2 mensajes, confirmar que llega el mail, restaurar el cap.
 
 Después de esto, lo que sigue del roadmap es mandar la demo a 20 prospectos
@@ -257,10 +255,29 @@ El informe de facturación mostró que el mismo crédito **sí** cubría Vertex 
 remanente de ~$9. A ~$0.0044/conversación con `gemini-2.5-flash`, cubren miles
 de conversaciones de demo. En Vertex se consumen sin fricción.
 
-> ⚠️ **Privacidad — pendiente antes del primer cliente que paga:** confirmar la
-> política de datos de Vertex AI (por defecto NO entrena con prompts del cliente
-> en el tier pago, pero conviene verificar los términos vigentes). Para demos
-> ficticias da igual; para conversaciones reales de un consultorio, es serio.
+> ✅ **Privacidad de Vertex AI — verificado 2026-09-03.** Lo que dicen los
+> términos vigentes de Google Cloud:
+> - **Entrenamiento:** Google **NO** usa los prompts ni las respuestas de Vertex
+>   AI para entrenar ni afinar sus modelos. Es contractual, no una promesa
+>   suelta. (Distinto del tier gratuito de la Gemini API de AI Studio.)
+> - **Monitoreo de abuso:** por defecto Google **loguea prompts y respuestas
+>   hasta 30 días**, solo para detectar abuso, en la **misma región** del
+>   proyecto (acá `us-central1`, o sea EE.UU.). No se usan para entrenar.
+> - **Quién está sujeto:** las cuentas bajo los *Google Cloud Platform Terms of
+>   Service* (la nuestra) SÍ tienen ese logueo de 30 días. Las que tienen un
+>   *Master Agreement* negociado están exentas por defecto.
+> - **Opt-out:** se puede pedir la excepción con un formulario para que Google
+>   no guarde ningún prompt. Para Zero Data Retention total, además hay que
+>   desactivar el caching.
+>
+> **Qué hacer antes del cliente 1 que paga:**
+> - La política de privacidad del cliente (y lo que el bot le diga al usuario)
+>   tiene que aclarar que las conversaciones las procesa un proveedor de IA
+>   (Google) en EE.UU. y se pueden loguear hasta 30 días.
+> - Si un cliente pone reparos, presentar el formulario de opt-out de abuse
+>   logging para su cuenta/proyecto.
+> - Recordar que además guardamos los mensajes en NUESTRA base (Neon, tabla
+>   `messages`). Definir retención y contárselo al cliente.
 
 ## 4. Economía unitaria ⚠️
 
@@ -357,7 +374,7 @@ Las 3 demos son públicas, sin login, y con tráfico pago apuntándoles. Es deci
 
 - [x] **Rate limiting por IP** — `apps/core/src/lib/ratelimit.ts`, Upstash sliding window, 15 mensajes / 10 min por `tenant:ip`. Verificado en producción 2026-09-03: el pedido 16 devuelve 429.
 - [x] **Límite de largo de mensaje** — `chatRequestSchema` corta en 500 (`MAX_MESSAGE_LENGTH`). Verificado: 501 caracteres → 400.
-- [x] **Circuit breaker de presupuesto por tenant** — `apps/core/src/lib/usage.ts`, `checkBudget` (cap de conversaciones y de costo por día, en el seed: 300 conv / USD 1,50) + `recordUsage` con los tokens reales. Al pasarse devuelve 503. El **"avisa" por mail** está codeado en el commit local `70cddfa` (ver §"ARRANCÁ ACÁ"): falta aplicar la migración, pushear y configurar Resend.
+- [x] **Circuit breaker de presupuesto por tenant** — `apps/core/src/lib/usage.ts`, `checkBudget` (cap de conversaciones y de costo por día, en el seed: 300 conv / USD 1,50) + `recordUsage` con los tokens reales. Al pasarse devuelve 503. El **"avisa" por mail** (`apps/core/src/lib/alert.ts`, Resend) está deployado; falta configurar Resend + las 3 variables para que el mail salga de verdad (ver §"ARRANCÁ ACÁ").
 - [x] **System prompt blindado** — la guarda §5 está en el prompt de los 3 tenants. Verificado: pedirle código Python a la inmobiliaria → redirige al rubro sin escribir código.
 - [ ] **Alerta de presupuesto en Google Cloud** — mail al 50% y al 80%. Config de consola en `proyecto-vexteria` → Billing → Budgets & alerts. Pendiente, lo hace Valentín.
 - [x] **API key solo en servidor** (ver A5) — el service account de Vertex vive en env del core, nunca llega al cliente.
@@ -597,7 +614,7 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
 - [ ] Dominio definitivo (vexteria.com vs. alternativa)
 - [x] ~~Proveedor de embeddings~~ → `text-embedding-005` (Vertex), 768 dims por defecto.
 - [ ] Auth del panel de métricas (se decide en Fase 3)
-- [ ] Verificar términos de privacidad de datos de **Vertex AI** antes del cliente 1
+- [x] Verificar términos de privacidad de datos de **Vertex AI** (2026-09-03) — no entrena con los prompts; loguea hasta 30 días para abuse monitoring en `us-central1`; hay opt-out por formulario. Detalle en §3. Falta la parte de producto: aclararlo en la política de privacidad del cliente y definir retención de la tabla `messages`.
 - [ ] **Rotar la clave del service account `vexteria-core`** antes del cliente 1 — la private key actual pasó por un chat durante el setup. Consola → Cuentas de servicio → Claves → borrar la vieja, crear una nueva sin sacarla de la máquina.
 
 ---
