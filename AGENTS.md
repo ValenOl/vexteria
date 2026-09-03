@@ -26,10 +26,29 @@ Arranca solo.
 > Vercel (`npx vercel`), no con el plugin MCP** — el plugin no tiene permiso de
 > lectura sobre el team y da 404/403 en todo lo que no sea crear.
 
-### 1. LO PRIMERO: mandar la demo a 20 prospectos
+### 1. LO PRIMERO: cerrar el aviso del circuit breaker
 
-Fase 2 terminada. Lo que sigue del roadmap es validar la oferta ANTES de gastar
-en publicidad (ver la tabla de abajo).
+Hay un commit **local sin pushear** (`70cddfa`): `feat(core): aviso por mail
+cuando el circuit breaker corta un tenant`. El código está terminado, compila y
+corre con Node puro. **Falta, en orden:**
+
+1. **OK de Valentín + aplicar la migración 0001 en Neon**: `pnpm db:migrate`
+   (agrega la columna nullable `usage_daily.cap_alerted_at`, no rompe nada).
+2. **Recién ahí pushear** `70cddfa` a `main` (dispara el deploy del core).
+3. **Resend** (Valentín lo dejó para más adelante): crear cuenta con
+   `valenolivero94@gmail.com`, verificar el dominio `vexter.com.ar` (cargar los
+   registros DNS que da Resend — falta saber dónde está la zona DNS), generar
+   API key.
+4. **Cargar 3 variables** en el `.env` local y en el proyecto `vexteria-core` de
+   Vercel: `RESEND_API_KEY`, `ALERT_EMAIL_FROM` (ej. `alertas@vexter.com.ar`),
+   `ALERT_EMAIL_TO` (`valenolivero94@gmail.com`). Ya están en `turbo.json` y en
+   `env.ts` (opcionales: sin ellas el aviso se saltea con un warn).
+5. **Probar el camino completo**: bajar el `dailyConversationCap` de un tenant a
+   1 en Neon, mandar 2 mensajes, confirmar que llega el mail, restaurar el cap.
+
+Después de esto, lo que sigue del roadmap es mandar la demo a 20 prospectos
+(validar la oferta antes de gastar en publicidad) y la alerta de billing en
+Google Cloud. Ver la tabla de abajo.
 
 ### 1b. Cómo se publicó una demo (referencia)
 
@@ -338,7 +357,7 @@ Las 3 demos son públicas, sin login, y con tráfico pago apuntándoles. Es deci
 
 - [x] **Rate limiting por IP** — `apps/core/src/lib/ratelimit.ts`, Upstash sliding window, 15 mensajes / 10 min por `tenant:ip`. Verificado en producción 2026-09-03: el pedido 16 devuelve 429.
 - [x] **Límite de largo de mensaje** — `chatRequestSchema` corta en 500 (`MAX_MESSAGE_LENGTH`). Verificado: 501 caracteres → 400.
-- [x] **Circuit breaker de presupuesto por tenant** — `apps/core/src/lib/usage.ts`, `checkBudget` (cap de conversaciones y de costo por día, en el seed: 300 conv / USD 1,50) + `recordUsage` con los tokens reales. Al pasarse devuelve 503. **Falta el "avisa":** hoy corta en silencio, no manda notificación a Valentín.
+- [x] **Circuit breaker de presupuesto por tenant** — `apps/core/src/lib/usage.ts`, `checkBudget` (cap de conversaciones y de costo por día, en el seed: 300 conv / USD 1,50) + `recordUsage` con los tokens reales. Al pasarse devuelve 503. El **"avisa" por mail** está codeado en el commit local `70cddfa` (ver §"ARRANCÁ ACÁ"): falta aplicar la migración, pushear y configurar Resend.
 - [x] **System prompt blindado** — la guarda §5 está en el prompt de los 3 tenants. Verificado: pedirle código Python a la inmobiliaria → redirige al rubro sin escribir código.
 - [ ] **Alerta de presupuesto en Google Cloud** — mail al 50% y al 80%. Config de consola en `proyecto-vexteria` → Billing → Budgets & alerts. Pendiente, lo hace Valentín.
 - [x] **API key solo en servidor** (ver A5) — el service account de Vertex vive en env del core, nunca llega al cliente.
