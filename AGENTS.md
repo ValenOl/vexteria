@@ -336,12 +336,12 @@ a cambio de poder publicar el caso.
 
 Las 3 demos son públicas, sin login, y con tráfico pago apuntándoles. Es decir: un endpoint anónimo que gasta plata tuya en cada request.
 
-- [ ] **Rate limiting por IP** — ~15 mensajes / 10 minutos
-- [ ] **Límite de largo de mensaje** — cortar en 500 caracteres
-- [ ] **Circuit breaker de presupuesto por tenant** — si supera N requests/día, se apaga solo y avisa
-- [ ] **System prompt blindado** — responde solo sobre ese negocio; redirige amablemente todo lo demás. *(Un screenshot de tu demo escribiendo código Python destruye tu credibilidad.)*
-- [ ] **Alerta de presupuesto en Google Cloud** — mail al 50% y al 80%
-- [ ] **API key solo en servidor** (ver A5)
+- [x] **Rate limiting por IP** — `apps/core/src/lib/ratelimit.ts`, Upstash sliding window, 15 mensajes / 10 min por `tenant:ip`. Verificado en producción 2026-09-03: el pedido 16 devuelve 429.
+- [x] **Límite de largo de mensaje** — `chatRequestSchema` corta en 500 (`MAX_MESSAGE_LENGTH`). Verificado: 501 caracteres → 400.
+- [x] **Circuit breaker de presupuesto por tenant** — `apps/core/src/lib/usage.ts`, `checkBudget` (cap de conversaciones y de costo por día, en el seed: 300 conv / USD 1,50) + `recordUsage` con los tokens reales. Al pasarse devuelve 503. **Falta el "avisa":** hoy corta en silencio, no manda notificación a Valentín.
+- [x] **System prompt blindado** — la guarda §5 está en el prompt de los 3 tenants. Verificado: pedirle código Python a la inmobiliaria → redirige al rubro sin escribir código.
+- [ ] **Alerta de presupuesto en Google Cloud** — mail al 50% y al 80%. Config de consola en `proyecto-vexteria` → Billing → Budgets & alerts. Pendiente, lo hace Valentín.
+- [x] **API key solo en servidor** (ver A5) — el service account de Vertex vive en env del core, nunca llega al cliente.
 
 ---
 
