@@ -1,0 +1,692 @@
+---
+/**
+ * vexter.com.ar — el sitio propio de Vexter IA.
+ *
+ * La idea que gobierna todo: EL TURNO DE LA NOCHE. El negocio duerme, las
+ * consultas no. La página arranca de noche, con mensajes sin responder
+ * flotando, y amanece a medida que bajás. Ese amanecer no es decoración: es
+ * literalmente el argumento de venta convertido en la única transición que la
+ * página necesita.
+ *
+ * El amanecer se hace con `@property` + `animation-timeline: scroll(root)`.
+ * Los colores viven en custom properties registradas, así que interpolan solas
+ * con el scroll y TODO el sitio los sigue sin una línea de JavaScript. Donde no
+ * hay soporte, queda la versión de día, que se lee perfecto. Y todo apagado
+ * bajo `prefers-reduced-motion`.
+ *
+ * Este sitio SÍ se indexa (al revés de las demos, §7). Por eso lleva el JSON-LD
+ * de Organization y el sitemap.
+ */
+import Head from '@vexteria/site-kit/Head.astro'
+import ChatWidget from '@vexteria/site-kit/ChatWidget.astro'
+import AskChip from '@vexteria/site-kit/AskChip.astro'
+
+const TENANT = 'vexteria'
+
+/** Instrument Serif por el remate editorial, Inter Tight por lo técnico. */
+const FUENTES =
+  'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap'
+
+/** Los mensajes que nadie contestó. Las horas son el punto. */
+const SIN_RESPONDER = [
+  { hora: '21:14', texto: '¿Están abiertos mañana sábado?' },
+  { hora: '23:02', texto: 'Hola, quería saber el precio de la limpieza' },
+  { hora: '00:38', texto: 'buenas, atienden por obra social?' },
+  { hora: '02:51', texto: 'necesito un turno urgente, se me rompió un diente' },
+  { hora: '04:20', texto: '¿tienen algo de 2 ambientes en Olivos?' },
+  { hora: '06:07', texto: 'hola! cuanto sale el plan de 3 dias?' },
+]
+
+/** Las tres capacidades, cada una probada por una demo real (decisión H). */
+const PRUEBAS = [
+  {
+    capacidad: 'Contesta con datos, no con vaguedades',
+    dice: 'La limpieza y detartraje sale $32.000. ¿Te agendo un turno?',
+    demo: 'Consultorio Del Valle',
+    url: 'https://vexteria-demo-odonto.vercel.app',
+    tono: 'teal',
+  },
+  {
+    capacidad: 'Razona sobre opciones y recomienda la que conviene',
+    dice: 'Yendo 3 veces, el Pase Libre te sale $3.500 la visita. No te lo vamos a vender.',
+    demo: 'Gimnasio Forma',
+    url: 'https://vexteria-demo-gym.vercel.app',
+    tono: 'naranja',
+  },
+  {
+    capacidad: 'Filtra sobre inventario real y no inventa nada',
+    dice: 'No tengo un 5 ambientes en Olivos hoy. Lo más cerca es el NOR-140 en San Isidro.',
+    demo: 'Inmobiliaria Norte',
+    url: 'https://vexteria-demo-inmo.vercel.app',
+    tono: 'navy',
+  },
+]
+
+const PLANES = [
+  { nombre: 'Starter', detalle: 'El asistente en la web que ya tenés', setup: 'USD 150', mes: 'USD 39' },
+  { nombre: 'Pro', detalle: 'Web nueva, búsqueda sobre tu catálogo y panel de métricas', setup: 'USD 400', mes: 'USD 89' },
+  { nombre: 'Business', detalle: 'Agenda y CRM conectados, WhatsApp y soporte prioritario', setup: 'USD 900', mes: 'USD 199' },
+]
+
+const JSON_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'Vexter IA',
+  url: 'https://vexter.com.ar',
+  description:
+    'Asistentes de inteligencia artificial para negocios chicos y medianos. Responden consultas, cotizan y agendan turnos las 24 horas.',
+  founder: { '@type': 'Person', name: 'Valentín Olivero' },
+  areaServed: { '@type': 'Country', name: 'Argentina' },
+  sameAs: ['https://cal.com/valentin-olivero'],
+}
+---
+
+<!doctype html>
+<html lang="es">
+<head>
+  <Head
+    title="Vexter IA · Asistentes que contestan a cualquier hora"
+    description="Un asistente de IA que responde consultas, cotiza y agenda turnos las 24 horas. Se pone en la web que ya tenés y arranca el mismo día. Probá las tres demos, contestan de verdad."
+    fonts={FUENTES}
+  />
+  <link rel="canonical" href="https://vexter.com.ar/" />
+  <script type="application/ld+json" set:html={JSON.stringify(JSON_LD)} is:inline />
+</head>
+
+<body>
+  <!-- ══ La noche: los mensajes que nadie contestó ══ -->
+  <header class="nav">
+    <span class="marca">Vexter<span class="marca__punto">.</span></span>
+    <nav class="nav__links">
+      <a href="#prueba">Las demos</a>
+      <a href="#precio">Precio</a>
+    </nav>
+    <AskChip class="btn btn--sm" ask="Quiero saber si sirve para mi negocio">Hablar con el bot</AskChip>
+  </header>
+
+  <section class="hero">
+    <!-- El fondo son consultas reales sin responder. No es decoración. -->
+    <div class="cola" aria-hidden="true">
+      {SIN_RESPONDER.map((m, i) => (
+        <div class="cola__msg" style={`--i:${i}`}>
+          <span class="cola__hora">{m.hora}</span>
+          <span class="cola__texto">{m.texto}</span>
+          <span class="cola__estado">sin responder</span>
+        </div>
+      ))}
+    </div>
+
+    <div class="hero__texto">
+      <p class="sello">03:47 de un martes cualquiera</p>
+      <h1 class="d hero__h1">
+        <span class="mask"><span style="--d:.05s">Tu negocio</span></span>
+        <span class="mask"><span style="--d:.14s">duerme.</span></span>
+        <span class="mask"><span style="--d:.23s">Las consultas</span></span>
+        <span class="mask"><span style="--d:.32s"><em>no</em>.</span></span>
+      </h1>
+      <p class="hero__lead">
+        Un asistente que responde, cotiza y agenda a cualquier hora. Se pone en
+        la web que ya tenés con una línea de código, y arranca a trabajar el
+        mismo día.
+      </p>
+      <div class="hero__cta">
+        <AskChip class="btn" ask="Quiero saber si sirve para mi negocio">Preguntale lo que quieras</AskChip>
+        <a class="btn btn--fantasma" href="#prueba">Ver las tres demos</a>
+      </div>
+      <p class="hero__nota">
+        El chat de esta página es el mismo producto. No es una maqueta.
+      </p>
+    </div>
+  </section>
+
+  <!-- ══ Amanece: el costo de no contestar ══ -->
+  <section class="costo">
+    <p class="s costo__frase">
+      La consulta que no contestás en la primera hora <em>se enfría</em>.
+      A las tres, ya compró en otro lado.
+    </p>
+    <div class="costo__pie">
+      <p>
+        No es un problema de ganas. Nadie puede estar a las tres de la mañana, ni
+        el sábado, ni mientras atiende a alguien que tiene enfrente. El problema
+        es que la consulta llega igual.
+      </p>
+      <p>
+        Eso es lo único que hace Vexter: estar cuando vos no podés, con los datos
+        de tu negocio y sin inventar nada.
+      </p>
+    </div>
+  </section>
+
+  <!-- ══ La prueba: tres capacidades, tres demos que andan ══ -->
+  <section class="prueba" id="prueba">
+    <div class="titulo">
+      <p class="sello">La prueba</p>
+      <h2 class="d titulo__h">
+        No te lo contamos.<br /><em>Probalo.</em>
+      </h2>
+      <p class="titulo__nota">
+        Tres asistentes reales, de tres rubros distintos, contestando ahora
+        mismo. Los negocios son inventados. Las respuestas no.
+      </p>
+    </div>
+
+    <ul class="pruebas">
+      {PRUEBAS.map((p) => (
+        <li class={`fila fila--${p.tono}`}>
+          <div class="fila__cap">
+            <h3 class="fila__h">{p.capacidad}</h3>
+            <a class="fila__link" href={p.url} target="_blank" rel="noopener">
+              {p.demo}
+              <span class="fila__flecha" aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <blockquote class="fila__dice">{p.dice}</blockquote>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- ══ Quién está atrás ══ -->
+  <section class="quien">
+    <div class="quien__texto">
+      <p class="sello">Quién está atrás</p>
+      <h2 class="d quien__h">Una persona,<br />no una agencia.</h2>
+      <p>
+        Soy Valentín Olivero, desarrollador argentino. Vexter lo construí yo, de
+        cero: el motor que responde, el widget que se embebe y las tres demos que
+        podés abrir acá arriba.
+      </p>
+      <p>
+        Eso significa dos cosas. Que hablás conmigo y no con un equipo de
+        soporte, y que si algo no funciona lo arreglo yo el mismo día.
+      </p>
+      <p class="quien__oferta">
+        Estoy tomando <strong>tres clientes fundadores</strong> con precio
+        preferencial y atención directa, a cambio de poder publicar el caso.
+      </p>
+    </div>
+    <div class="quien__firma" aria-hidden="true">
+      <span class="d">V</span>
+    </div>
+  </section>
+
+  <!-- ══ Precio, a la vista ══ -->
+  <section class="precio" id="precio">
+    <div class="titulo">
+      <p class="sello">Precio</p>
+      <h2 class="d titulo__h">Está todo <em>publicado</em>.</h2>
+      <p class="titulo__nota">
+        Una instalación y una suscripción mensual. Sin permanencia y sin letra
+        chica. Si te vas, te llevás la web.
+      </p>
+    </div>
+
+    <ul class="planes">
+      {PLANES.map((p) => (
+        <li>
+          <div class="planes__nombre">
+            <h3 class="d">{p.nombre}</h3>
+            <p>{p.detalle}</p>
+          </div>
+          <span class="planes__puntos" aria-hidden="true"></span>
+          <span class="planes__n">
+            <em>{p.setup}</em> + {p.mes} por mes
+          </span>
+        </li>
+      ))}
+    </ul>
+
+    <div class="ask">
+      <p class="sello">O preguntale al asistente</p>
+      <div class="ask__row">
+        <AskChip class="chip" ask="¿Cuánto sale para un consultorio chico?">¿Cuánto sale para un consultorio?</AskChip>
+        <AskChip class="chip" ask="¿Sirve si no tengo web?">¿Sirve si no tengo web?</AskChip>
+        <AskChip class="chip" ask="¿En cuánto tiempo lo tengo andando?">¿En cuánto lo tengo andando?</AskChip>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ Vuelve la noche: el cierre ══ -->
+  <footer class="pie">
+    <div class="pie__cierre">
+      <h2 class="d pie__h">
+        Mañana a las <em>3:47</em><br />alguien va a preguntar algo.
+      </h2>
+      <p>La única decisión es si le contesta alguien o no le contesta nadie.</p>
+      <AskChip class="btn btn--claro" ask="Quiero una llamada">Coordinar una llamada</AskChip>
+    </div>
+
+    <div class="pie__legal">
+      <span class="marca">Vexter<span class="marca__punto">.</span></span>
+      <p>Asistentes de IA para negocios, desde Buenos Aires.</p>
+      <p class="pie__dim">Los negocios de las demos son ficticios. Los asistentes son reales.</p>
+    </div>
+  </footer>
+
+  <ChatWidget
+    tenant={TENANT}
+    teaser="Contame de qué es tu negocio y te digo si esto te sirve."
+    open="desktop"
+  />
+</body>
+</html>
+
+<style is:global>
+  /* ── El amanecer ──────────────────────────────────────────────────────────
+     Los colores son custom properties REGISTRADAS. Sin `@property` el
+     navegador no sabe que son colores y no las puede interpolar: el cambio
+     saltaría de golpe en vez de amanecer. */
+  @property --bg { syntax: '<color>'; inherits: true; initial-value: #f5f2ea; }
+  @property --ink { syntax: '<color>'; inherits: true; initial-value: #14151a; }
+  @property --dim { syntax: '<color>'; inherits: true; initial-value: #6d6a63; }
+  @property --line { syntax: '<color>'; inherits: true; initial-value: #e2ddd1; }
+  @property --panel { syntax: '<color>'; inherits: true; initial-value: #ebe6da; }
+
+  :root {
+    --acento: #4f46e5;
+    --senal: #ff6b35;
+    --pad: 22px;
+
+    /* Arranca de noche. El valor inicial de arriba es el de DÍA, que es el que
+       queda si el navegador no soporta animaciones de scroll: el sitio se ve
+       bien igual, solo que sin amanecer. */
+    --bg: #0a0b0f;
+    --ink: #ece9e3;
+    --dim: #7b8190;
+    --line: #1d2029;
+    --panel: #12141b;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      html {
+        animation: amanecer linear both;
+        animation-timeline: scroll(root);
+        /* El amanecer entero pasa en el primer tercio del scroll. Después de
+           eso ya es de día y la página se lee como un documento normal. */
+        animation-range: 4% 26%;
+      }
+    }
+  }
+
+  @keyframes amanecer {
+    to {
+      --bg: #f5f2ea;
+      --ink: #14151a;
+      --dim: #6d6a63;
+      --line: #e2ddd1;
+      --panel: #ebe6da;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter Tight', system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* La serif solo para los titulares. Es el único lugar donde el sitio levanta
+     la voz. */
+  .d {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: -0.015em;
+  }
+  .d em { font-style: italic; color: var(--acento); }
+
+  .s {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-weight: 400;
+    line-height: 1.18;
+  }
+  .s em { font-style: italic; color: var(--acento); }
+
+  /* El sello: la etiqueta chiquita en versalitas que ordena cada sección. */
+  .sello {
+    margin: 0 0 14px;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .marca { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+  .marca__punto { color: var(--acento); }
+
+  a { color: inherit; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 22px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--acento);
+    color: #fff;
+    font: inherit;
+    font-weight: 500;
+    font-size: 15px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform .18s cubic-bezier(.2,.8,.3,1), box-shadow .18s ease;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgb(79 70 229 / .3); }
+  .btn--sm { padding: 9px 16px; font-size: 14px; }
+  .btn--fantasma {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .btn--fantasma:hover { box-shadow: none; border-color: var(--acento); }
+  .btn--claro { background: #fff; color: #0a0b0f; }
+  .btn--claro:hover { box-shadow: 0 10px 26px rgb(0 0 0 / .35); }
+
+  .chip {
+    padding: 9px 15px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--dim);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition: color .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  .chip:hover { color: var(--ink); border-color: var(--acento); transform: translateY(-1px); }
+
+  /* ── Nav ── */
+  .nav {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 22px var(--pad);
+  }
+  .nav__links { display: none; margin-left: auto; gap: 26px; font-size: 15px; }
+  .nav__links a { color: var(--dim); text-decoration: none; transition: color .18s ease; }
+  .nav__links a:hover { color: var(--ink); }
+  .nav .btn { margin-left: auto; }
+
+  /* ── Hero: la cola de mensajes sin responder ── */
+  .hero { position: relative; padding: 40px var(--pad) 90px; overflow: hidden; }
+
+  .cola {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 18px;
+    padding: 0 var(--pad);
+    /* Se desvanecen hacia arriba: son las consultas que se van perdiendo. */
+    mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+    opacity: .42;
+    pointer-events: none;
+  }
+  .cola__msg {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 14.5px;
+    color: var(--dim);
+    white-space: nowrap;
+    /* Cada uno entra un poco después que el anterior y sigue subiendo lento. */
+    animation: subir 22s linear infinite;
+    animation-delay: calc(var(--i) * -3.6s);
+  }
+  .cola__hora {
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px;
+    color: var(--senal);
+    letter-spacing: .04em;
+  }
+  .cola__estado {
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--senal);
+    opacity: .55;
+  }
+  @keyframes subir {
+    from { transform: translateY(30px); opacity: 0; }
+    12%  { opacity: 1; }
+    88%  { opacity: 1; }
+    to   { transform: translateY(-30px); opacity: 0; }
+  }
+
+  .hero__texto { position: relative; z-index: 2; max-width: 720px; }
+
+  .hero__h1 { margin: 0 0 26px; font-size: clamp(46px, 11vw, 108px); }
+
+  /* Revelado del titular con máscara. El texto sube desde abajo del recorte. */
+  .mask { display: block; overflow: hidden; }
+  .mask > span {
+    display: block;
+    animation: revelar .85s cubic-bezier(.16,1,.3,1) both;
+    animation-delay: var(--d, 0s);
+  }
+  @keyframes revelar {
+    from { transform: translateY(105%); }
+    to { transform: translateY(0); }
+  }
+
+  .hero__lead {
+    max-width: 520px;
+    margin: 0 0 30px;
+    font-size: 18.5px;
+    color: var(--dim);
+  }
+  .hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .hero__nota { margin: 0; font-size: 14px; color: var(--dim); }
+
+  /* ── El costo ── */
+  .costo { padding: 90px var(--pad); border-top: 1px solid var(--line); }
+  .costo__frase {
+    max-width: 900px;
+    margin: 0 0 46px;
+    font-size: clamp(28px, 5.2vw, 54px);
+  }
+  .costo__pie {
+    display: grid;
+    gap: 22px;
+    max-width: 760px;
+    margin-left: auto;
+    color: var(--dim);
+  }
+  .costo__pie p { margin: 0; }
+
+  /* ── Títulos de sección ── */
+  .titulo { max-width: 640px; margin-bottom: 54px; }
+  .titulo__h { margin: 0 0 18px; font-size: clamp(38px, 7vw, 68px); }
+  .titulo__nota { margin: 0; color: var(--dim); }
+
+  /* ── La prueba: filas editoriales, no tarjetas ── */
+  .prueba { padding: 90px var(--pad); border-top: 1px solid var(--line); }
+  .pruebas { margin: 0; padding: 0; list-style: none; }
+
+  .fila {
+    display: grid;
+    gap: 18px;
+    padding: 34px 0;
+    border-top: 1px solid var(--line);
+    /* Cada fila se revela cuando entra en pantalla. */
+    animation: entrar .7s cubic-bezier(.16,1,.3,1) both;
+  }
+  .fila:last-child { border-bottom: 1px solid var(--line); }
+  @keyframes entrar {
+    from { opacity: 0; transform: translateY(26px); }
+    to { opacity: 1; transform: none; }
+  }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .fila {
+        animation-timeline: view();
+        animation-range: entry 5% cover 26%;
+      }
+    }
+  }
+
+  .fila__h { margin: 0 0 10px; font-size: 21px; font-weight: 500; letter-spacing: -0.01em; }
+  .fila__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14.5px;
+    color: var(--dim);
+    text-decoration: none;
+    transition: color .18s ease, gap .18s ease;
+  }
+  .fila__link:hover { color: var(--tono, var(--acento)); gap: 12px; }
+  .fila--teal { --tono: #0ea5a4; }
+  .fila--naranja { --tono: #e8552f; }
+  .fila--navy { --tono: #2a4b7c; }
+
+  /* Lo que DICE el bot. Es la parte que convence, así que está tratada como
+     una cita, no como el cuerpo de una tarjeta. */
+  .fila__dice {
+    position: relative;
+    margin: 0;
+    padding-left: 20px;
+    border-left: 2px solid var(--tono, var(--acento));
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: clamp(20px, 3vw, 27px);
+    line-height: 1.3;
+  }
+
+  /* ── Quién ── */
+  .quien {
+    display: grid;
+    gap: 40px;
+    padding: 90px var(--pad);
+    border-top: 1px solid var(--line);
+  }
+  .quien__h { margin: 0 0 24px; font-size: clamp(36px, 6.5vw, 62px); }
+  .quien__texto p { margin: 0 0 18px; max-width: 580px; color: var(--dim); }
+  .quien__oferta { color: var(--ink) !important; }
+  .quien__oferta strong { color: var(--acento); font-weight: 600; }
+  .quien__firma {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    max-width: 260px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--acento);
+  }
+  .quien__firma span { font-size: 120px; line-height: 1; }
+
+  /* ── Precio: carta con puntos guía, no grilla de tarjetas ── */
+  .precio { padding: 90px var(--pad); border-top: 1px solid var(--line); }
+  .planes { margin: 0 0 46px; padding: 0; list-style: none; }
+  .planes li {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    padding: 26px 0;
+    border-top: 1px solid var(--line);
+  }
+  .planes li:last-child { border-bottom: 1px solid var(--line); }
+  .planes__nombre h3 { margin: 0 0 4px; font-size: 27px; }
+  .planes__nombre p { margin: 0; font-size: 15px; color: var(--dim); }
+  .planes__puntos { display: none; }
+  .planes__n { font-size: 16px; color: var(--dim); white-space: nowrap; }
+  .planes__n em {
+    font-style: normal;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .ask__row { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  /* ── El pie: vuelve la noche ── */
+  .pie {
+    /* Fijo, no animado: la página termina donde empezó. */
+    background: #0a0b0f;
+    color: #ece9e3;
+    padding: 90px var(--pad) 40px;
+  }
+  .pie__cierre { max-width: 720px; margin-bottom: 80px; }
+  .pie__h { margin: 0 0 18px; font-size: clamp(34px, 6.5vw, 62px); }
+  .pie__h em { font-style: italic; color: var(--senal); }
+  .pie__cierre p { margin: 0 0 28px; color: #7b8190; }
+
+  .pie__legal {
+    padding-top: 28px;
+    border-top: 1px solid #1d2029;
+    font-size: 14px;
+    color: #7b8190;
+  }
+  .pie__legal .marca { color: #ece9e3; }
+  .pie__legal p { margin: 8px 0 0; }
+  .pie__dim { opacity: .6; }
+
+  /* ── Escritorio ── */
+  @media (min-width: 800px) {
+    :root { --pad: 56px; }
+    body { font-size: 18px; }
+    .nav__links { display: flex; }
+    .nav .btn { margin-left: 0; }
+    .hero { padding: 70px var(--pad) 140px; min-height: 82vh; display: flex; align-items: center; }
+    .cola { gap: 26px; }
+    .cola__msg { font-size: 16px; }
+    .costo, .prueba, .quien, .precio { padding: 130px var(--pad); }
+    .fila {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 50px;
+      align-items: start;
+      padding: 44px 0;
+    }
+    .quien { grid-template-columns: 1.4fr .6fr; align-items: center; }
+    .planes li {
+      grid-template-columns: minmax(0, auto) 1fr minmax(0, auto);
+      align-items: baseline;
+      gap: 16px;
+    }
+    /* Los puntos guía que unen el plan con el precio. Detalle de carta de
+       restaurante: la vista sigue la línea sola. */
+    .planes__puntos {
+      display: block;
+      align-self: end;
+      height: 1px;
+      margin-bottom: 7px;
+      background-image: radial-gradient(circle, var(--dim) 1px, transparent 1px);
+      background-size: 7px 1px;
+      background-repeat: repeat-x;
+      opacity: .5;
+    }
+    .pie { padding: 140px var(--pad) 48px; }
+  }
+
+  /* ── Sin movimiento ── */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+    }
+    /* Sin amanecer, se queda de día: es la versión que mejor se lee. */
+    :root {
+      --bg: #f5f2ea;
+      --ink: #14151a;
+      --dim: #6d6a63;
+      --line: #e2ddd1;
+      --panel: #ebe6da;
+    }
+    .cola { opacity: .28; }
+  }
+</style>
