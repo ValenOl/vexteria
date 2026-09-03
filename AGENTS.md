@@ -4,6 +4,13 @@
 > Última actualización: **2026-09-02** · Estado: **Core en producción y LAS 3 DEMOS CONSTRUIDAS.** Falta publicarlas.
 > **Sin bloqueantes.** https://vexteria-core.vercel.app · Modelo primario: `gemini-2.5-flash-lite` (decisión E).
 
+## Quién lleva esto
+
+**Valentín** — mail `valenolivero94@gmail.com`, GitHub `ValenOl`, cuenta de Vercel
+`valenolivero94-gmailcom's projects` (team `team_8KM8xHqvwYeQ6rgrTkA7OLed`, Hobby).
+Arranca solo. (Las menciones a "Joaquín" más abajo son de una redacción vieja y hay
+que revisarlas.)
+
 ---
 
 ## 🌅 ARRANCÁ ACÁ — próxima sesión
