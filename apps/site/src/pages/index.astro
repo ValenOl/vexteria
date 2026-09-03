@@ -77,6 +77,15 @@ const JSON_LD = {
     'Asistentes de inteligencia artificial para negocios chicos y medianos. Responden consultas, cotizan y agendan turnos las 24 horas.',
   founder: { '@type': 'Person', name: 'Valentín Olivero' },
   areaServed: { '@type': 'Country', name: 'Argentina' },
+  /* La dirección importa para el SEO local: en Río Tercero y alrededores no
+     hay competencia haciendo esto, y "es de acá" abre puertas que un proveedor
+     de Buenos Aires no abre. */
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: 'Río Tercero',
+    addressRegion: 'Córdoba',
+    addressCountry: 'AR',
+  },
   sameAs: ['https://cal.com/valentin-olivero'],
 }
 ---
@@ -199,9 +208,9 @@ const JSON_LD = {
       <p class="sello">Quién está atrás</p>
       <h2 class="d quien__h">Una persona,<br />no una agencia.</h2>
       <p>
-        Soy Valentín Olivero, desarrollador argentino. Vexter lo construí yo, de
-        cero: el motor que responde, el widget que se embebe y las tres demos que
-        podés abrir acá arriba.
+        Soy Valentín Olivero, desarrollador, de Río Tercero, Córdoba. Vexter lo
+        construí yo, de cero: el motor que responde, el widget que se embebe y
+        las tres demos que podés abrir acá arriba.
       </p>
       <p>
         Eso significa dos cosas. Que hablás conmigo y no con un equipo de
@@ -265,7 +274,7 @@ const JSON_LD = {
 
     <div class="pie__legal">
       <span class="marca">Vexter<span class="marca__punto">.</span></span>
-      <p>Asistentes de IA para negocios, desde Buenos Aires.</p>
+      <p>Asistentes de IA para negocios, desde Río Tercero, Córdoba.</p>
       <p class="pie__dim">Los negocios de las demos son ficticios. Los asistentes son reales.</p>
     </div>
   </footer>
