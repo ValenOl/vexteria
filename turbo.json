@@ -33,6 +33,7 @@
     "VEXTER_MODEL",
     "VEXTER_MODEL_FALLBACK",
     "NODE_ENV",
-    "PUBLIC_CORE_URL"
+    "PUBLIC_CORE_URL",
+    "PUBLIC_MAPS_KEY"
   ]
 }

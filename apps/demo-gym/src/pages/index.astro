@@ -14,6 +14,7 @@ import Head from '@vexteria/site-kit/Head.astro'
 import ChatWidget from '@vexteria/site-kit/ChatWidget.astro'
 import DemoNotice from '@vexteria/site-kit/DemoNotice.astro'
 import AskChip from '@vexteria/site-kit/AskChip.astro'
+import MapEmbed from '@vexteria/site-kit/MapEmbed.astro'
 
 const TENANT = 'demo-gym-forma'
 
@@ -251,10 +252,7 @@ const CORRIDA = 'Sala de musculación / Funcional / Spinning / HIIT / Yoga / Zum
       </ul>
     </div>
     <div class="mapa">
-      <div class="mapa__grid"></div>
-      <div class="mapa__av"></div>
-      <div class="mapa__pin"></div>
-      <span class="mapa__cap">[ MAPA de Google embebido ]</span>
+      <MapEmbed address="Av. Rivadavia 5200, Caballito, CABA" />
     </div>
   </section>
 
@@ -648,21 +646,11 @@ const CORRIDA = 'Sala de musculación / Funcional / Spinning / HIIT / Yoga / Zum
   .donde__rows .d { font-size: 16px; }
   .donde__rows .is-off span:first-child, .donde__rows .is-off .d { color: var(--dim); }
 
-  .mapa { position: relative; min-height: 220px; background: var(--panel); overflow: hidden; display: flex; align-items: flex-end; padding: 22px var(--pad); }
-  .mapa__grid {
-    position: absolute;
-    inset: 0;
-    background-image:
-      repeating-linear-gradient(0deg, #1c1c1f 0 1px, transparent 1px 50px),
-      repeating-linear-gradient(90deg, #1c1c1f 0 1px, transparent 1px 50px);
-  }
-  .mapa__av { position: absolute; width: 160%; height: 15px; background: #1c1c1f; transform: rotate(-11deg); top: 46%; }
-  .mapa__pin { position: absolute; top: 50%; left: 50%; width: 15px; height: 15px; background: var(--accent); transform: translate(-50%, -50%); }
-  .mapa__cap { position: relative; font-size: 12.5px; color: var(--dim); }
+  .mapa { position: relative; min-height: 220px; background: var(--panel); overflow: hidden; }
   @media (min-width: 960px) {
     .donde { grid-template-columns: 1fr 1fr; }
     .donde__info { padding: 80px var(--pad); }
-    .mapa { min-height: 440px; border-left: 1px solid var(--line); padding: 40px; }
+    .mapa { min-height: 440px; border-left: 1px solid var(--line); }
   }
 
   /* ── Pie ── */

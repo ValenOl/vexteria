@@ -1,0 +1,62 @@
+---
+/**
+ * Mapa de Google embebido, con la dirección del negocio.
+ *
+ * Vive acá y no en cada sitio por la misma razón que el resto de site-kit: un
+ * cliente nuevo pasa su dirección y ya, sin copiar un iframe a mano (decisión
+ * G de AGENTS.md).
+ *
+ * Por default usa el embed clásico de Maps: gratis, ilimitado y sin API key ni
+ * configuración. Si el hosting define `PUBLIC_MAPS_KEY`, salta solo a la Maps
+ * Embed API oficial (modo "place", con la tarjeta del negocio). El cambio no
+ * toca ningún sitio: se prende con la variable y nada más.
+ *
+ * Deliberadamente SIN estilos de identidad: el `<iframe>` llena el contenedor
+ * que le da cada sitio (borde, alto, forma). Si el mapa se viera igual en los
+ * tres, sería la pista de que son la misma plantilla.
+ *
+ * El contenedor tiene que ser `position: relative` y fijar el alto (con
+ * `min-height` alcanza): el iframe se posiciona absoluto para llenarlo, así no
+ * depende de cómo el navegador resuelve un `height: 100%` sin alto explícito.
+ */
+interface Props {
+  /** Dirección tal cual la lee una persona, ej. "Av. Corrientes 5340, Villa Crespo, CABA". */
+  address: string
+  /** Nivel de zoom. 15 muestra la cuadra; bajá el número para ver el barrio. */
+  zoom?: number
+  /** Texto accesible del iframe. Por default se arma con la dirección. */
+  title?: string
+}
+
+const { address, zoom = 15, title } = Astro.props
+
+const key = import.meta.env.PUBLIC_MAPS_KEY
+const q = encodeURIComponent(address)
+
+// Con key: Embed API oficial. Sin key: el embed clásico, que no la necesita.
+const src = key
+  ? `https://www.google.com/maps/embed/v1/place?key=${key}&q=${q}&zoom=${zoom}`
+  : `https://maps.google.com/maps?q=${q}&z=${zoom}&output=embed`
+
+const label = title ?? `Mapa de ${address}`
+---
+
+<iframe
+  class="vexter-map"
+  src={src}
+  title={label}
+  aria-label={label}
+  loading="lazy"
+  referrerpolicy="no-referrer-when-downgrade"
+  allowfullscreen
+></iframe>
+
+<style>
+  .vexter-map {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+</style>

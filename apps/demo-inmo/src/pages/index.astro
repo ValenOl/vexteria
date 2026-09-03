@@ -14,6 +14,7 @@
 import Head from '@vexteria/site-kit/Head.astro'
 import ChatWidget from '@vexteria/site-kit/ChatWidget.astro'
 import DemoNotice from '@vexteria/site-kit/DemoNotice.astro'
+import MapEmbed from '@vexteria/site-kit/MapEmbed.astro'
 import AskChip from '@vexteria/site-kit/AskChip.astro'
 
 const TENANT = 'demo-inmo-norte'
@@ -229,10 +230,7 @@ const ZONAS = [...new Set(PROPS.map((p) => p.zona))]
       </ul>
     </div>
     <div class="mapa">
-      <div class="mapa__grid"></div>
-      <div class="mapa__av"></div>
-      <div class="mapa__pin"></div>
-      <span class="mono mapa__cap">[ MAPA de Google embebido ]</span>
+      <MapEmbed address="Av. del Libertador 2400, Olivos, Vicente López" />
     </div>
   </section>
 
@@ -591,21 +589,11 @@ const ZONAS = [...new Set(PROPS.map((p) => p.zona))]
   .oficina__rows .mono { color: var(--gray); }
   .oficina__rows .is-off span { color: var(--dim); }
 
-  .mapa { position: relative; min-height: 240px; background: var(--paper2); overflow: hidden; display: flex; align-items: flex-end; padding: 22px var(--pad); }
-  .mapa__grid {
-    position: absolute;
-    inset: 0;
-    background-image:
-      repeating-linear-gradient(0deg, #dedcd5 0 1px, transparent 1px 46px),
-      repeating-linear-gradient(90deg, #dedcd5 0 1px, transparent 1px 46px);
-  }
-  .mapa__av { position: absolute; width: 160%; height: 13px; background: #dedcd5; transform: rotate(-8deg); top: 48%; }
-  .mapa__pin { position: absolute; top: 50%; left: 50%; width: 13px; height: 13px; background: var(--navy); transform: translate(-50%, -50%); }
-  .mapa__cap { position: relative; font-size: 12px; color: var(--dim); }
+  .mapa { position: relative; min-height: 240px; background: var(--paper2); overflow: hidden; }
   @media (min-width: 960px) {
     .oficina { grid-template-columns: 1fr 1fr; }
     .oficina__info { padding: 80px var(--pad); }
-    .mapa { min-height: 420px; border-left: 1px solid var(--rule); padding: 40px; }
+    .mapa { min-height: 420px; border-left: 1px solid var(--rule); }
   }
 
   /* ── Pie ── */
