@@ -26,10 +26,10 @@ Arranca solo.
 > Vercel (`npx vercel`), no con el plugin MCP** — el plugin no tiene permiso de
 > lectura sobre el team y da 404/403 en todo lo que no sea crear.
 
-### 1. LO PRIMERO: el mapa de Google en las 3 demos
+### 1. LO PRIMERO: mandar la demo a 20 prospectos
 
-Decisión G (§9): Maps Embed API, gratis e ilimitada, la dirección sale del
-tenant. Hoy las 3 demos tienen un placeholder.
+Fase 2 terminada. Lo que sigue del roadmap es validar la oferta ANTES de gastar
+en publicidad (ver la tabla de abajo).
 
 ### 1b. Cómo se publicó una demo (referencia)
 
@@ -82,8 +82,8 @@ La regla sola no alcanza.
 | # | Tarea | Por qué primero |
 |---|---|---|
 | 1 | ~~Publicar las 3 demos en Vercel~~ ✅ **hecho 2026-09-03** | Las 3 live con Git conectado. Ver el header. |
-| 2 | **Mandarle la demo del rubro a 20 prospectos** | Antes de gastar un peso en publicidad. Si 2 contestan, hay negocio. Si de 20 no contesta ninguno, la oferta está mal y te enteraste gratis. |
-| 3 | **Mapa de Google** (decisión G, §9) | Maps Embed API: gratis e ilimitada. La dirección sale del tenant. |
+| 2 | ~~Mapa de Google en las 3~~ ✅ **hecho 2026-09-03** | Componente `MapEmbed` de site-kit. Embed sin key por default; `PUBLIC_MAPS_KEY` lo pasa a la Embed API oficial (decisión G). |
+| 3 | **Mandarle la demo del rubro a 20 prospectos** | Antes de gastar un peso en publicidad. Si 2 contestan, hay negocio. Si de 20 no contesta ninguno, la oferta está mal y te enteraste gratis. |
 | 4 | **Context caching** (§4) | Optimización de costo, y hoy el costo es casi cero. No corre apuro. |
 | 5 | vexteria.com con el bot que agenda | La demo más importante de todas (§6). |
 
@@ -495,7 +495,7 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
 - [ ] Context caching — la palanca de costo más grande (§4)
 
 ### 🟡 Fase 2 — Las 3 demos (semana 3) ← **CONSTRUIDAS, falta publicarlas**
-- [x] **`packages/site-kit`** extraído: ChatWidget, DemoNotice, Head y AskChip.
+- [x] **`packages/site-kit`** extraído: ChatWidget, DemoNotice, Head, AskChip y MapEmbed.
   Solo lo que ya estaba fijado por una decisión y no puede variar entre rubros.
 - [x] **Demo 1: `apps/demo-odonto`** — editorial cálido. Newsreader + Karla,
   crema y teal, textura de papel. Fotos reales y logo vectorizado.
@@ -514,9 +514,9 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
   - `vexteria-demo-gym` → https://vexteria-demo-gym.vercel.app
   - `vexteria-demo-inmo` → https://vexteria-demo-inmo.vercel.app
   - Los 3 con Git conectado (deploy en cada push a `main`), Framework Astro, chat verificado end-to-end contra el core en producción.
-- [ ] Mapa real de Google en las tres (Maps Embed API, decisión G)
-- [ ] Fotos de la inmobiliaria (fachada). Las otras dos ya tienen.
-- [ ] Verificar que el core soporta los 3 rubros sin tocar código
+- [x] Mapa real de Google en las tres — componente `MapEmbed` de site-kit. Embed sin key hoy; se sube a la Embed API oficial cargando `PUBLIC_MAPS_KEY` en Vercel (habilitar "Maps Embed API" en `proyecto-vexteria`, restringir la key por referrer a los 3 dominios).
+- [x] Fotos de la inmobiliaria (fachada). Las otras dos ya tienen.
+- [x] Verificar que el core soporta los 3 rubros sin tocar código — el chat de las 3 demos anda contra el mismo core sin cambios.
 
 ### ⬜ Fase 3 — Web propia + Instagram (semana 4)
 - [ ] vexteria.com con bot calificador + agenda en Google Calendar
@@ -548,6 +548,7 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
 | 2026-09-02 | **H — Cada demo prueba una CAPACIDAD distinta del producto**, no tres skins de lo mismo | Si las tres contestan preguntas frecuentes, el prospecto ve tres veces la misma función. Así el argumento se acumula: el consultorio contesta con datos y agenda, el gimnasio razona sobre opciones y recomienda, la inmobiliaria filtra sobre inventario sin alucinar. El que ve las tres entiende que es un sistema, no un contestador. |
 | 2026-09-02 | **I — Escribir y MEDIR el prompt antes de diseñar el sitio** | La capacidad del bot define el concepto de la demo. Si el modelo no puede hacerlo, el diseño entero cambia. Con `pnpm probar:prompt` eso se sabe en dos minutos en vez de después de construir la web. Se usó en las demos 2 y 3, y por eso salieron mucho más rápido que la 1. |
 | 2026-09-02 | **G — El mapa va con Maps Embed API, no con Maps JavaScript API** | La Embed es **gratis e ilimitada**; la JS sale ~$7 cada 1.000 cargas y no aporta nada acá. La dirección sale del tenant, así que un cliente nuevo no requiere copiar un iframe a mano (misma lógica que A1). La key de Maps SÍ va en el HTML: se protege con **restricción por referrer HTTP**, no es el caso de A5. |
+| 2026-09-03 | **G (impl) — El componente `MapEmbed` arranca sin key** | El embed clásico (`maps.google.com/maps?q=…&output=embed`) muestra el pin sin API key ni billing. `PUBLIC_MAPS_KEY` lo sube a la Embed API oficial sin tocar los sitios. Así quedó live sin bloquear en la creación de la key. |
 | 2026-09-02 | **E — `gemini-2.5-flash-lite` como modelo PRIMARIO** (flash pasa a respaldo) | Medido con las preguntas reales del consultorio: **1.4s vs 3.2s** y **3x más barato**. Y la calidad no bajó — al contrario: el lite fue más conciso y cerró ofreciendo **agendar un turno** en vez de un "¿algo más?" tibio. El turno es la métrica que le vendés al cliente. Mejor producto Y mejor negocio. |
 | 2026-09-02 | **D — Migrar de la Gemini API (AI Studio) a Vertex AI** (`@ai-sdk/google-vertex`) | AI Studio en Argentina exige prepago con tarjeta antes de tocar los $10/mes de crédito gratis. Vertex consume ese crédito directo (probado: $0.88 bonificados). Bonus: recupera `gemini-2.5-flash`/`lite`, 5x más barato que 3.x. Costo: auth por service account. Tocó 1 archivo (A6 se pagó sola). |
 | 2026-09-02 | 3 rubros: salud/estética, fitness/academias, inmobiliaria/hogar | Cumplen las 4 condiciones (§6). |
