@@ -1,7 +1,7 @@
 # AGENTS.md — Vexter IA
 
 > **Fuente de verdad viva del proyecto.** Todo agente (y humano) que trabaje acá lee este archivo primero y lo actualiza al terminar.
-> Última actualización: **2026-09-03** · Estado: **Core en producción y LAS 3 DEMOS PUBLICADAS.**
+> Última actualización: **2026-09-03** · Estado: **Core con tool calling, 3 demos y sitio propio EN PRODUCCIÓN.**
 > **Sin bloqueantes.** https://vexteria-core.vercel.app · Modelo primario: `gemini-2.5-flash-lite` (decisión E).
 
 ## Quién lleva esto
@@ -14,19 +14,57 @@ Arranca solo.
 
 ## 🌅 ARRANCÁ ACÁ — próxima sesión
 
-> Estado al cerrar el **2026-09-03**: **el core y las 3 demos están EN PRODUCCIÓN.**
+> Estado al cerrar el **2026-09-03**: **el core, las 3 demos y el SITIO PROPIO
+> están EN PRODUCCIÓN.** El core ya hace **tool calling** (nivel 3).
 > - Core: `https://vexteria-core.vercel.app` (`/health`, `/chat.js`, `/v1/chat` OK)
 > - `https://vexteria-demo-odonto.vercel.app` · tenant `demo-odonto-delvalle`
 > - `https://vexteria-demo-gym.vercel.app` · tenant `demo-gym-forma`
 > - `https://vexteria-demo-inmo.vercel.app` · tenant `demo-inmo-norte`
+> - `https://vexteria-site.vercel.app` · tenant `vexteria` **← el sitio propio,
+>   con el bot que califica y agenda. Falta moverle el dominio (ver §1).**
 >
-> Los 3 proyectos de Vercel tienen Git conectado (deploy en cada push a `main`),
-> Root Directory `apps/demo-*`, Framework Astro. El chat de los 3 se verificó
-> end-to-end contra el core productivo. **El deploy se maneja con el CLI de
+> Los proyectos de Vercel tienen Git conectado (deploy en cada push a `main`),
+> Root Directory `apps/*`, Framework Astro. **El deploy se maneja con el CLI de
 > Vercel (`npx vercel`), no con el plugin MCP** — el plugin no tiene permiso de
 > lectura sobre el team y da 404/403 en todo lo que no sea crear.
 
-### 1. LO PRIMERO: terminar de configurar el aviso del circuit breaker
+### 1. LO PRIMERO: mover `vexter.com.ar` al sitio propio
+
+El dominio está en el proyecto viejo `vertex` y **no se puede mover por CLI**:
+
+```
+Cannot remove "vexter.com.ar" until existing redirects to "vexter.com.ar"
+are removed. (409)
+```
+
+`www.vexter.com.ar` es un redirect 307 al apex, configurado en `vertex`. Hay que
+sacarlo a mano: **vercel.com → proyecto `vertex` → Settings → Domains → quitar
+`www.vexter.com.ar` y después `vexter.com.ar`**. Recién ahí corre:
+
+```bash
+npx vercel domains add vexter.com.ar vexteria-site --scope valenolivero94-gmailcoms-projects
+```
+
+> ⚠️ NO usar `vercel domains rm`: eso es a nivel cuenta y se llevaría puestos los
+> registros DNS del dominio, que incluyen los de Resend y Clerk.
+
+### 2. Resend: los registros DNS YA ESTÁN
+
+`vexter.com.ar` ya tiene cargados `resend._domainkey` (TXT), `send` (SPF a
+amazonses) y su MX, de un proyecto anterior. O sea que **el dominio ya está
+verificado en Resend**. Falta solo generar una API key y cargar en el proyecto
+`vexteria-core` de Vercel:
+
+```
+RESEND_API_KEY=re_...
+ALERT_EMAIL_FROM=alertas@vexter.com.ar
+ALERT_EMAIL_TO=valenolivero94@gmail.com
+```
+
+Con eso empiezan a salir de verdad los dos mails que ya están codeados: el del
+circuit breaker y el de lead nuevo.
+
+### 3. El aviso del circuit breaker
 
 El código del aviso por mail está **deployado** (commits `70cddfa` + `df75d8b`,
 migración `0001` aplicada en Neon el 2026-09-03). El core anda con o sin Resend:
@@ -589,8 +627,19 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
 - [x] Fotos de la inmobiliaria (fachada). Las otras dos ya tienen.
 - [x] Verificar que el core soporta los 3 rubros sin tocar código — el chat de las 3 demos anda contra el mismo core sin cambios.
 
-### ⬜ Fase 3 — Web propia + Instagram (semana 4)
-- [ ] vexteria.com con bot calificador + agenda en Google Calendar
+### 🟡 Fase 3 — Web propia + Instagram (semana 4)
+- [x] **`apps/site`, el sitio propio** con el bot que califica y agenda
+  (`vexteria-site.vercel.app`). Concepto **EL TURNO DE LA NOCHE**: arranca de
+  noche con las consultas sin responder subiendo en loop, amanece con el scroll
+  vía `@property` + `animation-timeline: scroll(root)`, y el pie vuelve a la
+  noche. Cero JavaScript propio. Indexable, con JSON-LD, robots y sitemap.
+- [x] **Tool calling en el core** (nivel 3): `tenants.enabledTools`, tabla
+  `leads`, tool `agendar_llamada` y `tenants.model` para el override por tenant.
+  Los 3 demos verificados sin regresión.
+- [x] **Agenda con Cal.com** (`https://cal.com/valentin-olivero`), decisión J.
+  OAuth + Google Calendar API queda para la v2.
+- [ ] **Mover `vexter.com.ar`** al proyecto `vexteria-site` (ver §1 del arranque)
+- [ ] Resend: generar la API key y cargar las 3 env (ver §2 del arranque)
 - [ ] Perfil de IG configurado (bio, foto, 4 destacadas, cuenta de empresa)
 - [ ] 9–12 publicaciones, los 3 videos de demo arriba
 
@@ -611,6 +660,11 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
 
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-09-03 | **J — La agenda del sitio propio va con Cal.com, no con Google Calendar API** | Cal.com resuelve disponibilidad, zona horaria, recordatorios y reprogramación sin una línea de código nuestra. El OAuth de Google son días de plomería para el mismo resultado visible. La tool `agendar_llamada` igual captura el lead y devuelve el link, así que la interfaz ya está lista para que Calendar entre en la v2 sin tocar los sitios. |
+| 2026-09-03 | **K — Tools por tenant (`tenants.enabledTools`), gateadas por lista vacía** | Es la forma de estrenar el nivel 3 sin tocar a los 3 demos: con la lista vacía el core toma exactamente el camino de siempre. Riesgo cero para lo que ya está en producción. |
+| 2026-09-03 | **L — El camino con tools NO usa `streamWithFallback` ni streaming** | `streamWithFallback` detecta un modelo caído leyendo el primer fragmento de TEXTO, y con tools el primero puede ser una llamada a función. Forzarlo ahí regresionaría a los 3 tenants que hoy dependen de esa lógica. Se usa `generateText` + `stopWhen`: el calificador responde 2 a 4 oraciones, esperar ~1s no se nota. Streaming con tools queda para la v2. |
+| 2026-09-03 | **M — `tenants.model`: override de modelo por tenant** | Medido en el banco de pruebas: `gemini-2.5-flash-lite` NO llama las tools de forma confiable (alucinaba el link de reserva y devolvía texto incoherente). Y la cadena de respaldo no lo salva, porque el lite no falla: contesta igual, solo que mal. Es el primer caso concreto que justifica modelo-por-tenant, que la decisión E había descartado por no tenerlo. Cuesta USD 3,34 cada mil conversaciones contra 0,74, y para el bot que consigue clientes eso es nada. |
+| 2026-09-03 | **N — El sitio propio se construye sobre una idea, no sobre una plantilla** | "EL TURNO DE LA NOCHE": la página arranca de noche con las consultas sin responder y amanece con el scroll. La transición ES el argumento de venta, no decoración. Se hace con `@property` (registrar los colores como `<color>` es lo que permite que interpolen) + `animation-timeline: scroll(root)`, sin una línea de JavaScript. Nada de tarjetas con iconito, pasos numerados ni testimonios: eso se huele a plantilla de IA y mata la credibilidad del producto que estamos vendiendo. |
 | 2026-09-02 | La IA es el producto, la web el vehículo | MRR > proyecto. Margen >95%, valor medible, barrera de salida. |
 | 2026-09-02 | Astro sobre React para sitios de cliente | Contenido estático → SEO y citabilidad en buscadores de IA. |
 | 2026-09-02 | Backend único multi-tenant | Escalabilidad de mantenimiento (A1). |
