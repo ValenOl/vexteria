@@ -105,17 +105,6 @@ const JSON_LD = {
   </header>
 
   <section class="hero">
-    <!-- El fondo son consultas reales sin responder. No es decoración. -->
-    <div class="cola" aria-hidden="true">
-      {SIN_RESPONDER.map((m, i) => (
-        <div class="cola__msg" style={`--i:${i}`}>
-          <span class="cola__hora">{m.hora}</span>
-          <span class="cola__texto">{m.texto}</span>
-          <span class="cola__estado">sin responder</span>
-        </div>
-      ))}
-    </div>
-
     <div class="hero__texto">
       <p class="sello">03:47 de un martes cualquiera</p>
       <h1 class="d hero__h1">
@@ -137,6 +126,23 @@ const JSON_LD = {
         El chat de esta página es el mismo producto. No es una maqueta.
       </p>
     </div>
+
+    <!-- La bandeja: consultas reales que a esa hora no contestó nadie. Va al
+         costado del argumento, no atrás: las dos cosas tienen que leerse. -->
+    <aside class="cola" aria-label="Consultas sin responder de una noche">
+      <p class="cola__cab">
+        <span class="cola__punto" aria-hidden="true"></span>
+        Anoche, sin responder
+      </p>
+      <ul class="cola__lista">
+        {SIN_RESPONDER.map((m, i) => (
+          <li class="cola__msg" style={`--i:${i}`}>
+            <span class="cola__hora">{m.hora}</span>
+            <span class="cola__texto">{m.texto}</span>
+          </li>
+        ))}
+      </ul>
+    </aside>
   </section>
 
   <!-- ══ Amanece: el costo de no contestar ══ -->
@@ -421,32 +427,57 @@ const JSON_LD = {
   .nav__links a:hover { color: var(--ink); }
   .nav .btn { margin-left: auto; }
 
-  /* ── Hero: la cola de mensajes sin responder ── */
-  .hero { position: relative; padding: 40px var(--pad) 90px; overflow: hidden; }
+  /* ── Hero ── */
+  .hero { position: relative; padding: 40px var(--pad) 90px; }
 
+  .hero__texto { position: relative; z-index: 2; max-width: 720px; }
+
+  /* ── La bandeja de consultas sin responder ──────────────────────────────
+     Al costado del argumento, nunca atrás. La primera versión la puso de
+     fondo y se comía el titular y el párrafo: las dos cosas quedaban
+     ilegibles, que es exactamente lo contrario de lo que tiene que hacer
+     una prueba. */
   .cola {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 18px;
-    padding: 0 var(--pad);
-    /* Se desvanecen hacia arriba: son las consultas que se van perdiendo. */
-    mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
-    opacity: .42;
-    pointer-events: none;
+    position: relative;
+    margin-top: 56px;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--line);
   }
-  .cola__msg {
+  .cola__cab {
     display: flex;
-    align-items: baseline;
+    align-items: center;
+    gap: 9px;
+    margin: 0 0 16px;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--senal);
+  }
+  /* El punto que late: la bandeja está viva, siguen entrando. */
+  .cola__punto {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--senal);
+    animation: latir 2.4s ease-in-out infinite;
+  }
+  @keyframes latir {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .35; transform: scale(.8); }
+  }
+
+  .cola__lista { margin: 0; padding: 0; list-style: none; display: grid; gap: 11px; }
+  .cola__msg {
+    display: grid;
+    grid-template-columns: auto 1fr;
     gap: 12px;
+    align-items: baseline;
     font-size: 14.5px;
     color: var(--dim);
-    white-space: nowrap;
-    /* Cada uno entra un poco después que el anterior y sigue subiendo lento. */
-    animation: subir 22s linear infinite;
-    animation-delay: calc(var(--i) * -3.6s);
+    /* Aparecen escalonadas, como si fueran entrando de a una. */
+    animation: llegar .6s cubic-bezier(.16,1,.3,1) both;
+    animation-delay: calc(.5s + var(--i) * .09s);
   }
   .cola__hora {
     font-variant-numeric: tabular-nums;
@@ -454,21 +485,15 @@ const JSON_LD = {
     color: var(--senal);
     letter-spacing: .04em;
   }
-  .cola__estado {
-    font-size: 11px;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: var(--senal);
-    opacity: .55;
+  .cola__texto {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  @keyframes subir {
-    from { transform: translateY(30px); opacity: 0; }
-    12%  { opacity: 1; }
-    88%  { opacity: 1; }
-    to   { transform: translateY(-30px); opacity: 0; }
+  @keyframes llegar {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
   }
-
-  .hero__texto { position: relative; z-index: 2; max-width: 720px; }
 
   .hero__h1 { margin: 0 0 26px; font-size: clamp(46px, 11vw, 108px); }
 
@@ -640,9 +665,24 @@ const JSON_LD = {
     body { font-size: 18px; }
     .nav__links { display: flex; }
     .nav .btn { margin-left: 0; }
-    .hero { padding: 70px var(--pad) 140px; min-height: 82vh; display: flex; align-items: center; }
-    .cola { gap: 26px; }
-    .cola__msg { font-size: 16px; }
+    /* Dos columnas: el argumento a la izquierda, la evidencia al lado. */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, .65fr);
+      gap: 64px;
+      align-items: center;
+      min-height: 82vh;
+      padding: 70px var(--pad) 130px;
+    }
+    .cola {
+      margin-top: 0;
+      padding: 24px 26px 26px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--panel);
+    }
+    .cola__lista { gap: 15px; }
+    .cola__msg { font-size: 15px; }
     .costo, .prueba, .quien, .precio { padding: 130px var(--pad); }
     .fila {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
@@ -687,6 +727,5 @@ const JSON_LD = {
       --line: #e2ddd1;
       --panel: #ebe6da;
     }
-    .cola { opacity: .28; }
   }
 </style>
