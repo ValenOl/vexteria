@@ -366,9 +366,15 @@ tenant `demo-odonto-delvalle`, conversación de 5 mensajes contra prod):**
      plan Pro van juntos, no antes.
    - Falta: mirar `implicitHitPct` sobre tráfico real (no requests seguidas como
      el test) una semana, y recién ahí decidir explícito vs implícito.
-2. **Recortar el system prompt + el wrapper de "reglas que no se negocian"** — es
-   la palanca que paga YA, con o sin cache: el prompt es el 82-99% de cada request
-   y cada token se cobra en cada mensaje, para siempre.
+2. ~~Recortar el system prompt + el wrapper~~ ✅ **hecho 2026-09-03** (commit
+   `2fd2dc3`). La guarda de `prompt.ts` pasó de ~242 a ~205 tok y absorbió la
+   regla "de a uno" que estaba repetida en los 3 tenants. Los prompts de tenant:
+   odonto ~544→~476, gym ~896→~740, inmo ~1.378→~1.171 tok. Ahorro del prompt
+   fijo + guarda por mensaje: odonto –13%, gym –17%, inmo –15%. Verificado con
+   `pnpm probar:prompt` (los 5 casos, con la guarda vía la opción `wrapAs` nueva):
+   el guard aguanta, inmo no alucina, gym recomienda con números. Re-seed
+   aplicado. **Efecto lateral**: inmo trimeado (~1.376 tok con guarda) sigue
+   arriba del piso de caching, así que ese tenant sí podría cachear.
 3. **Evaluar el modelo** cuando toque migrar (ver el aviso de retiro de `-lite` en
    §"Modelo en uso"): para FAQs de un consultorio no hace falta el grande.
 
