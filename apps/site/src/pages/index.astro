@@ -467,18 +467,37 @@ const JSON_LD = {
     50% { opacity: .35; transform: scale(.8); }
   }
 
-  .cola__lista { margin: 0; padding: 0; list-style: none; display: grid; gap: 11px; }
+  /* La lista es una ventana: los mensajes suben en loop y se desvanecen en
+     los bordes con una máscara. Sin fondo ni caja: lo único que se ve son las
+     consultas subiendo, que es de lo que se trata. */
+  .cola__lista {
+    position: relative;
+    height: 240px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 70%, transparent);
+  }
   .cola__msg {
+    position: absolute;
+    inset-inline: 0;
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 12px;
     align-items: baseline;
     font-size: 14.5px;
     color: var(--dim);
-    /* Aparecen escalonadas, como si fueran entrando de a una. */
-    animation: llegar .6s cubic-bezier(.16,1,.3,1) both;
-    animation-delay: calc(.5s + var(--i) * .09s);
+    /* Los delays negativos escalonados arrancan la animación ya empezada, así
+       la ventana aparece llena desde el primer frame en vez de vacía. */
+    animation: subir 24s linear infinite;
+    animation-delay: calc(var(--i) * -4s);
   }
+  @keyframes subir {
+    from { transform: translateY(240px); }
+    to { transform: translateY(-48px); }
+  }
+
   .cola__hora {
     font-variant-numeric: tabular-nums;
     font-size: 12.5px;
@@ -489,10 +508,6 @@ const JSON_LD = {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  @keyframes llegar {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: none; }
   }
 
   .hero__h1 { margin: 0 0 26px; font-size: clamp(46px, 11vw, 108px); }
@@ -674,14 +689,12 @@ const JSON_LD = {
       min-height: 82vh;
       padding: 70px var(--pad) 130px;
     }
-    .cola {
-      margin-top: 0;
-      padding: 24px 26px 26px;
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      background: var(--panel);
+    .cola { margin-top: 0; padding-top: 22px; }
+    .cola__lista { height: 300px; }
+    @keyframes subir {
+      from { transform: translateY(300px); }
+      to { transform: translateY(-48px); }
     }
-    .cola__lista { gap: 15px; }
     .cola__msg { font-size: 15px; }
     .costo, .prueba, .quien, .precio { padding: 130px var(--pad); }
     .fila {
@@ -727,5 +740,15 @@ const JSON_LD = {
       --line: #e2ddd1;
       --panel: #ebe6da;
     }
+    /* Los mensajes están absolutos para poder subir en loop. Sin animación se
+       apilarían uno encima del otro, así que vuelven al flujo normal. */
+    .cola__lista {
+      height: auto;
+      display: grid;
+      gap: 12px;
+      mask-image: none;
+    }
+    .cola__msg { position: static; }
+    .cola__punto { opacity: 1; }
   }
 </style>
