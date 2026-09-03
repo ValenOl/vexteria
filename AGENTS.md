@@ -349,13 +349,13 @@ Los **$10 USD de crédito de Google alcanzan para ≈770 conversaciones** de dem
 ### 🔜 Palancas de costo pendientes
 
 **Medición (2026-09-03, `logTokenBreakdown` en `apps/core/src/lib/token-report.ts`,
-tenant `demo-odonto-delvalle`, conversación de 5 mensajes contra prod):**
+tenant `demo-odonto-delvalle`, contra prod):**
 
-| Turno | Input tokens | % system prompt | cacheRead |
+| Turno | Input — antes del recorte | Input — después (commit `2fd2dc3`) | cacheRead |
 |---|---|---|---|
-| 1 (sin historial) | 794 | 99% | 0 |
-| 3 | 841 | 93% | 0 |
-| 5 | 937 | 82% | 0 |
+| 1 (sin historial) | 794 | **702** (–12%) | 0 |
+| 3 | 841 | 774 | 0 |
+| 4 | ~900 | 825 | 0 |
 
 1. **Context caching — NO está disponible hoy.** El system prompt de la demo son
    ~786 tokens y el mínimo para cachear en 2.5 es ~1.024 (Flash) o 2.048 según qué
