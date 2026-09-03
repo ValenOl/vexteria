@@ -255,29 +255,41 @@ El informe de facturación mostró que el mismo crédito **sí** cubría Vertex 
 remanente de ~$9. A ~$0.0044/conversación con `gemini-2.5-flash`, cubren miles
 de conversaciones de demo. En Vertex se consumen sin fricción.
 
-> ✅ **Privacidad de Vertex AI — verificado 2026-09-03.** Lo que dicen los
-> términos vigentes de Google Cloud:
-> - **Entrenamiento:** Google **NO** usa los prompts ni las respuestas de Vertex
->   AI para entrenar ni afinar sus modelos. Es contractual, no una promesa
->   suelta. (Distinto del tier gratuito de la Gemini API de AI Studio.)
-> - **Monitoreo de abuso:** por defecto Google **loguea prompts y respuestas
->   hasta 30 días**, solo para detectar abuso, en la **misma región** del
->   proyecto (acá `us-central1`, o sea EE.UU.). No se usan para entrenar.
-> - **Quién está sujeto:** las cuentas bajo los *Google Cloud Platform Terms of
->   Service* (la nuestra) SÍ tienen ese logueo de 30 días. Las que tienen un
->   *Master Agreement* negociado están exentas por defecto.
-> - **Opt-out:** se puede pedir la excepción con un formulario para que Google
->   no guarde ningún prompt. Para Zero Data Retention total, además hay que
->   desactivar el caching.
+> **Privacidad de Vertex AI — verificado 2026-09-03.**
 >
-> **Qué hacer antes del cliente 1 que paga:**
-> - La política de privacidad del cliente (y lo que el bot le diga al usuario)
->   tiene que aclarar que las conversaciones las procesa un proveedor de IA
->   (Google) en EE.UU. y se pueden loguear hasta 30 días.
-> - Si un cliente pone reparos, presentar el formulario de opt-out de abuse
->   logging para su cuenta/proyecto.
-> - Recordar que además guardamos los mensajes en NUESTRA base (Neon, tabla
->   `messages`). Definir retención y contárselo al cliente.
+> Lo que dicen los términos vigentes de Google Cloud:
+> - **Entrenamiento:** Google no usa los prompts ni las respuestas de Vertex AI
+>   para entrenar ni afinar sus modelos. Es una cláusula contractual. (Distinto
+>   del tier gratuito de la Gemini API de AI Studio.)
+> - **Monitoreo de abuso:** por defecto Google guarda prompts y respuestas hasta
+>   30 días, solo para detectar abuso, en la misma región del proyecto
+>   (`us-central1`). No se usan para entrenar. Se puede pedir el opt-out con un
+>   formulario y entonces no guarda nada.
+>
+> **Qué significa para el negocio, sin dramatizar:**
+> - El bot NO tiene que decir nada de esto en la conversación. Ningún chatbot lo
+>   hace y no hace falta.
+> - La web del cliente ya está en Vercel (servidores en EE.UU.), así que el dato
+>   ya salía del país antes del bot. El consultorio que usa Gmail, WhatsApp y
+>   Mercado Pago ya tiene los datos de sus pacientes en el exterior. El chatbot
+>   no agrega una categoría nueva de riesgo.
+> - Lo estándar: la política de privacidad de la web (link en el pie) dice en
+>   genérico "tratamos datos con proveedores tecnológicos, algunos fuera de la
+>   Argentina". Es el mismo texto que ya necesita cualquier web con formulario
+>   de contacto o analytics.
+> - Ley 25.326: la transferencia a EE.UU. se cubre con consentimiento (aceptar
+>   la política) más las cláusulas contractuales tipo de la AAIP. Google Cloud
+>   ya entrega el DPA que cubre el lado del proveedor.
+>
+> **Antes del cliente 1 que paga:**
+> - Que un abogado de datos arme UNA plantilla de política de privacidad. Sirve
+>   para todos los clientes. No bloquea las demos ni el arranque.
+> - Definir cuánto tiempo se retienen los mensajes en la base propia (Neon,
+>   tabla `messages`) y ponerlo en esa plantilla.
+> - Opcional, para blindar: presentar el opt-out de abuse logging de Google.
+> - Como argumento de venta: "el proveedor de IA no usa los datos para entrenar
+>   nada y te firmamos el anexo de datos". Es mejor que lo que ofrece el 90% de
+>   las herramientas que el cliente ya usa.
 
 ## 4. Economía unitaria ⚠️
 
@@ -614,7 +626,7 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
 - [ ] Dominio definitivo (vexteria.com vs. alternativa)
 - [x] ~~Proveedor de embeddings~~ → `text-embedding-005` (Vertex), 768 dims por defecto.
 - [ ] Auth del panel de métricas (se decide en Fase 3)
-- [x] Verificar términos de privacidad de datos de **Vertex AI** (2026-09-03) — no entrena con los prompts; loguea hasta 30 días para abuse monitoring en `us-central1`; hay opt-out por formulario. Detalle en §3. Falta la parte de producto: aclararlo en la política de privacidad del cliente y definir retención de la tabla `messages`.
+- [x] Verificar términos de privacidad de datos de **Vertex AI** (2026-09-03) — no entrena con los prompts; guarda hasta 30 días para abuse monitoring en `us-central1`; hay opt-out por formulario. No cambia nada para las demos ni el arranque. Detalle y qué hacer antes del cliente 1 en §3.
 - [ ] **Rotar la clave del service account `vexteria-core`** antes del cliente 1 — la private key actual pasó por un chat durante el setup. Consola → Cuentas de servicio → Claves → borrar la vieja, crear una nueva sin sacarla de la máquina.
 
 ---
