@@ -39,6 +39,18 @@ seguir construyendo antes de validar.**
 Si de 20 contestan 2, hay negocio. Si de 20 no contesta ninguno, la oferta está
 mal y te enterás gratis, antes de gastar un peso en publicidad.
 
+### 1b. Pendiente del sitio: la foto de Valentín
+
+La sección "Quién está atrás" tiene hoy un placeholder: un círculo con una "V"
+(`.quien__firma`). Ahí va **la foto de Valentín**, que la va a pasar él.
+
+Por qué importa (§7 del plan de contenido): una marca de IA sin una persona
+atrás huele a estafa. Un desarrollador real es el diferencial contra las cuentas
+de humo. Es lo único que le falta al sitio.
+
+Al reemplazarlo: optimizar con `sharp` a webp (como en las demos), dejarlo
+cuadrado, y mantener el recorte circular que ya tiene el contenedor.
+
 ### 2. Lo que quedó cerrado el 2026-09-03 (para referencia)
 
 **Dominio.** `vexter.com.ar` se movió del proyecto viejo `vertex` a
