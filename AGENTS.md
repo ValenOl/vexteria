@@ -1,8 +1,8 @@
 # AGENTS.md — Vexter IA
 
 > **Fuente de verdad viva del proyecto.** Todo agente (y humano) que trabaje acá lee este archivo primero y lo actualiza al terminar.
-> Última actualización: **2026-09-03** · Estado: **Core con tool calling, 3 demos y sitio propio EN PRODUCCIÓN.**
-> **Sin bloqueantes.** https://vexteria-core.vercel.app · Modelo primario: `gemini-2.5-flash-lite` (decisión E).
+> Última actualización: **2026-09-03** · Estado: **TODO EN PRODUCCIÓN**: core con tool calling, 3 demos y vexter.com.ar. Sin bloqueantes técnicos.
+> https://vexter.com.ar · https://vexteria-core.vercel.app · Modelo primario: `gemini-2.5-flash-lite` (decisión E), salvo el tenant `vexteria` que usa `gemini-2.5-flash` (decisión M).
 
 ## Quién lleva esto
 
@@ -20,71 +20,52 @@ Arranca solo.
 > - `https://vexteria-demo-odonto.vercel.app` · tenant `demo-odonto-delvalle`
 > - `https://vexteria-demo-gym.vercel.app` · tenant `demo-gym-forma`
 > - `https://vexteria-demo-inmo.vercel.app` · tenant `demo-inmo-norte`
-> - `https://vexteria-site.vercel.app` · tenant `vexteria` **← el sitio propio,
->   con el bot que califica y agenda. Falta moverle el dominio (ver §1).**
+> - **`https://vexter.com.ar`** · tenant `vexteria` **← el sitio propio, con el
+>   bot que califica leads, los guarda y agenda por Cal.com. Dominio propio, live.**
 >
 > Los proyectos de Vercel tienen Git conectado (deploy en cada push a `main`),
 > Root Directory `apps/*`, Framework Astro. **El deploy se maneja con el CLI de
 > Vercel (`npx vercel`), no con el plugin MCP** — el plugin no tiene permiso de
 > lectura sobre el team y da 404/403 en todo lo que no sea crear.
+>
+> **No queda nada técnico bloqueando.** Lo que sigue es comercial.
 
-### 1. LO PRIMERO: mover `vexter.com.ar` al sitio propio
+### 1. LO PRIMERO: mandar la demo del rubro a 20 prospectos
 
-El dominio está en el proyecto viejo `vertex` y **no se puede mover por CLI**:
+El arsenal está completo: sitio propio con bot calificador, tres demos que
+contestan de verdad, y los leads te llegan por mail. **No hay más excusas para
+seguir construyendo antes de validar.**
 
-```
-Cannot remove "vexter.com.ar" until existing redirects to "vexter.com.ar"
-are removed. (409)
-```
+Si de 20 contestan 2, hay negocio. Si de 20 no contesta ninguno, la oferta está
+mal y te enterás gratis, antes de gastar un peso en publicidad.
 
-`www.vexter.com.ar` es un redirect 307 al apex, configurado en `vertex`. Hay que
-sacarlo a mano: **vercel.com → proyecto `vertex` → Settings → Domains → quitar
-`www.vexter.com.ar` y después `vexter.com.ar`**. Recién ahí corre:
+### 2. Lo que quedó cerrado el 2026-09-03 (para referencia)
+
+**Dominio.** `vexter.com.ar` se movió del proyecto viejo `vertex` a
+`vexteria-site`. Costó un 409: `Cannot remove "vexter.com.ar" until existing
+redirects are removed`, porque `www` era un redirect al apex en `vertex`. Hubo
+que sacar los dos dominios del proyecto viejo desde el dashboard y recién ahí:
 
 ```bash
 npx vercel domains add vexter.com.ar vexteria-site --scope valenolivero94-gmailcoms-projects
 ```
 
-> ⚠️ NO usar `vercel domains rm`: eso es a nivel cuenta y se llevaría puestos los
-> registros DNS del dominio, que incluyen los de Resend y Clerk.
+> ⚠️ NUNCA usar `vercel domains rm`: eso es a nivel cuenta y se lleva puestos los
+> registros DNS del dominio, que incluyen los de Resend.
 
-### 2. Resend: los registros DNS YA ESTÁN
+**Resend.** Configurado y probado end-to-end: el mail de lead nuevo llega. Las
+tres variables están en `vexteria-core` (production y preview):
+`RESEND_API_KEY` (Secret), `ALERT_EMAIL_FROM=alertas@vexter.com.ar` y
+`ALERT_EMAIL_TO=valenolivero94@gmail.com` (Config). Los registros DNS del
+dominio ya venían cargados de un proyecto anterior.
 
-`vexter.com.ar` ya tiene cargados `resend._domainkey` (TXT), `send` (SPF a
-amazonses) y su MX, de un proyecto anterior. O sea que **el dominio ya está
-verificado en Resend**. Falta solo generar una API key y cargar en el proyecto
-`vexteria-core` de Vercel:
+> Ojo con la sintaxis: `vercel env add NOMBRE production,preview` va con coma y
+> SIN espacio. Con espacio, el segundo argumento se toma como rama de git y
+> falla con "Environment Variables with `gitBranch` can only be used with
+> `target=preview`".
 
-```
-RESEND_API_KEY=re_...
-ALERT_EMAIL_FROM=alertas@vexter.com.ar
-ALERT_EMAIL_TO=valenolivero94@gmail.com
-```
-
-Con eso empiezan a salir de verdad los dos mails que ya están codeados: el del
-circuit breaker y el de lead nuevo.
-
-### 3. El aviso del circuit breaker
-
-El código del aviso por mail está **deployado** (commits `70cddfa` + `df75d8b`,
-migración `0001` aplicada en Neon el 2026-09-03). El core anda con o sin Resend:
-sin las variables, el aviso se saltea con un warn en el log.
-
-**Falta, en orden:**
-
-1. **Resend**: crear cuenta con `valenolivero94@gmail.com`, verificar el dominio
-   `vexter.com.ar` (cargar los registros DNS que da Resend — falta saber dónde
-   está la zona DNS), generar API key.
-2. **Cargar 3 variables** en el `.env` local y en el proyecto `vexteria-core` de
-   Vercel: `RESEND_API_KEY`, `ALERT_EMAIL_FROM` (ej. `alertas@vexter.com.ar`),
-   `ALERT_EMAIL_TO` (`valenolivero94@gmail.com`). Ya están en `turbo.json` y en
-   `env.ts` (opcionales).
-3. **Probar el camino completo**: bajar el `dailyConversationCap` de un tenant a
-   1 en Neon, mandar 2 mensajes, confirmar que llega el mail, restaurar el cap.
-
-Después de esto, lo que sigue del roadmap es mandar la demo a 20 prospectos
-(validar la oferta antes de gastar en publicidad) y la alerta de billing en
-Google Cloud. Ver la tabla de abajo.
+**Los dos mails que salen hoy:** el del circuit breaker (un tenant tocó su tope
+diario) y el de lead nuevo (asunto `🔥 Lead {scoring}: {nombre} ({rubro})`).
 
 ### 1b. Cómo se publicó una demo (referencia)
 
@@ -447,7 +428,7 @@ Las 3 demos son públicas, sin login, y con tráfico pago apuntándoles. Es deci
 
 - [x] **Rate limiting por IP** — `apps/core/src/lib/ratelimit.ts`, Upstash sliding window, 15 mensajes / 10 min por `tenant:ip`. Verificado en producción 2026-09-03: el pedido 16 devuelve 429.
 - [x] **Límite de largo de mensaje** — `chatRequestSchema` corta en 500 (`MAX_MESSAGE_LENGTH`). Verificado: 501 caracteres → 400.
-- [x] **Circuit breaker de presupuesto por tenant** — `apps/core/src/lib/usage.ts`, `checkBudget` (cap de conversaciones y de costo por día, en el seed: 300 conv / USD 1,50) + `recordUsage` con los tokens reales. Al pasarse devuelve 503. El **"avisa" por mail** (`apps/core/src/lib/alert.ts`, Resend) está deployado; falta configurar Resend + las 3 variables para que el mail salga de verdad (ver §"ARRANCÁ ACÁ").
+- [x] **Circuit breaker de presupuesto por tenant** — `apps/core/src/lib/usage.ts`, `checkBudget` (cap de conversaciones y de costo por día, en el seed: 300 conv / USD 1,50) + `recordUsage` con los tokens reales. Al pasarse devuelve 503. El **"avisa" por mail** (`apps/core/src/lib/alert.ts`, Resend) está deployado y **Resend ya está configurado**, así que el mail sale de verdad.
 - [x] **System prompt blindado** — la guarda §5 está en el prompt de los 3 tenants. Verificado: pedirle código Python a la inmobiliaria → redirige al rubro sin escribir código.
 - [ ] **Alerta de presupuesto en Google Cloud** — mail al 50% y al 80%. Config de consola en `proyecto-vexteria` → Billing → Budgets & alerts. Pendiente, lo hace Valentín.
 - [x] **API key solo en servidor** (ver A5) — el service account de Vertex vive en env del core, nunca llega al cliente.
@@ -638,8 +619,8 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
   Los 3 demos verificados sin regresión.
 - [x] **Agenda con Cal.com** (`https://cal.com/valentin-olivero`), decisión J.
   OAuth + Google Calendar API queda para la v2.
-- [ ] **Mover `vexter.com.ar`** al proyecto `vexteria-site` (ver §1 del arranque)
-- [ ] Resend: generar la API key y cargar las 3 env (ver §2 del arranque)
+- [x] **`vexter.com.ar` movido** al proyecto `vexteria-site`. Live, indexable, con el chat andando desde el dominio propio.
+- [x] **Resend configurado y probado**: llega el mail de lead nuevo. También quedó activo el del circuit breaker.
 - [ ] Perfil de IG configurado (bio, foto, 4 destacadas, cuenta de empresa)
 - [ ] 9–12 publicaciones, los 3 videos de demo arriba
 
