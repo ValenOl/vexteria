@@ -221,9 +221,16 @@ const JSON_LD = {
         preferencial y atención directa, a cambio de poder publicar el caso.
       </p>
     </div>
-    <div class="quien__firma" aria-hidden="true">
-      <span class="d">V</span>
-    </div>
+    <figure class="quien__foto">
+      <img
+        src="/img/valentin.webp"
+        width="460"
+        height="460"
+        alt="Valentín Olivero, el desarrollador que construyó Vexter IA."
+        loading="lazy"
+        decoding="async"
+      />
+    </figure>
   </section>
 
   <!-- ══ Precio, a la vista ══ -->
@@ -627,16 +634,32 @@ const JSON_LD = {
   .quien__texto p { margin: 0 0 18px; max-width: 580px; color: var(--dim); }
   .quien__oferta { color: var(--ink) !important; }
   .quien__oferta strong { color: var(--acento); font-weight: 600; }
-  .quien__firma {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 1;
+  /* La foto. §7 del plan de contenido: una marca de IA sin una persona atrás
+     huele a estafa, y un desarrollador real es el diferencial contra las
+     cuentas de humo. Por eso no es un adorno, es un argumento. */
+  .quien__foto {
+    position: relative;
     max-width: 260px;
+    margin: 0;
+    aspect-ratio: 1;
+  }
+  .quien__foto img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+  /* Un aro fino del color de la marca, separado de la foto. Da presencia sin
+     tapar nada y ata la foto al resto del sitio. */
+  .quien__foto::after {
+    content: '';
+    position: absolute;
+    inset: -12px;
     border: 1px solid var(--line);
     border-radius: 50%;
-    color: var(--acento);
+    pointer-events: none;
   }
-  .quien__firma span { font-size: 120px; line-height: 1; }
 
   /* ── Precio: carta con puntos guía, no grilla de tarjetas ── */
   .precio { padding: 90px var(--pad); border-top: 1px solid var(--line); }
