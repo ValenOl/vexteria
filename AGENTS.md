@@ -1,7 +1,7 @@
 # AGENTS.md — Vexter IA
 
 > **Fuente de verdad viva del proyecto.** Todo agente (y humano) que trabaje acá lee este archivo primero y lo actualiza al terminar.
-> Última actualización: **2026-09-02** · Estado: **Core en producción y LAS 3 DEMOS CONSTRUIDAS.** Falta publicarlas.
+> Última actualización: **2026-09-03** · Estado: **Core en producción y LAS 3 DEMOS PUBLICADAS.**
 > **Sin bloqueantes.** https://vexteria-core.vercel.app · Modelo primario: `gemini-2.5-flash-lite` (decisión E).
 
 ## Quién lleva esto
@@ -14,27 +14,36 @@ Arranca solo.
 
 ## 🌅 ARRANCÁ ACÁ — próxima sesión
 
-> Estado al cerrar el **2026-09-02**: **el core está EN PRODUCCIÓN.**
-> `https://vexteria-core.vercel.app` responde: `/health`, `/chat.js` y `/v1/chat`
-> verificados desde afuera. Latencia real medida: **1,7s total, 1,5s al primer
-> byte**. La demo 1 está terminada pero todavía corre solo en local.
+> Estado al cerrar el **2026-09-03**: **el core y las 3 demos están EN PRODUCCIÓN.**
+> - Core: `https://vexteria-core.vercel.app` (`/health`, `/chat.js`, `/v1/chat` OK)
+> - `https://vexteria-demo-odonto.vercel.app` · tenant `demo-odonto-delvalle`
+> - `https://vexteria-demo-gym.vercel.app` · tenant `demo-gym-forma`
+> - `https://vexteria-demo-inmo.vercel.app` · tenant `demo-inmo-norte`
+>
+> Los 3 proyectos de Vercel tienen Git conectado (deploy en cada push a `main`),
+> Root Directory `apps/demo-*`, Framework Astro. El chat de los 3 se verificó
+> end-to-end contra el core productivo. **El deploy se maneja con el CLI de
+> Vercel (`npx vercel`), no con el plugin MCP** — el plugin no tiene permiso de
+> lectura sobre el team y da 404/403 en todo lo que no sea crear.
 
-### 1. LO PRIMERO: publicar las tres demos
+### 1. LO PRIMERO: el mapa de Google en las 3 demos
 
-Es lo único que separa el proyecto de tener links para mandar por WhatsApp o
-poner en un anuncio. Astro en Vercel no tiene la fricción que tuvo el core.
+Decisión G (§9): Maps Embed API, gratis e ilimitada, la dirección sale del
+tenant. Hoy las 3 demos tienen un placeholder.
 
-Para cada una (`demo-odonto`, `demo-gym`, `demo-inmo`):
+### 1b. Cómo se publicó una demo (referencia)
 
 ```bash
 cd apps/demo-gym
-npx vercel link --yes --project vexteria-demo-gym
-npx vercel git connect https://github.com/ValenOl/vexteria --yes
+npx vercel link --yes --project vexteria-demo-gym --scope valenolivero94-gmailcoms-projects
+npx vercel project update vexteria-demo-gym --root-directory apps/demo-gym --yes
+# git ya queda conectado por el link; el push a main dispara el build
 ```
-Root Directory de cada proyecto = su carpeta en `apps/`.
 No hace falta cargar `PUBLIC_CORE_URL`: el default de `site-kit/src/core.ts` ya
 apunta a `https://vexteria-core.vercel.app`. La variable solo se usa para
 desarrollo local (apuntar al core en `localhost:3001`).
+Ojo: `npx vercel deploy` desde `apps/demo-*` FALLA ("Root Directory does not
+exist") porque sube solo esa carpeta. El deploy bueno es el de Git.
 
 ### 2. Levantar en local
 
@@ -72,7 +81,7 @@ La regla sola no alcanza.
 
 | # | Tarea | Por qué primero |
 |---|---|---|
-| 1 | **Publicar las 3 demos** en Vercel | Sin URL pública no hay video de Instagram, ni anuncio, ni nada que mostrar. Un proyecto por app, Root Directory `apps/demo-*`. El core sale del default de `site-kit`, no hace falta env var. |
+| 1 | ~~Publicar las 3 demos en Vercel~~ ✅ **hecho 2026-09-03** | Las 3 live con Git conectado. Ver el header. |
 | 2 | **Mandarle la demo del rubro a 20 prospectos** | Antes de gastar un peso en publicidad. Si 2 contestan, hay negocio. Si de 20 no contesta ninguno, la oferta está mal y te enteraste gratis. |
 | 3 | **Mapa de Google** (decisión G, §9) | Maps Embed API: gratis e ilimitada. La dirección sale del tenant. |
 | 4 | **Context caching** (§4) | Optimización de costo, y hoy el costo es casi cero. No corre apuro. |
@@ -500,7 +509,11 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
   cuando no encuentra nada, dice lo mismo que el bot: "no tengo nada así".
   El bot FILTRA sobre inventario y no inventa propiedades (probado).
 - [x] Los 3 tenants cargados en Neon con su prompt medido
-- [ ] **Publicar las tres** en Vercel (Root Directory por app; core por default de `site-kit`)
+- [x] **Publicar las tres** en Vercel (Root Directory por app; core por default de `site-kit`)
+  - `vexteria-demo-odonto` → https://vexteria-demo-odonto.vercel.app
+  - `vexteria-demo-gym` → https://vexteria-demo-gym.vercel.app
+  - `vexteria-demo-inmo` → https://vexteria-demo-inmo.vercel.app
+  - Los 3 con Git conectado (deploy en cada push a `main`), Framework Astro, chat verificado end-to-end contra el core en producción.
 - [ ] Mapa real de Google en las tres (Maps Embed API, decisión G)
 - [ ] Fotos de la inmobiliaria (fachada). Las otras dos ya tienen.
 - [ ] Verificar que el core soporta los 3 rubros sin tocar código
