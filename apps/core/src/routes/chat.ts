@@ -12,6 +12,7 @@ import { streamWithFallback } from '../lib/resilient.js'
 import { buildInstructions } from '../lib/prompt.js'
 import { checkRateLimit, clientIp } from '../lib/ratelimit.js'
 import { findActiveTenantWithUsage, isOriginAllowed } from '../lib/tenant.js'
+import { logTokenBreakdown } from '../lib/token-report.js'
 import { checkBudget, recordUsage } from '../lib/usage.js'
 
 export const chatRoute = new Hono()
@@ -80,13 +81,17 @@ chatRoute.post('/', async (c) => {
     (error) => console.error('[chat] no se pudo guardar el mensaje del usuario', error),
   )
 
+  /* El system prompt se arma una vez: es el prefijo fijo de la request y el
+     candidato a context caching (§4). Se reusa en el desglose de tokens. */
+  const instructions = buildInstructions(tenant)
+
   /* 7. Al modelo, con cadena de respaldo.
      Google devuelve 503 cuando un modelo está saturado; si el primero no
      emite nada, se intenta con el siguiente sin que la persona se entere. */
   const attempt = await streamWithFallback(modelChain(), (modelId) => {
     const result = streamText({
       model: chatModel(modelId),
-      instructions: buildInstructions(tenant),
+      instructions,
       messages: [...history, { role: 'user', content: message }],
 
       // Gemini 2.5 razona antes de responder, y esos "thinking tokens" se cobran
@@ -123,6 +128,19 @@ chatRoute.post('/', async (c) => {
           inputTokens,
           outputTokens,
           cachedInputTokens,
+        })
+
+        // Medición para la decisión de context caching (§4). Es un log, no se
+        // guarda. Sacar cuando el caching esté resuelto.
+        logTokenBreakdown({
+          slug: tenant.slug,
+          model: modelId,
+          instructions,
+          history,
+          message,
+          inputTokens,
+          outputTokens,
+          cacheReadTokens: cachedInputTokens,
         })
 
         try {
