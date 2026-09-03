@@ -19,6 +19,8 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { createGoogleVertex } from '@ai-sdk/google-vertex'
 import { generateText, type ModelMessage } from 'ai'
+import { buildInstructions } from '../src/lib/prompt.js'
+import type { Tenant } from '@vexteria/db'
 
 process.loadEnvFile(resolve(import.meta.dirname, '..', '..', '..', '.env'))
 
@@ -36,6 +38,9 @@ interface Caso {
   systemPrompt: string
   /** Mensajes de la persona, en orden. El bot contesta entre uno y otro. */
   turnos: string[]
+  /** Si viene, se envuelve el prompt con la guarda de §5 igual que producción
+      (`buildInstructions`). Sin esto se prueba el prompt del tenant en crudo. */
+  wrapAs?: { name: string; isDemo?: boolean }
 }
 
 const archivo = process.argv[2]
@@ -45,6 +50,17 @@ if (!archivo) {
 }
 
 const caso = JSON.parse(await readFile(archivo, 'utf8')) as Caso
+
+/** El prompt tal cual lo recibe el modelo en producción. */
+const systemPrompt = caso.wrapAs
+  ? buildInstructions({
+      systemPrompt: caso.systemPrompt,
+      name: caso.wrapAs.name,
+      isDemo: caso.wrapAs.isDemo ?? false,
+    } as Tenant)
+  : caso.systemPrompt
+
+console.log(`${D}  system prompt: ${systemPrompt.length} caracteres${X}`)
 
 const project = process.env.GOOGLE_VERTEX_PROJECT
 const b64 = process.env.GOOGLE_VERTEX_CREDENTIALS_B64
@@ -76,7 +92,7 @@ for (const modelo of MODELOS) {
     try {
       const r = await generateText({
         model: vertex(modelo),
-        system: caso.systemPrompt,
+        system: systemPrompt,
         messages: historial,
         maxOutputTokens: 500,
         maxRetries: 0,
