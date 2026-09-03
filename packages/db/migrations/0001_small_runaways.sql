@@ -1,0 +1,1 @@
+ALTER TABLE "usage_daily" ADD COLUMN "cap_alerted_at" timestamp with time zone;

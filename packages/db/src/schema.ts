@@ -158,6 +158,10 @@ export const usageDaily = pgTable(
     tokensIn: bigint('tokens_in', { mode: 'number' }).notNull().default(0),
     tokensOut: bigint('tokens_out', { mode: 'number' }).notNull().default(0),
     costUsd: numeric('cost_usd', { precision: 12, scale: 6 }).notNull().default('0'),
+    /* Cuándo se avisó por mail que este tenant tocó el techo hoy (§5).
+       NULL = todavía no se avisó. Se reclama con un UPDATE atómico para que
+       el aviso salga UNA sola vez por día por más requests que lleguen. */
+    capAlertedAt: timestamp('cap_alerted_at', { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.tenantId, t.day] })],
 )

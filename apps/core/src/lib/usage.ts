@@ -1,4 +1,5 @@
-import { getDb, sql, usageDaily, type Tenant } from '@vexteria/db'
+import { and, eq, getDb, isNull, sql, usageDaily, type Tenant } from '@vexteria/db'
+import { sendBudgetAlert } from './alert.js'
 import type { DailyUsage } from './tenant.js'
 
 /**
@@ -46,9 +47,14 @@ export function checkBudget(tenant: Tenant, usage: DailyUsage | null): BudgetVer
  *
  * Se llama DESPUÉS de responder, ya con los tokens reales del modelo —
  * nunca con una estimación.
+ *
+ * Además dispara el aviso del circuit breaker (§5): con los totales frescos que
+ * devuelve el UPSERT chequea si este mensaje fue el que cruzó el techo, y si
+ * fue, manda el mail UNA sola vez (lo garantiza el UPDATE atómico sobre
+ * `cap_alerted_at`).
  */
 export async function recordUsage(params: {
-  tenantId: string
+  tenant: Tenant
   isNewConversation: boolean
   tokensIn: number
   tokensOut: number
@@ -58,10 +64,10 @@ export async function recordUsage(params: {
   const day = today()
   const newConv = params.isNewConversation ? 1 : 0
 
-  await db
+  const [row] = await db
     .insert(usageDaily)
     .values({
-      tenantId: params.tenantId,
+      tenantId: params.tenant.id,
       day,
       conversations: newConv,
       messages: 1,
@@ -79,4 +85,39 @@ export async function recordUsage(params: {
         costUsd: sql`${usageDaily.costUsd} + ${params.costUsd.toFixed(6)}`,
       },
     })
+    .returning({
+      conversations: usageDaily.conversations,
+      costUsd: usageDaily.costUsd,
+    })
+
+  if (!row) return
+
+  const verdict = checkBudget(params.tenant, {
+    conversations: row.conversations,
+    costUsd: row.costUsd,
+  })
+  if (verdict.allowed) return
+
+  // Reclamo atómico: gana el primer request que ve el techo cruzado. Los demás
+  // no matchean (cap_alerted_at ya no es null) y no mandan un segundo mail.
+  const claimed = await db
+    .update(usageDaily)
+    .set({ capAlertedAt: sql`now()` })
+    .where(
+      and(
+        eq(usageDaily.tenantId, params.tenant.id),
+        eq(usageDaily.day, day),
+        isNull(usageDaily.capAlertedAt),
+      ),
+    )
+    .returning({ tenantId: usageDaily.tenantId })
+
+  if (claimed.length === 0) return
+
+  await sendBudgetAlert({
+    tenant: params.tenant,
+    reason: verdict.reason ?? 'cost',
+    conversations: row.conversations,
+    costUsd: Number(row.costUsd),
+  })
 }

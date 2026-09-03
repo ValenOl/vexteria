@@ -135,7 +135,7 @@ chatRoute.post('/', async (c) => {
             costUsd,
           })
           await recordUsage({
-            tenantId: tenant.id,
+            tenant,
             isNewConversation: conversation.isNew,
             tokensIn: inputTokens,
             tokensOut: outputTokens,

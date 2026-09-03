@@ -3,7 +3,7 @@ import { drizzle } from 'drizzle-orm/neon-http'
 import * as schema from './schema.js'
 
 export * from './schema.js'
-export { eq, and, sql, desc, asc } from 'drizzle-orm'
+export { eq, and, sql, desc, asc, isNull } from 'drizzle-orm'
 
 /**
  * Cliente de base de datos.

@@ -35,6 +35,14 @@ const schema = z.object({
    *  de AI Studio que se pudrían. */
   VEXTER_MODEL_FALLBACK: z.string().default('gemini-2.5-flash'),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+
+  /* ── Alerta del circuit breaker por mail (§5) ─────────────────────────────
+     Opcionales: si no están, el aviso se saltea con un warn en el log en vez
+     de tirar el proceso. En producción tienen que estar los tres. Resend:
+     una API key, y el `from` sobre un dominio verificado (vexter.com.ar). */
+  RESEND_API_KEY: z.string().min(1).optional(),
+  ALERT_EMAIL_FROM: z.string().min(1).optional(),
+  ALERT_EMAIL_TO: z.string().email().optional(),
 })
 
 const parsed = schema.safeParse(process.env)
