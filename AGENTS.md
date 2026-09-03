@@ -348,13 +348,29 @@ Los **$10 USD de crédito de Google alcanzan para ≈770 conversaciones** de dem
 
 ### 🔜 Palancas de costo pendientes
 
-1. **Context caching** — de los ~794 tokens de input, la enorme mayoría es el system
-   prompt, idéntico en TODAS las conversaciones de ese tenant. Cacheado cuesta $0.15
-   en vez de $1.50 (–90%). Bajaría la conversación de $0.013 a ~$0.005. **Es la palanca
-   más grande que queda.**
-2. **Evaluar `gemini-3.5-flash-lite`** para las demos: para responder FAQs de un
-   consultorio no hace falta el modelo grande.
-3. **Recortar el system prompt** — cada token de más se paga en cada mensaje, para siempre.
+**Medición (2026-09-03, `logTokenBreakdown` en `apps/core/src/lib/token-report.ts`,
+tenant `demo-odonto-delvalle`, conversación de 5 mensajes contra prod):**
+
+| Turno | Input tokens | % system prompt | cacheRead |
+|---|---|---|---|
+| 1 (sin historial) | 794 | 99% | 0 |
+| 3 | 841 | 93% | 0 |
+| 5 | 937 | 82% | 0 |
+
+1. **Context caching — NO está disponible hoy.** El system prompt de la demo son
+   ~786 tokens y el mínimo para cachear en 2.5 es ~1.024 (Flash) o 2.048 según qué
+   doc; para `flash-lite` Google ni lo documenta. El `cacheRead` fue **0 en las 5
+   requests**: el cache implícito no engancha porque el prefijo no llega al piso.
+   - Se **habilita solo con el upgrade a RAG** (plan Pro): ahí el prompt cruza el
+     piso. Y es justo cuando hace falta (Pro = 2.000 conv/mes). El caching y el
+     plan Pro van juntos, no antes.
+   - Falta: mirar `implicitHitPct` sobre tráfico real (no requests seguidas como
+     el test) una semana, y recién ahí decidir explícito vs implícito.
+2. **Recortar el system prompt + el wrapper de "reglas que no se negocian"** — es
+   la palanca que paga YA, con o sin cache: el prompt es el 82-99% de cada request
+   y cada token se cobra en cada mensaje, para siempre.
+3. **Evaluar el modelo** cuando toque migrar (ver el aviso de retiro de `-lite` en
+   §"Modelo en uso"): para FAQs de un consultorio no hace falta el grande.
 
 ### Precios de venta (LATAM, punto de partida)
 
@@ -368,8 +384,9 @@ Los **$10 USD de crédito de Google alcanzan para ≈770 conversaciones** de dem
 a cambio de poder publicar el caso.
 
 > ⚠️ **Revisar el plan Pro:** 2.000 conversaciones × $0.013 = $26 USD de costo contra $89 de
-> precio. El margen cae a 71%. Con context caching vuelve a ~89%. Implementar el caching
-> **antes** de vender ese plan.
+> precio. El margen cae a 71%. El context caching subiría el margen, pero recién sirve con el
+> prompt de RAG grande del propio plan Pro (ver §"Palancas de costo": a ~800 tokens no cachea).
+> Antes de vender Pro: medir el costo real con RAG activo y confirmar que el caching engancha.
 
 ### Los 3 niveles de producto
 
