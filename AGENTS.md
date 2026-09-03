@@ -8,8 +8,7 @@
 
 **Valentín** — mail `valenolivero94@gmail.com`, GitHub `ValenOl`, cuenta de Vercel
 `valenolivero94-gmailcom's projects` (team `team_8KM8xHqvwYeQ6rgrTkA7OLed`, Hobby).
-Arranca solo. (Las menciones a "Joaquín" más abajo son de una redacción vieja y hay
-que revisarlas.)
+Arranca solo.
 
 ---
 
@@ -376,7 +375,7 @@ argumento **se acumula**: quien ve las tres entiende que es un sistema.
 
 **El bot del sitio propio vende Vexter IA y agenda la reunión.**
 
-Flujo: anuncio → vexteria.com → el bot pregunta rubro, volumen de consultas, si ya tiene web → **califica el lead** → **agenda llamada en el Google Calendar de Joaquín**.
+Flujo: anuncio → vexteria.com → el bot pregunta rubro, volumen de consultas, si ya tiene web → **califica el lead** → **agenda llamada en el Google Calendar de Valentín**.
 
 Le vendés el producto usando el producto. El cliente no lo escucha explicado: **lo vive**.
 
@@ -403,7 +402,7 @@ Las demos **funcionan de verdad**. Eso es prueba más dura que cualquier reseña
 > **Confianza = prueba de trabajo × especificidad.**
 > No la dan los seguidores ni la cantidad de posteos. 10 publicaciones que muestran un bot agendando un turno real valen más que 300 placas motivacionales.
 
-**Mostrar la cara de Joaquín en el contenido.** Una marca de IA sin persona atrás huele a estafa. Un desarrollador argentino real construyendo esto es el diferencial contra las cuentas de humo.
+**Mostrar la cara de Valentín en el contenido.** Una marca de IA sin persona atrás huele a estafa. Un desarrollador argentino real construyendo esto es el diferencial contra las cuentas de humo.
 
 ### Perfil de Instagram (antes del post 1)
 
