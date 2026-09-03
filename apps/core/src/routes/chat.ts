@@ -1,5 +1,5 @@
 import { CHAT_ERRORS, chatRequestSchema, type ChatErrorBody } from '@vexteria/shared'
-import { createTextStreamResponse, streamText, toTextStream } from 'ai'
+import { createTextStreamResponse, generateText, stepCountIs, streamText, toTextStream } from 'ai'
 import { Hono } from 'hono'
 import { env } from '../env.js'
 import {
@@ -13,6 +13,7 @@ import { buildInstructions } from '../lib/prompt.js'
 import { checkRateLimit, clientIp } from '../lib/ratelimit.js'
 import { findActiveTenantWithUsage, isOriginAllowed } from '../lib/tenant.js'
 import { logTokenBreakdown } from '../lib/token-report.js'
+import { buildTools } from '../lib/tools/index.js'
 import { checkBudget, recordUsage } from '../lib/usage.js'
 
 export const chatRoute = new Hono()
@@ -85,10 +86,111 @@ chatRoute.post('/', async (c) => {
      candidato a context caching (§4). Se reusa en el desglose de tokens. */
   const instructions = buildInstructions(tenant)
 
-  /* 7. Al modelo, con cadena de respaldo.
+  /* La cadena arranca con el modelo del tenant si tiene uno propio. */
+  const chain = modelChain(tenant.model)
+
+  /* 7a. Tenants CON tools (nivel 3, ej. el bot de vexter.com.ar).
+     Camino aparte a propósito. `streamWithFallback` detecta un modelo caído
+     mirando el primer fragmento de TEXTO, y acá el primer output puede ser una
+     llamada a función: forzarlo ahí regresionaría a los 3 tenants que hoy
+     dependen de esa lógica en producción. Se paga con no streamear: el
+     calificador responde 2 a 4 oraciones, esperar ~1s no se nota. */
+  if (tenant.enabledTools.length > 0) {
+    const tools = buildTools(tenant.enabledTools, {
+      tenantId: tenant.id,
+      tenantSlug: tenant.slug,
+      sessionId,
+    })
+
+    for (const modelId of chain) {
+      try {
+        const r = await generateText({
+          model: chatModel(modelId),
+          system: instructions,
+          messages: [...history, { role: 'user', content: message }],
+          tools,
+          // Pasos: el modelo llama la tool, lee el resultado y recién ahí
+          // redacta. Con menos de 3 se corta antes de contestar.
+          stopWhen: stepCountIs(4),
+          maxOutputTokens: 500,
+          maxRetries: 0,
+          providerOptions: { vertex: { thinkingConfig: { thinkingBudget: 0 } } },
+        })
+
+        // Un modelo que no emitió texto es un modelo caído, igual que en
+        // `streamWithFallback`. Se prueba el siguiente de la cadena.
+        if (!r.text.trim()) {
+          console.warn('[chat] el modelo con tools no devolvió texto', {
+            slug: tenant.slug,
+            modelId,
+          })
+          continue
+        }
+
+        const usage = r.totalUsage ?? r.usage
+        const inputTokens = usage.inputTokens ?? 0
+        const outputTokens = usage.outputTokens ?? 0
+        const cachedInputTokens = usage.inputTokenDetails?.cacheReadTokens ?? 0
+        const costUsd = estimateCostUsd({
+          model: modelId,
+          inputTokens,
+          outputTokens,
+          cachedInputTokens,
+        })
+
+        logTokenBreakdown({
+          slug: tenant.slug,
+          model: modelId,
+          instructions,
+          history,
+          message,
+          inputTokens,
+          outputTokens,
+          cacheReadTokens: cachedInputTokens,
+        })
+
+        try {
+          await saveMessage({
+            conversationId: conversation.id,
+            role: 'assistant',
+            content: r.text,
+            tokensIn: inputTokens,
+            tokensOut: outputTokens,
+            costUsd,
+          })
+          await recordUsage({
+            tenant,
+            isNewConversation: conversation.isNew,
+            tokensIn: inputTokens,
+            tokensOut: outputTokens,
+            costUsd,
+          })
+        } catch (error) {
+          console.error('[chat] no se pudo registrar el consumo', { slug: tenant.slug, error })
+        }
+
+        // Texto plano de una sola parte: el widget lee el body igual que un
+        // stream, así que no hay que tocarlo.
+        return new Response(r.text, {
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        })
+      } catch (error) {
+        console.error('[chat] el modelo con tools falló', { slug: tenant.slug, modelId, error })
+      }
+    }
+
+    console.error('[chat] toda la cadena falló en el camino con tools', { slug: tenant.slug })
+    return fail(
+      CHAT_ERRORS.UPSTREAM_ERROR,
+      'No pude responder en este momento. Probá de nuevo en un ratito.',
+      503,
+    )
+  }
+
+  /* 7b. Tenants SIN tools: el camino de siempre, con cadena de respaldo.
      Google devuelve 503 cuando un modelo está saturado; si el primero no
      emite nada, se intenta con el siguiente sin que la persona se entere. */
-  const attempt = await streamWithFallback(modelChain(), (modelId) => {
+  const attempt = await streamWithFallback(chain, (modelId) => {
     const result = streamText({
       model: chatModel(modelId),
       instructions,

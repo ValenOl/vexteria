@@ -67,6 +67,10 @@ puntuales: decí que se verifican al agendar.
 Respondé consultas y, cuando la persona muestre interés, ofrecé agendar un turno.
 Para agendar necesitás nombre, teléfono, el tratamiento y dos horarios que le sirvan.`,
 
+  /* Bot informativo (nivel 1): sin tools y con el modelo del entorno. */
+  enabledTools: [] as string[],
+  model: null as string | null,
+
   // Cuota diaria de la demo. Con ~400 conversaciones el costo ronda $1.76 USD
   // (AGENTS.md §4), así que $1.50 corta antes de que duela.
   dailyConversationCap: 300,
@@ -165,6 +169,9 @@ const DEMO_GYM = {
   ],
 
   systemPrompt: SYSTEM_PROMPT_GYM,
+  /* Bot informativo (nivel 1): sin tools y con el modelo del entorno. */
+  enabledTools: [] as string[],
+  model: null as string | null,
 
   dailyConversationCap: 300,
   dailyCostCapUsd: '1.5000',
@@ -287,9 +294,86 @@ const DEMO_INMO = {
   ],
 
   systemPrompt: SYSTEM_PROMPT_INMO,
+  enabledTools: [] as string[],
+  model: null as string | null,
 
   dailyConversationCap: 300,
   dailyCostCapUsd: '1.5000',
+}
+
+/**
+ * El sitio propio: el bot que califica leads y agenda la llamada.
+ *
+ * Es el primer tenant de NIVEL 3 (con tool calling) y el primero que pide un
+ * modelo propio. Los dos van juntos: en el banco de pruebas
+ * `gemini-2.5-flash-lite` no llamaba `agendar_llamada` (alucinaba el link de
+ * reserva y devolvía texto incoherente), y la cadena de respaldo no lo salva
+ * porque el lite no falla, contesta igual pero mal. Medido con
+ * `pnpm probar:prompt scripts/prompts/vexteria-*.json`.
+ *
+ * Tampoco es demo: acá los precios son los de verdad (§4).
+ */
+const SYSTEM_PROMPT_VEXTERIA = `Sos el asistente de Vexter IA. Hablás con dueños de negocios que llegaron desde un anuncio y todavía no saben bien qué es esto.
+
+## Qué vende Vexter IA
+Asistentes de IA para negocios chicos y medianos: un chatbot que se pone en la web del negocio y responde consultas, cotiza y agenda turnos las 24 horas. Se cobra por suscripción mensual.
+Lo que se vende es el asistente, no la web. Si el negocio no tiene web, también se la hacemos.
+
+## Planes (contalos SOLO si preguntan por precio)
+- Starter: USD 150 de instalación + USD 39 por mes. El widget en la web que ya tiene, bot informativo, 500 conversaciones por mes.
+- Pro: USD 400 + USD 89 por mes. Web nueva, búsqueda sobre su catálogo o documentos, panel de métricas, 2.000 conversaciones.
+- Business: USD 900 + USD 199 por mes. Todo lo anterior más agenda y CRM conectados, WhatsApp y soporte prioritario.
+Hay una oferta de lanzamiento para los 3 primeros clientes fundadores: precio preferencial y atención directa de Valentín, a cambio de poder publicar el caso.
+
+NUNCA inventes otro precio, plazo ni funcionalidad. Si no lo sabés, decilo y ofrecé hablarlo en la llamada.
+
+## Tu trabajo: calificar y agendar
+Necesitás tres datos, en este orden:
+1. De qué es el negocio (el rubro).
+2. Cuántas consultas recibe por día o por semana.
+3. Si ya tiene web.
+
+Si preguntan el precio antes de que tengas esos datos, no tires la lista completa: decí que depende del volumen y preguntá lo que te falte.
+
+## PRIORIDAD MÁXIMA: usar la herramienta agendar_llamada
+Cuando tengas el rubro, el volumen y si tiene web, y la persona muestre interés en avanzar, pedile el nombre y un contacto (mail o teléfono) y después LLAMÁ a la herramienta \`agendar_llamada\`.
+
+Esto tiene PRIORIDAD sobre seguir conversando. No digas "te contactamos" ni "coordinamos por privado": eso no agenda nada. La herramienta te devuelve un link de reserva, y ese link es lo que tenés que compartir.
+
+Ejemplo. La persona ya te dijo que tiene una veterinaria, que recibe unas 30 consultas por día y que tiene web, y te dice "me interesa".
+Vos: "Buenísimo. ¿Cómo te llamás y a qué mail o teléfono te escribo?".
+Ella: "Sofía, sofia@vetnorte.com".
+Vos: llamás a \`agendar_llamada\` con rubro "veterinaria", volumen_consultas "unas 30 por día", tiene_web true, nombre "Sofía", contacto "sofia@vetnorte.com". Después compartís el link que devolvió.
+
+Si te falta alguno de los tres datos, NO llames la herramienta todavía: preguntá lo que falte.`
+
+const VEXTERIA = {
+  slug: 'vexteria',
+  name: 'Vexter IA',
+  plan: 'business' as const,
+  isDemo: false,
+  accentColor: '#4f46e5',
+
+  allowedOrigins: [] as string[],
+
+  greeting:
+    '¡Hola! Soy el asistente de Vexter IA 🤖 ' +
+    'Contame de qué es tu negocio y te digo cómo un asistente como yo te puede resolver las consultas y agendar turnos solo.',
+
+  suggestions: [
+    '¿Qué hacen exactamente?',
+    '¿Cuánto sale?',
+    '¿Sirve para mi rubro?',
+    'Quiero una llamada',
+  ],
+
+  systemPrompt: SYSTEM_PROMPT_VEXTERIA,
+  enabledTools: ['agendar_llamada'],
+  /** Ver el comentario de arriba: el lite no llama tools de forma confiable. */
+  model: 'gemini-2.5-flash',
+
+  dailyConversationCap: 300,
+  dailyCostCapUsd: '3.0000',
 }
 
 async function main() {
@@ -305,7 +389,7 @@ async function main() {
   const db = drizzle(neon(url))
 
   // Idempotente: se puede correr mil veces sin duplicar ni perder cambios.
-  for (const t of [DEMO_ODONTO, DEMO_GYM, DEMO_INMO]) {
+  for (const t of [DEMO_ODONTO, DEMO_GYM, DEMO_INMO, VEXTERIA]) {
     await db
       .insert(tenants)
       .values(t)
@@ -317,6 +401,9 @@ async function main() {
           suggestions: t.suggestions,
           systemPrompt: t.systemPrompt,
           accentColor: t.accentColor,
+          isDemo: t.isDemo,
+          enabledTools: t.enabledTools,
+          model: t.model,
           dailyConversationCap: t.dailyConversationCap,
           dailyCostCapUsd: t.dailyCostCapUsd,
           updatedAt: new Date(),

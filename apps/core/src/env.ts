@@ -43,6 +43,11 @@ const schema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   ALERT_EMAIL_FROM: z.string().min(1).optional(),
   ALERT_EMAIL_TO: z.string().email().optional(),
+
+  /** Dónde reserva la llamada quien llega por el bot de vexter.com.ar.
+   *  Con default como `PUBLIC_CORE_URL`: es un dato público y estable, así que
+   *  el core arranca sin configurar nada y se pisa con la env si cambia. */
+  CALCOM_BOOKING_URL: z.string().url().default('https://cal.com/valentin-olivero'),
 })
 
 const parsed = schema.safeParse(process.env)

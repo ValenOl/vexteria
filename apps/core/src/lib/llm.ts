@@ -52,12 +52,21 @@ export function chatModel(modelId: string): LanguageModel {
   return vertex(modelId)
 }
 
-/** Modelos a intentar, en orden. El segundo entra solo si el primero falla. */
-export function modelChain(): string[] {
+/**
+ * Modelos a intentar, en orden. El segundo entra solo si el primero falla.
+ *
+ * `preferido` es el override del tenant (columna `tenants.model`). Existe por
+ * una razón medida: `gemini-2.5-flash-lite` no llama las tools de forma
+ * confiable, y la cadena no lo salva sola porque el lite no falla, contesta
+ * igual pero mal. El tenant que usa tools tiene que poder pedir otro modelo.
+ * Sin override, se usa `VEXTER_MODEL` como siempre.
+ */
+export function modelChain(preferido?: string | null): string[] {
   const fallbacks = env.VEXTER_MODEL_FALLBACK.split(',')
     .map((m) => m.trim())
     .filter(Boolean)
-  return [...new Set([env.VEXTER_MODEL, ...fallbacks])]
+  const primero = preferido?.trim() || env.VEXTER_MODEL
+  return [...new Set([primero, ...fallbacks])]
 }
 
 /**

@@ -26,15 +26,58 @@ interface BudgetAlert {
   costUsd: number
 }
 
-export async function sendBudgetAlert(a: BudgetAlert): Promise<void> {
+/**
+ * Manda un mail interno por Resend. Único lugar del core que habla con Resend.
+ *
+ * Nunca tira: un aviso que no se puede mandar no debe tumbar la respuesta al
+ * usuario. Si falta config, avisa por log y se va. `contexto` es solo para que
+ * el log diga de dónde venía el intento.
+ */
+export async function sendMail(m: {
+  subject: string
+  text: string
+  contexto: Record<string, unknown>
+}): Promise<void> {
   if (!env.RESEND_API_KEY || !env.ALERT_EMAIL_FROM || !env.ALERT_EMAIL_TO) {
     console.warn(
-      '[alert] circuit breaker disparado pero falta config de mail (RESEND_API_KEY / ALERT_EMAIL_FROM / ALERT_EMAIL_TO)',
-      { slug: a.tenant.slug, reason: a.reason },
+      '[alert] hay un mail para mandar pero falta config (RESEND_API_KEY / ALERT_EMAIL_FROM / ALERT_EMAIL_TO)',
+      { subject: m.subject, ...m.contexto },
     )
     return
   }
 
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: env.ALERT_EMAIL_FROM,
+        to: env.ALERT_EMAIL_TO,
+        subject: m.subject,
+        text: m.text,
+      }),
+    })
+    if (!res.ok) {
+      console.error('[alert] Resend rechazó el mail', {
+        subject: m.subject,
+        status: res.status,
+        body: await res.text().catch(() => ''),
+        ...m.contexto,
+      })
+    }
+  } catch (error) {
+    console.error('[alert] no se pudo mandar el mail', {
+      subject: m.subject,
+      error,
+      ...m.contexto,
+    })
+  }
+}
+
+export async function sendBudgetAlert(a: BudgetAlert): Promise<void> {
   const techo =
     a.reason === 'conversations'
       ? `${a.conversations} conversaciones (tope ${a.tenant.dailyConversationCap})`
@@ -52,31 +95,40 @@ export async function sendBudgetAlert(a: BudgetAlert): Promise<void> {
     'revisá el rate limiting y de dónde viene.',
   ].join('\n')
 
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: env.ALERT_EMAIL_FROM,
-        to: env.ALERT_EMAIL_TO,
-        subject,
-        text,
-      }),
-    })
-    if (!res.ok) {
-      console.error('[alert] Resend rechazó el mail', {
-        slug: a.tenant.slug,
-        status: res.status,
-        body: await res.text().catch(() => ''),
-      })
-    }
-  } catch (error) {
-    console.error('[alert] no se pudo mandar el mail del circuit breaker', {
-      slug: a.tenant.slug,
-      error,
-    })
-  }
+  await sendMail({ subject, text, contexto: { slug: a.tenant.slug, reason: a.reason } })
+}
+
+/**
+ * Aviso de lead nuevo capturado por el bot calificador de vexteria.com.
+ *
+ * Sale UNA sola vez por conversación: quien decide eso es el upsert de
+ * `saveLead`, que solo pide el mail cuando la fila se insertó de verdad.
+ */
+export async function sendLeadAlert(l: {
+  rubro: string
+  volumenConsultas: string
+  tieneWeb: boolean
+  nombre: string
+  contacto: string
+  notas?: string | null
+  scoring: string
+}): Promise<void> {
+  const subject = `🔥 Lead ${l.scoring}: ${l.nombre} (${l.rubro})`
+  const text = [
+    `${l.nombre} dejó sus datos en vexter.com.ar.`,
+    '',
+    `Rubro: ${l.rubro}`,
+    `Volumen de consultas: ${l.volumenConsultas}`,
+    `¿Ya tiene web?: ${l.tieneWeb ? 'sí' : 'no'}`,
+    `Contacto: ${l.contacto}`,
+    l.notas ? `Notas: ${l.notas}` : '',
+    `Scoring: ${l.scoring}`,
+    '',
+    'Le compartimos el link de Cal.com. Si no reserva en un par de días,',
+    'escribile vos: el dato ya lo tenés.',
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  await sendMail({ subject, text, contexto: { lead: l.nombre, scoring: l.scoring } })
 }

@@ -48,6 +48,24 @@ export const tenants = pgTable(
     /** Instrucciones del asistente. Blindado por rubro (§5): responde solo de este negocio. */
     systemPrompt: text('system_prompt').notNull(),
 
+    /**
+     * Tools que este tenant puede usar, por nombre. Vacío = bot informativo
+     * (nivel 1), que es lo que son las 3 demos. Con algo adentro, el core toma
+     * la rama de tool calling.
+     */
+    enabledTools: text('enabled_tools').array().notNull().default([]),
+
+    /**
+     * Modelo para ESTE tenant. `null` = se usa `VEXTER_MODEL` del entorno.
+     *
+     * Existe por una razón medida, no por gusto: `gemini-2.5-flash-lite` NO
+     * llama las tools de forma confiable (en el banco de pruebas alucinaba el
+     * link en vez de invocar `agendar_llamada`). Y la cadena de respaldo no
+     * salva eso, porque el lite no falla: contesta igual, solo que mal. El
+     * tenant que usa tools necesita poder pedir `gemini-2.5-flash`.
+     */
+    model: text('model'),
+
     /* Config visible del widget (TenantPublicConfig en @vexteria/shared) */
     greeting: text('greeting').notNull(),
     suggestions: jsonb('suggestions').$type<string[]>().notNull().default([]),
@@ -166,7 +184,47 @@ export const usageDaily = pgTable(
   (t) => [primaryKey({ columns: [t.tenantId, t.day] })],
 )
 
+/* ─────────────────────────────── leads ──────────────────────────────── */
+
+/**
+ * Leads que capturó el bot calificador de vexteria.com (§"Fase 3").
+ *
+ * La tool `agendar_llamada` escribe acá ANTES de devolverle el link de reserva
+ * al modelo. Así el lead queda guardado aunque la persona nunca reserve, que es
+ * la mitad de los casos y la mitad que más duele perder.
+ *
+ * El unique (tenant_id, session_id) hace el upsert idempotente: si la misma
+ * conversación llama la tool dos veces, se actualizan los datos pero NO sale un
+ * segundo mail.
+ */
+export const leads = pgTable(
+  'leads',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    /** El mismo sessionId del widget, para poder cruzarlo con la conversación. */
+    sessionId: text('session_id').notNull(),
+
+    rubro: text('rubro').notNull(),
+    volumenConsultas: text('volumen_consultas').notNull(),
+    tieneWeb: boolean('tiene_web').notNull(),
+    nombre: text('nombre').notNull(),
+    contacto: text('contacto').notNull(),
+    notas: text('notas'),
+
+    /** caliente | tibio | frio. Lo calcula `scoreLead`, es orientativo. */
+    scoring: text('scoring').notNull(),
+
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('leads_tenant_session_idx').on(t.tenantId, t.sessionId)],
+)
+
 export type Tenant = typeof tenants.$inferSelect
+export type Lead = typeof leads.$inferSelect
 export type Conversation = typeof conversations.$inferSelect
 export type Message = typeof messages.$inferSelect
 export type KnowledgeDoc = typeof knowledgeDocs.$inferSelect
