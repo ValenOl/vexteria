@@ -14,11 +14,18 @@
  *   pnpm probar:prompt <archivo.json>
  *
  * El archivo lleva { systemPrompt, turnos: [...] } — ver scripts/prompts/.
+ *
+ * Si el caso declara `tools`, se registran MOCKEADAS: no hacen nada, solo
+ * anotan que el modelo las llamó y con qué argumentos, y devuelven un
+ * resultado fijo. Sirve para medir lo único que importa antes de escribir la
+ * tool de verdad: si el modelo la invoca en el turno correcto y con los datos
+ * completos.
  */
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { createGoogleVertex } from '@ai-sdk/google-vertex'
-import { generateText, type ModelMessage } from 'ai'
+import { generateText, stepCountIs, tool, type ModelMessage, type ToolSet } from 'ai'
+import { z } from 'zod'
 import { buildInstructions } from '../src/lib/prompt.js'
 import type { Tenant } from '@vexteria/db'
 
@@ -34,6 +41,17 @@ const PRECIOS: Record<string, { in: number; out: number }> = {
 
 const MODELOS = Object.keys(PRECIOS)
 
+/** Tipos que se pueden declarar en el `inputSchema` de una tool mockeada. */
+type CampoTipo = 'string' | 'string?' | 'boolean' | 'boolean?' | 'number' | 'number?'
+
+interface ToolMock {
+  description: string
+  /** Nombre del campo → tipo. El `?` al final lo hace opcional. */
+  inputSchema: Record<string, CampoTipo>
+  /** Lo que la tool le devuelve al modelo. Fijo, no se calcula nada. */
+  result: unknown
+}
+
 interface Caso {
   systemPrompt: string
   /** Mensajes de la persona, en orden. El bot contesta entre uno y otro. */
@@ -41,6 +59,46 @@ interface Caso {
   /** Si viene, se envuelve el prompt con la guarda de §5 igual que producción
       (`buildInstructions`). Sin esto se prueba el prompt del tenant en crudo. */
   wrapAs?: { name: string; isDemo?: boolean }
+  /** Tools mockeadas disponibles para el modelo. */
+  tools?: Record<string, ToolMock>
+}
+
+/** Una invocación registrada: qué tool, en qué turno, con qué argumentos. */
+interface Invocacion {
+  turno: number
+  tool: string
+  args: unknown
+}
+
+function campoZod(tipo: CampoTipo) {
+  const opcional = tipo.endsWith('?')
+  const base = opcional ? tipo.slice(0, -1) : tipo
+  const schema = base === 'boolean' ? z.boolean() : base === 'number' ? z.number() : z.string()
+  return opcional ? schema.optional() : schema
+}
+
+/**
+ * Arma las tools del AI SDK a partir del JSON del caso.
+ *
+ * El `execute` no hace nada más que anotar la llamada en `registro`: la tool de
+ * verdad todavía no existe, y para lo que se está midiendo no hace falta.
+ */
+function buildToolsMock(defs: Record<string, ToolMock>, registro: Invocacion[], turno: () => number): ToolSet {
+  const tools: ToolSet = {}
+  for (const [nombre, def] of Object.entries(defs)) {
+    const shape: Record<string, z.ZodTypeAny> = {}
+    for (const [campo, tipo] of Object.entries(def.inputSchema)) shape[campo] = campoZod(tipo)
+
+    tools[nombre] = tool({
+      description: def.description,
+      inputSchema: z.object(shape),
+      execute: async (args) => {
+        registro.push({ turno: turno(), tool: nombre, args })
+        return def.result
+      },
+    })
+  }
+  return tools
 }
 
 const archivo = process.argv[2]
@@ -81,10 +139,17 @@ for (const modelo of MODELOS) {
   console.log(`${B}${'━'.repeat(64)}${X}`)
 
   const historial: ModelMessage[] = []
+  const invocaciones: Invocacion[] = []
+  let turnoActual = 0
   let msTotal = 0
   let costo = 0
 
+  const tools = caso.tools
+    ? buildToolsMock(caso.tools, invocaciones, () => turnoActual)
+    : undefined
+
   for (const turno of caso.turnos) {
+    turnoActual += 1
     historial.push({ role: 'user', content: turno })
     console.log(`\n${C}👤 ${turno}${X}`)
 
@@ -98,17 +163,28 @@ for (const modelo of MODELOS) {
         maxRetries: 0,
         // Igual que producción: sin razonamiento, que se cobra como salida.
         providerOptions: { vertex: { thinkingConfig: { thinkingBudget: 0 } } },
+        ...(tools ? { tools, stopWhen: stepCountIs(4) } : {}),
       })
       const ms = Date.now() - t0
       msTotal += ms
 
       const p = PRECIOS[modelo]!
+      const usage = r.totalUsage ?? r.usage
       costo +=
-        ((r.usage.inputTokens ?? 0) / 1e6) * p.in + ((r.usage.outputTokens ?? 0) / 1e6) * p.out
+        ((usage.inputTokens ?? 0) / 1e6) * p.in + ((usage.outputTokens ?? 0) / 1e6) * p.out
 
-      historial.push({ role: 'assistant', content: r.text })
+      // Se guardan TODOS los mensajes generados (incluidas las tool calls y sus
+      // resultados), no solo el texto: si no, el modelo pierde el hilo de que ya
+      // llamó la tool y la vuelve a llamar en el turno siguiente.
+      historial.push(...r.response.messages)
+
+      // Las tools que se llamaron EN ESTE turno.
+      for (const inv of invocaciones.filter((i) => i.turno === turnoActual)) {
+        console.log(`\n${Y}🔧 ${inv.tool}(${JSON.stringify(inv.args)})${X}`)
+      }
+
       console.log(`\n${G}🤖 ${r.text.trim()}${X}`)
-      console.log(`${D}   ${ms}ms · ${r.usage.inputTokens} in / ${r.usage.outputTokens} out${X}`)
+      console.log(`${D}   ${ms}ms · ${usage.inputTokens} in / ${usage.outputTokens} out${X}`)
     } catch (err) {
       console.log(`\n${Y}✗ ${(err as Error).message.slice(0, 160)}${X}`)
       break
@@ -119,6 +195,15 @@ for (const modelo of MODELOS) {
     `\n${B}  Total: ${msTotal}ms · USD ${costo.toFixed(6)} por conversación${X}`,
   )
   console.log(`${D}  (a 1.000 conversaciones: USD ${(costo * 1000).toFixed(2)})${X}`)
+
+  if (caso.tools) {
+    if (invocaciones.length === 0) {
+      console.log(`${Y}  ⚠ el modelo NO llamó ninguna tool en toda la conversación${X}`)
+    } else {
+      const resumen = invocaciones.map((i) => `turno ${i.turno}: ${i.tool}`).join(' · ')
+      console.log(`${B}  Tools: ${resumen}${X}`)
+    }
+  }
 }
 
 console.log()
