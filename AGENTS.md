@@ -23,10 +23,12 @@ Para cada una (`demo-odonto`, `demo-gym`, `demo-inmo`):
 ```bash
 cd apps/demo-gym
 npx vercel link --yes --project vexteria-demo-gym
-npx vercel env add PUBLIC_CORE_URL production   # https://vexteria-core.vercel.app
 npx vercel git connect https://github.com/ValenOl/vexteria --yes
 ```
 Root Directory de cada proyecto = su carpeta en `apps/`.
+No hace falta cargar `PUBLIC_CORE_URL`: el default de `site-kit/src/core.ts` ya
+apunta a `https://vexteria-core.vercel.app`. La variable solo se usa para
+desarrollo local (apuntar al core en `localhost:3001`).
 
 ### 2. Levantar en local
 
@@ -64,7 +66,7 @@ La regla sola no alcanza.
 
 | # | Tarea | Por qué primero |
 |---|---|---|
-| 1 | **Publicar las 3 demos** en Vercel | Sin URL pública no hay video de Instagram, ni anuncio, ni nada que mostrar. Un proyecto por app, Root Directory `apps/demo-*`, con `PUBLIC_CORE_URL=https://vexteria-core.vercel.app`. |
+| 1 | **Publicar las 3 demos** en Vercel | Sin URL pública no hay video de Instagram, ni anuncio, ni nada que mostrar. Un proyecto por app, Root Directory `apps/demo-*`. El core sale del default de `site-kit`, no hace falta env var. |
 | 2 | **Mandarle la demo del rubro a 20 prospectos** | Antes de gastar un peso en publicidad. Si 2 contestan, hay negocio. Si de 20 no contesta ninguno, la oferta está mal y te enteraste gratis. |
 | 3 | **Mapa de Google** (decisión G, §9) | Maps Embed API: gratis e ilimitada. La dirección sale del tenant. |
 | 4 | **Context caching** (§4) | Optimización de costo, y hoy el costo es casi cero. No corre apuro. |
@@ -492,7 +494,7 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
   cuando no encuentra nada, dice lo mismo que el bot: "no tengo nada así".
   El bot FILTRA sobre inventario y no inventa propiedades (probado).
 - [x] Los 3 tenants cargados en Neon con su prompt medido
-- [ ] **Publicar las tres** en Vercel (Root Directory por app, `PUBLIC_CORE_URL`)
+- [ ] **Publicar las tres** en Vercel (Root Directory por app; core por default de `site-kit`)
 - [ ] Mapa real de Google en las tres (Maps Embed API, decisión G)
 - [ ] Fotos de la inmobiliaria (fachada). Las otras dos ya tienen.
 - [ ] Verificar que el core soporta los 3 rubros sin tocar código
