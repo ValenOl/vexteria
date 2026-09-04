@@ -12,6 +12,7 @@
     "@vexteria/shared": "workspace:*"
   },
   "devDependencies": {
+    "esbuild": "^0.28.0",
     "typescript": "^5.9.3",
     "vite": "^7.1.4"
   }

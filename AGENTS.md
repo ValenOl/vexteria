@@ -883,13 +883,23 @@ Dos cosas verificadas antes de hacerlo:
   id, así que quien califique dos veces genera **dos leads y dos mails**. Es el
   motivo de la confirmación, y de que el botón se apague mientras el bot escribe.
 
-**Tamaño: 17.3 KB · 5.7 KB gzip** (presupuesto: 15 KB · **excedido**).
+**Tamaño: 14.6 KB · 4.9 KB gzip** (presupuesto: 15 KB).
 
-El CSS viaja como template string y esbuild no lo minifica: son ~8 KB de los
-17, comentarios incluidos. El presupuesto ya estaba al filo antes de esto
-(14.4 KB) y los botones nuevos lo cruzaron. **Pendiente: minificar el CSS en el
-build** (un `esbuild.transform` con loader `css` en `vite.config.ts`), que
-recupera más de lo que costó todo esto junto.
+**El CSS se minifica en el build (2026-09-04).** El widget no importa un `.css`:
+los estilos son un template string que se inyecta en el Shadow DOM, y para
+esbuild eso es texto, así que lo copiaba al bundle con comentarios y sangría.
+Eran ~8 KB de 17. El plugin `vexter-minify-css` de `vite.config.ts` lo pasa por
+`esbuild.transform({ loader: 'css', minify: true })` antes de empaquetar.
+
+En el repo `styles.ts` sigue comentado y legible, que es como tiene que estar;
+al cliente le viaja la versión apretada. Resultado: los dos botones nuevos
+salieron **gratis** (5.01 → 4.88 KB gzip, menos que antes de agregarlos).
+
+Dos detalles del plugin, por si alguien lo toca:
+- **No se le pasa `target`.** Por defecto es `esnext`, y así no downlevelea
+  `color-mix()` ni `@media (prefers-color-scheme)` a algo más viejo y más largo.
+- Si el regex no encuentra `export const css = \``, **rompe el build a propósito**.
+  Publicar el widget sin estilos y enterarse por un cliente es mucho peor.
 
 | Decisión | Por qué |
 |---|---|
