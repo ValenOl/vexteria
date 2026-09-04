@@ -137,14 +137,48 @@ export const css = `
   background: rgba(255,255,255,.22);
   text-transform: uppercase;
 }
-.close {
-  margin-left: auto;
+.actions { margin-left: auto; display: flex; gap: 2px; }
+.hbtn {
   background: none; border: none; color: #fff;
   cursor: pointer; padding: 4px; border-radius: 6px;
   display: grid; place-items: center;
 }
-.close:hover { background: rgba(255,255,255,.18); }
-.close svg { width: 18px; height: 18px; }
+.hbtn:hover { background: rgba(255,255,255,.18); }
+.hbtn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+/* Reiniciar mientras el bot está escribiendo dejaría el stream pintando en un
+   log que ya no existe. Se apaga hasta que termine. */
+.hbtn:disabled { opacity: .45; cursor: not-allowed; background: none; }
+.hbtn svg { width: 18px; height: 18px; }
+/* Reiniciar es la acción secundaria: se ve, pero no compite con minimizar. */
+.reset svg { width: 16px; height: 16px; }
+
+/* ── "¿Seguro que querés empezar de cero?" ─────────────────────────── */
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  font-size: 12.5px;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+.confirm[hidden] { display: none; }
+.confirm > span { flex: 1 1 100%; color: var(--muted); }
+.confirm button {
+  font-family: inherit;
+  font-size: 12.5px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
+}
+.confirm__si { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.confirm button:hover { border-color: var(--accent); }
 
 .log {
   flex: 1;

@@ -858,11 +858,38 @@ no configura nada más. Se puede forzar con `data-api`.
 **Atributos opcionales (decisión F, §9 — darle al chat protagonismo en la web):**
 - `data-teaser="texto"` — burbuja-anzuelo colgada sobre el botón; se descarta por sesión.
 - `data-open="desktop"` — abre el panel una vez por sesión (solo en ≥900px; en celular taparía la página). `data-open="true"` lo abre siempre.
-- **API para la página:** `window.VexterChat.ask('...')` / `.open()` / `.close()`, y
-  cualquier botón con `[data-vexter-ask="pregunta"]` o `[data-vexter-open]` maneja
-  el widget. Es lo que permite poner preguntas clickeables DENTRO del contenido.
+- **API para la página:** `window.VexterChat.ask('...')` / `.open()` / `.close()` /
+  `.reset()`, y cualquier botón con `[data-vexter-ask="pregunta"]` o
+  `[data-vexter-open]` maneja el widget. Es lo que permite poner preguntas
+  clickeables DENTRO del contenido.
 
-**Tamaño: 14.4 KB · 5.0 KB gzip** (presupuesto: 15 KB).
+**Los dos botones del header (2026-09-04):** minimizar (`–`) y reiniciar (`↻`).
+
+La ✕ vieja se fue: prometía un "cerrar" que el widget no puede cumplir. Un widget
+embebido nunca desaparece del todo, porque el launcher tiene que quedar o la
+persona no puede volver a abrirlo sin recargar. Lo que hacía era minimizar, y
+ahora el ícono lo dice.
+
+El `↻` arranca una conversación nueva y **pregunta antes**, porque no tiene
+vuelta atrás. Es 100% del lado del cliente: `newSessionId()` pisa
+`vexter:session:<tenant>` en localStorage y listo, el core levanta el historial
+por `(tenant, sessionId)` así que un id nuevo es una conversación que nunca
+existió. La vieja queda en la base para leerla después, solo que nadie se la
+pide más.
+
+Dos cosas verificadas antes de hacerlo:
+- El rate limit va por `tenantSlug:ip`, no por sessionId. Reiniciar no lo saltea.
+- `saveLead` es idempotente por `(tenant_id, session_id)`. Reiniciar cambia el
+  id, así que quien califique dos veces genera **dos leads y dos mails**. Es el
+  motivo de la confirmación, y de que el botón se apague mientras el bot escribe.
+
+**Tamaño: 17.3 KB · 5.7 KB gzip** (presupuesto: 15 KB · **excedido**).
+
+El CSS viaja como template string y esbuild no lo minifica: son ~8 KB de los
+17, comentarios incluidos. El presupuesto ya estaba al filo antes de esto
+(14.4 KB) y los botones nuevos lo cruzaron. **Pendiente: minificar el CSS en el
+build** (un `esbuild.transform` con loader `css` en `vite.config.ts`), que
+recupera más de lo que costó todo esto junto.
 
 | Decisión | Por qué |
 |---|---|

@@ -1,5 +1,5 @@
 import type { ChatErrorBody, TenantPublicConfig } from '@vexteria/shared'
-import { ICON_CHAT, ICON_CLOSE, ICON_SEND } from './icons.js'
+import { ICON_CHAT, ICON_CLOSE, ICON_MINIMIZE, ICON_RESET, ICON_SEND } from './icons.js'
 import { css } from './styles.js'
 
 /**
@@ -65,19 +65,38 @@ const boot = readBootConfig()
  * Va en localStorage por tenant: si alguien tuviera dos widgets distintos en
  * la misma página, no se pisan las conversaciones.
  */
+function sessionKey(tenant: string): string {
+  return `vexter:session:${tenant}`
+}
+
 function getSessionId(tenant: string): string {
-  const key = `vexter:session:${tenant}`
   try {
-    const saved = localStorage.getItem(key)
+    const saved = localStorage.getItem(sessionKey(tenant))
     if (saved) return saved
-    const fresh = crypto.randomUUID()
-    localStorage.setItem(key, fresh)
-    return fresh
   } catch {
     // Modo incógnito, cookies bloqueadas, iframe restringido: la conversación
     // funciona igual, solo que no sobrevive al refresh. Nunca romper por esto.
     return crypto.randomUUID()
   }
+  return newSessionId(tenant)
+}
+
+/**
+ * Descarta la sesión guardada y devuelve una nueva.
+ *
+ * El id es TODO lo que ata la conversación: el core levanta el historial por
+ * `(tenant, sessionId)`, así que un id nuevo es, del lado del server, una
+ * conversación que nunca existió. No hace falta que el core exponga nada para
+ * reiniciar.
+ */
+function newSessionId(tenant: string): string {
+  const fresh = crypto.randomUUID()
+  try {
+    localStorage.setItem(sessionKey(tenant), fresh)
+  } catch {
+    /* sin storage el id vive solo en memoria, y alcanza */
+  }
+  return fresh
 }
 
 /* ──────────────────────────── el widget ────────────────────────────── */
@@ -85,7 +104,7 @@ function getSessionId(tenant: string): string {
 class VexterChat {
   private readonly host: HTMLDivElement
   private readonly root: ShadowRoot
-  private readonly sessionId: string
+  private sessionId: string
   private config: TenantPublicConfig | null = null
   private open = false
   private busy = false
@@ -95,6 +114,8 @@ class VexterChat {
   private chips!: HTMLDivElement
   private input!: HTMLTextAreaElement
   private sendBtn!: HTMLButtonElement
+  private resetBtn!: HTMLButtonElement
+  private confirm!: HTMLDivElement
   private teaser: HTMLDivElement | null = null
 
   constructor(private readonly boot: BootConfig) {
@@ -139,10 +160,18 @@ class VexterChat {
         <div class="header">
           <span class="title">${escapeHtml(cfg.name)}</span>
           ${cfg.isDemo ? '<span class="badge">Demo</span>' : ''}
-          <button class="close" aria-label="Cerrar chat">${ICON_CLOSE}</button>
+          <div class="actions">
+            <button class="hbtn reset" aria-label="Empezar una conversación nueva" title="Empezar de cero">${ICON_RESET}</button>
+            <button class="hbtn min" aria-label="Minimizar chat" title="Minimizar">${ICON_MINIMIZE}</button>
+          </div>
         </div>
         <div class="log" role="log" aria-live="polite"></div>
         <div class="chips"></div>
+        <div class="confirm" hidden>
+          <span>¿Empezar de cero? Se borra lo que hablaron.</span>
+          <button class="confirm__si" type="button">Sí, empezar de nuevo</button>
+          <button class="confirm__no" type="button">Seguir acá</button>
+        </div>
         <form class="form">
           <textarea class="input" rows="1" maxlength="${MAX_LENGTH}"
             placeholder="Escribí tu consulta..." aria-label="Tu mensaje"></textarea>
@@ -161,10 +190,17 @@ class VexterChat {
     this.chips = wrap.querySelector('.chips')!
     this.input = wrap.querySelector('.input')!
     this.sendBtn = wrap.querySelector('.send')!
+    this.resetBtn = wrap.querySelector('.reset')!
+    this.confirm = wrap.querySelector('.confirm')!
     this.teaser = wrap.querySelector('.teaser')
 
     wrap.querySelector('.launcher')!.addEventListener('click', () => this.toggle())
-    wrap.querySelector('.close')!.addEventListener('click', () => this.toggle(false))
+    wrap.querySelector('.min')!.addEventListener('click', () => this.toggle(false))
+
+    // Reiniciar no borra al toque: pregunta. Es destructivo y sin vuelta atrás.
+    this.resetBtn.addEventListener('click', () => this.askReset(true))
+    wrap.querySelector('.confirm__no')!.addEventListener('click', () => this.askReset(false))
+    wrap.querySelector('.confirm__si')!.addEventListener('click', () => this.reset())
 
     if (this.teaser) {
       // El cuerpo del anzuelo abre el chat; la ✕ lo descarta por lo que dure la sesión.
@@ -252,6 +288,7 @@ class VexterChat {
       open: () => this.toggle(true),
       close: () => this.toggle(false),
       ask: (text: string) => this.ask(text),
+      reset: () => this.reset(),
     }
     ;(window as unknown as { VexterChat?: typeof api }).VexterChat = api
 
@@ -292,7 +329,39 @@ class VexterChat {
     this.panel.dataset.open = String(this.open)
     // El anzuelo ya cumplió su función: al abrir, se va.
     if (this.open && this.teaser) this.dismissTeaser()
+    // Minimizar con la pregunta abierta la dejaría esperando una respuesta que
+    // nadie va a dar. Se cancela sola.
+    if (!this.open) this.askReset(false)
     if (this.open) this.input.focus()
+  }
+
+  /** Muestra u oculta la pregunta de "¿seguro?" del reinicio. */
+  private askReset(show: boolean): void {
+    this.confirm.hidden = !show
+    if (show) this.confirm.querySelector<HTMLButtonElement>('.confirm__no')!.focus()
+  }
+
+  /**
+   * Arranca de cero: id de sesión nuevo, panel limpio, saludo y sugerencias
+   * como en la primera visita.
+   *
+   * Es solo del lado del cliente. El core no borra nada: la conversación vieja
+   * queda en la base, que es lo que querés para leerla después. Simplemente
+   * nunca más se la pide, porque el id cambió.
+   */
+  reset(): void {
+    if (this.busy) return
+
+    this.sessionId = newSessionId(this.boot.tenant)
+    this.askReset(false)
+
+    this.log.innerHTML = ''
+    this.input.value = ''
+    this.input.style.height = 'auto'
+
+    this.addMessage('assistant', this.config!.greeting)
+    this.renderChips()
+    this.input.focus()
   }
 
   private addMessage(role: 'user' | 'assistant' | 'error', text: string): HTMLDivElement {
@@ -311,6 +380,8 @@ class VexterChat {
 
     this.busy = true
     this.sendBtn.disabled = true
+    this.resetBtn.disabled = true
+    this.askReset(false)
     this.input.value = ''
     this.input.style.height = 'auto'
     this.chips.innerHTML = '' // las sugerencias son solo para el primer mensaje
@@ -347,6 +418,7 @@ class VexterChat {
     } finally {
       this.busy = false
       this.sendBtn.disabled = false
+      this.resetBtn.disabled = false
       this.input.focus()
     }
   }
