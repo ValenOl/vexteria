@@ -1,7 +1,7 @@
 # AGENTS.md — Vexter IA
 
 > **Fuente de verdad viva del proyecto.** Todo agente (y humano) que trabaje acá lee este archivo primero y lo actualiza al terminar.
-> Última actualización: **2026-09-03** · Estado: **TODO EN PRODUCCIÓN**: core con tool calling, 3 demos y vexter.com.ar. Sin bloqueantes técnicos.
+> Última actualización: **2026-09-04** · Estado: **TODO EN PRODUCCIÓN**: core con tool calling, 3 demos y vexter.com.ar. Sin bloqueantes técnicos y sin pendientes de sitio: lo que queda es comercial.
 > https://vexter.com.ar · https://vexteria-core.vercel.app · Modelo primario: `gemini-2.5-flash-lite` (decisión E), salvo el tenant `vexteria` que usa `gemini-2.5-flash` (decisión M).
 
 ## Quién lleva esto
@@ -39,17 +39,20 @@ seguir construyendo antes de validar.**
 Si de 20 contestan 2, hay negocio. Si de 20 no contesta ninguno, la oferta está
 mal y te enterás gratis, antes de gastar un peso en publicidad.
 
-### 1b. Pendiente del sitio: la foto de Valentín
+### 1b. El sitio ya no tiene pendientes
 
-La sección "Quién está atrás" tiene hoy un placeholder: un círculo con una "V"
-(`.quien__firma`). Ahí va **la foto de Valentín**, que la va a pasar él.
+La foto de Valentín entró el 2026-09-03 (commit `89d8a94`) y reemplazó al
+placeholder de la "V". Vive en `apps/site/public/img/valentin.webp` (460x460,
+webp, 19 KB) y se muestra en `.quien__foto` dentro de
+`apps/site/src/pages/index.astro`, con un aro fino separado que le da presencia
+sin taparla.
 
-Por qué importa (§7 del plan de contenido): una marca de IA sin una persona
+Por qué importaba (§7 del plan de contenido): una marca de IA sin una persona
 atrás huele a estafa. Un desarrollador real es el diferencial contra las cuentas
-de humo. Es lo único que le falta al sitio.
+de humo.
 
-Al reemplazarlo: optimizar con `sharp` a webp (como en las demos), dejarlo
-cuadrado, y mantener el recorte circular que ya tiene el contenedor.
+Si algún día se cambia por una foto mejor: mismo camino, `sharp` a webp como en
+las demos, cuadrada, y el recorte circular ya lo pone el contenedor.
 
 ### 2. Lo que quedó cerrado el 2026-09-03 (para referencia)
 
