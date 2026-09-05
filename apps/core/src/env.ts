@@ -48,6 +48,18 @@ const schema = z.object({
    *  Con default como `PUBLIC_CORE_URL`: es un dato público y estable, así que
    *  el core arranca sin configurar nada y se pisa con la env si cambia. */
   CALCOM_BOOKING_URL: z.string().url().default('https://cal.com/valentin-olivero'),
+
+  /** La segunda puerta: WhatsApp. Este mercado vive ahí (de los 7 sitios de la
+   *  ronda 1, los 7 publican WhatsApp y solo 4 un mail). Reservar un slot en
+   *  Cal.com es mucho pedir para un consultorio; mandar un mensaje no es nada.
+   *  Se ofrece SIEMPRE junto al link de Cal.com, nunca en lugar del lead ya
+   *  guardado: primero se captura, después se elige la puerta.
+   *  Sin configurar, el bot ofrece solo Cal.com y no se rompe nada. */
+  WHATSAPP_URL: z
+    .string()
+    .url()
+    .optional()
+    .describe('Link wa.me con el número de Valentín, ej. https://wa.me/549...'),
 })
 
 const parsed = schema.safeParse(process.env)

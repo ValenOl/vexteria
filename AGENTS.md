@@ -230,7 +230,7 @@ Estas no se discuten sin una decisión explícita registrada en la sección 9.
 | Monorepo | **pnpm workspaces + Turborepo** | |
 | Agenda / turnos | Google Calendar (vía tool calling) | |
 
-> ⚠️ **Vercel Hobby es solo para proyectos NO comerciales.** Este proyecto factura → hace falta **Vercel Pro (~$20 USD/mes)**. Costo fijo, cubierto con 2 clientes Starter.
+> ⚠️ **Vercel Hobby es solo para proyectos NO comerciales.** Este proyecto factura → hace falta **Vercel Pro (~$20 USD/mes)**. Costo fijo, cubierto con 2 clientes de «El asistente».
 
 > 🔐 **Riesgo crítico multi-tenant:** toda query lleva `tenant_id`. Olvidarlo no es un bug — es filtrar datos de un cliente a otro. Los tipos de Drizzle lo convierten en error de compilación.
 
@@ -372,7 +372,7 @@ Con thinking en minimal, una conversación de ~6 turnos (el input crece con el h
 | | Costo mensual |
 |---|---|
 | 400 conversaciones | **≈ $5.20 USD** |
-| Plan Starter ($39/mes) | margen **≈ 87%** |
+| «El asistente» ($39/mes) | margen **≈ 87%** |
 
 Los **$10 USD de crédito de Google alcanzan para ≈770 conversaciones** de demo.
 
@@ -414,19 +414,38 @@ tenant `demo-odonto-delvalle`, contra prod):**
 
 ### Precios de venta (LATAM, punto de partida)
 
-| Plan | Setup | Mensual | Incluye |
-|---|---|---|---|
-| **Starter** | $150 USD | $39/mes | Widget en web existente, bot informativo, 500 conv/mes |
-| **Pro** | $400 USD | $89/mes | Web Astro + RAG, panel de métricas, 2.000 conv/mes |
-| **Business** | $900 USD | $199/mes | Todo + tool calling (agenda/CRM), WhatsApp, soporte prioritario |
+Solo se vende lo que está construido y en producción. Revisado el 2026-09-05.
 
-**Oferta de lanzamiento:** 3 "clientes fundadores" con precio preferencial y atención directa,
-a cambio de poder publicar el caso.
+| Oferta | Setup | Mensual | Incluye | Estado |
+|---|---|---|---|---|
+| **El asistente** | $150 USD | $39/mes | Widget en la web existente, responde y deriva, 500 conv/mes | ✅ en prod |
+| **Web + asistente** | $500 USD | $39/mes | Web Astro nueva con el widget adentro | ✅ en prod |
+| **A medida** | s/precio | s/precio | Agenda conectada, WhatsApp, integraciones | 🔲 por proyecto |
 
-> ⚠️ **Revisar el plan Pro:** 2.000 conversaciones × $0.013 = $26 USD de costo contra $89 de
-> precio. El margen cae a 71%. El context caching subiría el margen, pero recién sirve con el
-> prompt de RAG grande del propio plan Pro (ver §"Palancas de costo": a ~800 tokens no cachea).
-> Antes de vender Pro: medir el costo real con RAG activo y confirmar que el caching engancha.
+**El mensual es el mismo en las dos primeras y es a propósito.** La cuota paga lo que se
+consume todos los meses (tokens, hosting, soporte). La web es un trabajo de una sola vez, así
+que se cobra una sola vez, en el setup. Cobrar $89/mes para siempre por un sitio entregado en
+marzo es alquilarle al cliente algo que ya es de él, y el día que se avive se va.
+
+**La tercera fila va sin números a propósito:** ancla la comparación, captura al que quiere
+más (el mejor lead) y no compromete a nada. Hoy eso ES un proyecto a medida.
+
+**Oferta de lanzamiento:** 3 "clientes fundadores". Setup bonificado + los 3 primeros meses
+por adelantado ($117), a cambio de poder publicar el caso, un testimonio a los 60 días y una
+referencia. **El precio de lista no se toca:** se regala lo que es por única vez, nunca lo
+recurrente, para no tener que subirle el precio al cliente más valioso dentro de un año.
+El bot menciona que quedan lugares, pero **nunca da el número ni un porcentaje**: eso se
+juega en la llamada.
+
+> ⚠️ **Los planes Pro ($400 + $89) y Business ($900 + $199) se retiraron el 2026-09-05.**
+> Se vendían capacidades que no existen: del RAG están la tabla `knowledge_docs`, el índice
+> HNSW y `embeddingModel()`, pero **nada enchufado a `chat.ts`** (sin ingesta ni recuperación);
+> y `agendar_llamada` es la herramienta de Vexter para capturar leads, no una agenda para el
+> cliente. El bot los cotizaba desde su propio prompt, así que la regla "NUNCA inventes otro
+> precio" no lo frenaba: no los inventaba, se los habíamos dado nosotros.
+> Cuando el RAG llegue a producción, volver a mirar el margen antes de ponerle precio:
+> 2.000 conv × $0.013 = $26 de costo, y el context caching recién engancha con el prompt
+> grande de RAG (ver §"Palancas de costo").
 
 ### Los 3 niveles de producto
 

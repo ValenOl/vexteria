@@ -62,10 +62,22 @@ const PRUEBAS = [
   },
 ]
 
-const PLANES = [
-  { nombre: 'Starter', detalle: 'El asistente en la web que ya tenés', setup: 'USD 150', mes: 'USD 39' },
-  { nombre: 'Pro', detalle: 'Web nueva, búsqueda sobre tu catálogo y panel de métricas', setup: 'USD 400', mes: 'USD 89' },
-  { nombre: 'Business', detalle: 'Agenda y CRM conectados, WhatsApp y soporte prioritario', setup: 'USD 900', mes: 'USD 199' },
+/* El mensual es el mismo en los dos primeros a propósito: la web es un trabajo
+   de una sola vez, así que se cobra una sola vez en el setup. Cobrar más por
+   mes para siempre sería alquilarle algo que ya se le entregó.
+   El tercero va sin números: hoy es un proyecto a medida de verdad. */
+type Plan = {
+  nombre: string
+  detalle: string
+  setup?: string
+  mes?: string
+  nota?: string
+}
+
+const PLANES: Plan[] = [
+  { nombre: 'El asistente', detalle: 'El asistente en la web que ya tenés', setup: 'USD 150', mes: 'USD 39' },
+  { nombre: 'Web + asistente', detalle: 'Te hacemos la web y va con el asistente adentro', setup: 'USD 500', mes: 'USD 39' },
+  { nombre: 'A medida', detalle: 'Agenda conectada, WhatsApp e integraciones con tu sistema', nota: 'Lo vemos en la llamada' },
 ]
 
 const JSON_LD = {
@@ -253,7 +265,7 @@ const JSON_LD = {
           </div>
           <span class="planes__puntos" aria-hidden="true"></span>
           <span class="planes__n">
-            <em>{p.setup}</em> + {p.mes} por mes
+            {p.nota ? <em>{p.nota}</em> : <><em>{p.setup}</em> + {p.mes} por mes</>}
           </span>
         </li>
       ))}

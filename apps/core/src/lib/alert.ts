@@ -124,8 +124,8 @@ export async function sendLeadAlert(l: {
     l.notas ? `Notas: ${l.notas}` : '',
     `Scoring: ${l.scoring}`,
     '',
-    'Le compartimos el link de Cal.com. Si no reserva en un par de días,',
-    'escribile vos: el dato ya lo tenés.',
+    'Le compartimos el link de Cal.com y el de WhatsApp, para que elija.',
+    'Si no aparece por ninguno en un par de días, escribile vos: el dato ya lo tenés.',
   ]
     .filter(Boolean)
     .join('\n')

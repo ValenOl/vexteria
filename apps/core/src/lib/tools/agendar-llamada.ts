@@ -23,7 +23,8 @@ import type { ToolContext } from './index.js'
 export function agendarLlamada(ctx: ToolContext): ToolSet[string] {
   return tool({
     description:
-      'Registra el lead ya calificado y devuelve el link para que la persona reserve la llamada. ' +
+      'Registra el lead ya calificado y devuelve los links para seguir la charla con un asesor: ' +
+      'el de reserva de videollamada y, si está disponible, el de WhatsApp. ' +
       'Llamala SOLO cuando tengas el rubro, el volumen de consultas, si ya tiene web, el nombre y un contacto.',
 
     inputSchema: z.object({
@@ -81,7 +82,14 @@ export function agendarLlamada(ctx: ToolContext): ToolSet[string] {
         })
       }
 
-      return { booking_url: env.CALCOM_BOOKING_URL }
+      // Las dos puertas juntas. El lead ya está guardado arriba, así que la
+      // persona elige por dónde seguir sin que perdamos el dato si no sigue
+      // por ninguna. `whatsapp_url` va solo si está configurada: sin la env,
+      // el modelo recibe un objeto con una sola clave y ofrece solo Cal.com.
+      return {
+        booking_url: env.CALCOM_BOOKING_URL,
+        ...(env.WHATSAPP_URL ? { whatsapp_url: env.WHATSAPP_URL } : {}),
+      }
     },
   })
 }
