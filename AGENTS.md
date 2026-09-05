@@ -419,16 +419,30 @@ Solo se vende lo que está construido y en producción. Revisado el 2026-09-05.
 | Oferta | Setup | Mensual | Incluye | Estado |
 |---|---|---|---|---|
 | **El asistente** | $150 USD | $39/mes | Widget en la web existente, responde y deriva, 500 conv/mes | ✅ en prod |
-| **Web + asistente** | $500 USD | $39/mes | Web Astro nueva con el widget adentro | ✅ en prod |
+| **¿No tenés web?** | s/precio | s/precio | Web Astro nueva con el widget adentro | ✅ en prod |
 | **A medida** | s/precio | s/precio | Agenda conectada, WhatsApp, integraciones | 🔲 por proyecto |
 
-**El mensual es el mismo en las dos primeras y es a propósito.** La cuota paga lo que se
-consume todos los meses (tokens, hosting, soporte). La web es un trabajo de una sola vez, así
-que se cobra una sola vez, en el setup. Cobrar $89/mes para siempre por un sitio entregado en
-marzo es alquilarle al cliente algo que ya es de él, y el día que se avive se va.
+**Un solo precio a la vista, y es el del asistente.** Es lo que se vende. Ya lo decía el prompt
+desde el principio: *"lo que se vende es el asistente, no la web"*.
 
-**La tercera fila va sin números a propósito:** ancla la comparación, captura al que quiere
-más (el mejor lead) y no compromete a nada. Hoy eso ES un proyecto a medida.
+> ⚠️ **La web tenía precio de lista ($500) y se lo sacamos el 2026-09-05.** Motivo, palabras de
+> Valentín: *"con la crisis que hay en Argentina, es imposible que la gente común o el que tenga
+> un emprendimiento pague 500usd por una web"*. Tiene razón y el dato es suyo. Pero el problema
+> no era solo el monto: **darle columna propia convertía en producto principal algo que siempre
+> fue secundario**. Sin número de lista se puede cobrar según quién sea, que es lo que
+> corresponde, y desaparece la cifra que asusta antes de que empiece la conversación.
+
+**Las dos filas sin números no son un descuido:** anclan la comparación, capturan al que quiere
+más (el mejor lead) y no comprometen a nada.
+
+**Sobre el mensual, la cuenta que decidió dejarlo en $39** (se evaluó bajarlo a $29): la
+diferencia son ~$15.400 ARS para el cliente, que no le mueve el amperímetro, contra el **26% de
+la facturación** de Vexter. El que dice que no a 39 dice que no a 29: su objeción no es el
+precio. Y el argumento de venta es mejor que cualquier descuento: **$60.000 ARS son dos consultas
+de las que ese consultorio cobra ~$32.000. Se paga solo con dos pacientes al mes.**
+Si en algún momento hay que ceder, se cede el setup, nunca el mensual: *"arrancás sin poner un
+peso"* convierte mucho más que *"te hago 10 dólares"*, y en el año 1 deja casi la misma plata
+($468 vs $498) pero del año 2 en adelante gana $120 por cliente por año.
 
 **Oferta de lanzamiento:** 3 "clientes fundadores". Setup bonificado + los 3 primeros meses
 por adelantado ($117), a cambio de poder publicar el caso, un testimonio a los 60 días y una
