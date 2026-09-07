@@ -24,3 +24,6 @@ apps/core/public/chat.js
 # desde los .dc.html, que sí se versionan.
 apps/*/design/*.html
 !apps/*/design/*.dc.html
+.vercel
+.env*
+!.env.example
