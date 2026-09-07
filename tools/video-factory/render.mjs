@@ -35,7 +35,9 @@ const arg = (n, d) => {
 const html = arg('html', 'el-turno.html')
 const formato = arg('f', 'story')
 const dur = Number(arg('dur', 12))
-const fps = Number(arg('fps', 15))
+/* 30 reales. Con 15 los fundidos y los desplazamientos se ven a tirones:
+   una animacion de 0,6s queda en 9 cuadros y el ojo lo nota. */
+const fps = Number(arg('fps', 30))
 /** Cuantos Chrome a la vez. Mas de 6 no acelera y empieza a tirar timeouts. */
 const paralelo = Number(arg('jobs', 4))
 
@@ -112,8 +114,9 @@ execFileSync(
     '-i', join(frames, 'f-%04d.png'),
     '-c:v', 'libx264', '-crf', '19', '-preset', 'slow',
     '-pix_fmt', 'yuv420p',
-    // Instagram reproduce mejor a 30fps; los cuadros se duplican, no se inventan.
-    '-r', '30',
+    // El mismo fps con el que se capturo. Poner uno mas alto aca solo duplica
+    // cuadros: el archivo dice 30 y el movimiento sigue siendo el de captura.
+    '-r', String(fps),
     mp4,
   ],
   { stdio: 'inherit' },

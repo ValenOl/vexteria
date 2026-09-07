@@ -40,8 +40,17 @@ los pega con ffmpeg.
 ```bash
 node render.mjs --html=el-turno.html --f=story          # 1080x1920
 node render.mjs --html=el-turno.html --f=feed           # 1080x1350
-node render.mjs --html=el-turno.html --f=feed --dur=8 --fps=24 --jobs=6
+node render.mjs --html=el-turno.html --f=feed --dur=8 --jobs=6
 ```
+
+**No bajes de 30 fps.** El default es 30 y es real: se capturan 30 cuadros por
+segundo. La primera versión capturaba 15 y le pedía a ffmpeg `-r 30`, que
+**duplica cuadros**: el archivo declara 30 y el movimiento sigue siendo de 15.
+Los fundidos se ven a tirones y en las propiedades del archivo no se nota. Se
+detecta mirando el video, no leyendo los metadatos.
+
+A 30 fps son ~1,15 s por cuadro, o sea unos 12 minutos por formato para una
+pieza de 20 segundos. Vale la pena.
 
 Salida en `salida/`. Los cuadros intermedios quedan en `.frames/`, ambos
 ignorados por git.
