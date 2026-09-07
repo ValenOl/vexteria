@@ -105,7 +105,7 @@ export const css = `
 /* ── Panel ────────────────────────────────────────────────────── */
 .panel {
   width: min(380px, calc(100vw - 32px));
-  height: min(560px, calc(100vh - 120px));
+  height: min(560px, calc(100dvh - 120px));
   background: var(--bg);
   color: var(--fg);
   border-radius: var(--radius);
@@ -267,6 +267,15 @@ export const css = `
   line-height: 1.4;
 }
 .input:focus { outline: none; border-color: var(--accent); }
+/* CRITICO, y no se ve en desktop: Safari (o sea CUALQUIER navegador de iOS,
+   Chrome incluido: Apple obliga a todos a usar WebKit) hace zoom automatico al
+   enfocar un campo con font-size < 16px. Ese zoom desalinea el viewport visual
+   del de layout, y como .root es position: fixed, el panel queda anclado fuera
+   de la pantalla: hay que arrastrarlo con el dedo y se corta del lado derecho.
+   16px es el minimo exacto que lo evita. No bajar de aca. */
+@media (pointer: coarse) {
+  .input { font-size: 16px; }
+}
 .send {
   border: none;
   background: var(--accent);
@@ -289,10 +298,26 @@ export const css = `
 }
 .foot a { color: inherit; }
 
+/* En celular el chat va a pantalla completa. Un panel al 70% obligaba a
+   apuntar fino con el dedo y dejaba media conversacion fuera de la vista.
+   --vvh y --vvtop los escribe el widget desde window.visualViewport: es la
+   UNICA API que sabe cuanto espacio deja el teclado. Sin ellas, dvh mide la
+   ventana como si el teclado no existiera y el chat queda tapado. */
 @media (max-width: 480px) {
-  .root { bottom: 12px; right: 12px; left: 12px; align-items: stretch; }
-  .panel { width: 100%; height: min(70vh, calc(100vh - 100px)); }
-  .launcher { align-self: flex-end; }
+  .root {
+    inset: 0;
+    height: var(--vvh, 100dvh);
+    transform: translateY(var(--vvtop, 0px));
+    padding: 12px;
+    align-items: stretch;
+  }
+  .panel {
+    width: 100%;
+    height: auto;
+    flex: 1;
+    min-height: 0;
+  }
+  .launcher { align-self: flex-end; flex-shrink: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -117,6 +117,8 @@ class VexterChat {
   private resetBtn!: HTMLButtonElement
   private confirm!: HTMLDivElement
   private teaser: HTMLDivElement | null = null
+  /** Lo que pidio la pagina antes de que el widget estuviera listo. `''` = solo abrir. */
+  private pending: string | null = null
 
   constructor(private readonly boot: BootConfig) {
     this.sessionId = getSessionId(boot.tenant)
@@ -133,6 +135,15 @@ class VexterChat {
   }
 
   async init(): Promise<void> {
+    // Antes del fetch, a proposito. Los botones [data-vexter-ask] los pinta el
+    // sitio y existen desde el primer frame; el widget tarda lo que tarde el
+    // core en contestar. Si el listener se registrara despues (como estaba),
+    // en ese hueco la persona toca "Hablar con el bot" y NO PASA NADA: ni
+    // respuesta ni error. En celular con datos moviles ese hueco es enorme.
+    // Ahora la pregunta se guarda y se dispara sola cuando el widget carga.
+    this.exposeApi()
+    this.trackViewport()
+
     try {
       const res = await fetch(`${this.boot.apiBase}/v1/config/${this.boot.tenant}`)
       if (!res.ok) throw new Error(`config ${res.status}`)
@@ -234,7 +245,34 @@ class VexterChat {
     this.renderChips()
 
     this.maybeAutoOpen()
-    this.exposeApi()
+
+    // Lo que se toco mientras cargaba, recien ahora se puede cumplir.
+    if (this.pending !== null) {
+      const q = this.pending
+      this.pending = null
+      if (q) this.ask(q)
+      else this.toggle(true)
+    }
+  }
+
+  /**
+   * El alto real de la pantalla, que NO es el de la ventana.
+   *
+   * Cuando sube el teclado, `vh` y `dvh` siguen midiendo la ventana entera: el
+   * chat se queda del mismo tamano con el input abajo del teclado. La unica que
+   * sabe cuanto quedo visible es visualViewport. `offsetTop` ademas corrige el
+   * desplazamiento cuando iOS empuja la pagina para arriba.
+   */
+  private trackViewport(): void {
+    const vv = window.visualViewport
+    if (!vv) return
+    const sync = (): void => {
+      this.host.style.setProperty('--vvh', `${vv.height}px`)
+      this.host.style.setProperty('--vvtop', `${vv.offsetTop}px`)
+    }
+    vv.addEventListener('resize', sync)
+    vv.addEventListener('scroll', sync)
+    sync()
   }
 
   private teaserHtml(): string {
@@ -285,10 +323,10 @@ class VexterChat {
    */
   private exposeApi(): void {
     const api = {
-      open: () => this.toggle(true),
-      close: () => this.toggle(false),
+      open: () => this.openChat(),
+      close: () => { if (this.config) this.toggle(false) },
       ask: (text: string) => this.ask(text),
-      reset: () => this.reset(),
+      reset: () => { if (this.config) this.reset() },
     }
     ;(window as unknown as { VexterChat?: typeof api }).VexterChat = api
 
@@ -300,14 +338,28 @@ class VexterChat {
       e.preventDefault()
       const q = el.getAttribute('data-vexter-ask')
       if (q) this.ask(q)
-      else this.toggle(true)
+      else this.openChat()
     })
   }
 
   /** Abre el panel y manda un mensaje de una. Para los botones de la página. */
   ask(text: string): void {
+    // Sin config todavia no hay panel ni a donde enviar: se anota y sale.
+    if (!this.config) {
+      this.pending = text
+      return
+    }
     this.toggle(true)
     void this.send(text)
+  }
+
+  /** Abrir a secas, tolerando que el widget todavia este cargando. */
+  private openChat(): void {
+    if (!this.config) {
+      this.pending ??= ''
+      return
+    }
+    this.toggle(true)
   }
 
   /** Sugerencias clickeables: la persona no tiene que pensar qué escribir. */
