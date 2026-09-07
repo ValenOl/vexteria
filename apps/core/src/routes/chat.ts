@@ -29,7 +29,7 @@ chatRoute.post('/', async (c) => {
   if (!parsed.success) {
     return fail(CHAT_ERRORS.INVALID_REQUEST, 'No pude leer tu mensaje.', 400)
   }
-  const { tenant: slug, sessionId, message } = parsed.data
+  const { tenant: slug, sessionId, message, origen } = parsed.data
 
   /* 2. TANDA 1 — tenant+consumo (Neon) y rate limit (Upstash) EN PARALELO.
      Son servicios distintos y ninguno depende del otro: esperarlos en serie
@@ -72,7 +72,7 @@ chatRoute.post('/', async (c) => {
      `loadHistory` filtra por (tenant_id, session_id) con un JOIN, así que no
      necesita esperar el id que devuelve el upsert. */
   const [conversation, history] = await Promise.all([
-    getOrCreateConversation(tenant.id, sessionId),
+    getOrCreateConversation(tenant.id, sessionId, origen),
     loadHistory(tenant.id, sessionId),
   ])
 

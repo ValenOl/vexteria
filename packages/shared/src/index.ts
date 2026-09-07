@@ -17,6 +17,20 @@ export const chatRequestSchema = z.object({
   /** UUID generado por el widget y guardado en localStorage. Agrupa la conversación. */
   sessionId: z.uuid(),
   message: z.string().trim().min(1).max(MAX_MESSAGE_LENGTH),
+  /**
+   * De dónde llegó la visita, calculado por el widget: `utm_source` del link,
+   * el dominio que la mandó, o `directo`.
+   *
+   * El `.catch(undefined)` es deliberado: si llegara un valor raro, el origen
+   * se descarta y la conversación sigue. Es un dato de medición, y un dato de
+   * medición NUNCA puede tumbar una charla con un cliente.
+   */
+  origen: z
+    .string()
+    .max(40)
+    .regex(/^[a-z0-9._-]+$/)
+    .optional()
+    .catch(undefined),
 })
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>

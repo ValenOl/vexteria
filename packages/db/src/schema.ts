@@ -125,6 +125,18 @@ export const conversations = pgTable(
     /** Generado por el widget y guardado en localStorage: sobrevive al refresh. */
     sessionId: uuid('session_id').notNull(),
     channel: channelEnum('channel').notNull().default('web'),
+    /**
+     * De dónde llegó la persona: `utm_source` del link si viene, si no el
+     * dominio que la mandó, si no `directo`.
+     *
+     * Se escribe SOLO al crear la conversación y nunca se pisa: el upsert de
+     * `getOrCreateConversation` toca `last_message_at` y nada más. Interesa el
+     * primer origen, el que la trajo, no por dónde volvió después.
+     *
+     * Nullable a propósito: las conversaciones anteriores a este campo no lo
+     * tienen y no hay forma de inventarlo.
+     */
+    origen: text('origen'),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
     lastMessageAt: timestamp('last_message_at', { withTimezone: true }).notNull().defaultNow(),
   },

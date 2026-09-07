@@ -185,6 +185,25 @@ adminRoute.get('/', async (c) => {
       .groupBy(tenants.slug, leads.scoring),
   ])
 
+  /* Por dónde llegaron. Es la única forma de saber si la publicidad paga sirve:
+     sin esto, una charla que llegó de Instagram y una que llegó sola son la
+     misma fila. `leads.session_id` es text y el de conversations es uuid, de
+     ahí el cast del JOIN. Las charlas anteriores a la columna caen en
+     "sin dato" y está bien: no se puede inventar de dónde vinieron. */
+  const porOrigen = await db.execute<{ origen: string; charlas: number; leads: number }>(sql`
+    SELECT
+      coalesce(c.origen, 'sin dato') AS origen,
+      count(*)::int                  AS charlas,
+      count(l.id)::int               AS leads
+    FROM ${conversations} c
+    LEFT JOIN ${leads} l
+      ON l.session_id = c.session_id::text
+     AND l.tenant_id  = c.tenant_id
+    WHERE c.started_at >= now() - interval '30 days'
+    GROUP BY 1
+    ORDER BY charlas DESC
+  `)
+
   const filasMsg = filasConv.length
     ? await db
         .select({
@@ -348,6 +367,14 @@ adminRoute.get('/', async (c) => {
     )
     .join('')
 
+  const filasOrigen = porOrigen.rows
+    .map((o) => {
+      const conv = o.charlas > 0 ? (o.leads / o.charlas) * 100 : 0
+      return `<tr><td>${esc(o.origen)}</td><td class="n">${o.charlas}</td>
+        <td class="n">${o.leads}</td><td class="n">${conv.toFixed(0)}%</td></tr>`
+    })
+    .join('')
+
   const estadisticas = `
   <section class="stats">
     <div class="grandes">
@@ -372,6 +399,18 @@ adminRoute.get('/', async (c) => {
   <p class="pie">
     <strong>vexteria</strong> son prospectos de verdad. Las <strong>demo-*</strong> son
     personas mirando tu producto: ahí la conversión baja siempre y está bien que baje.
+  </p>
+
+  <h2>Por dónde llegaron · últimos 30 días</h2>
+  <table class="tabla">
+    <thead><tr><th>origen</th><th class="n">charlas</th><th class="n">leads</th><th class="n">conv.</th></tr></thead>
+    <tbody>${filasOrigen || '<tr><td colspan="4" class="tenue">Sin movimiento en 30 días.</td></tr>'}</tbody>
+  </table>
+  <p class="pie">
+    <strong>directo</strong> es quien entró sin que nadie lo mandara. Lo que llega de
+    la publicidad aparece con el <strong>utm_source</strong> del link
+    (<span class="tenue">vexter.com.ar/?utm_source=instagram</span>).
+    <strong>sin dato</strong> son las charlas anteriores a esta medición.
   </p>
 
   <h2>Temperatura de los leads</h2>

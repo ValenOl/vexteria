@@ -23,12 +23,16 @@ export interface ResolvedConversation {
 export async function getOrCreateConversation(
   tenantId: string,
   sessionId: string,
+  origen?: string,
 ): Promise<ResolvedConversation> {
   const db = getDb()
 
+  // El origen entra solo en el INSERT. El DO UPDATE toca last_message_at y
+  // nada mas, asi que el primer origen queda grabado para siempre: interesa
+  // que la trajo, no por donde volvio en el mensaje numero doce.
   const result = await db.execute<{ id: string; inserted: boolean }>(sql`
-    INSERT INTO ${conversations} (tenant_id, session_id, channel)
-    VALUES (${tenantId}, ${sessionId}, 'web')
+    INSERT INTO ${conversations} (tenant_id, session_id, channel, origen)
+    VALUES (${tenantId}, ${sessionId}, 'web', ${origen ?? null})
     ON CONFLICT (tenant_id, session_id)
       DO UPDATE SET last_message_at = now()
     RETURNING id, (xmax = 0) AS inserted

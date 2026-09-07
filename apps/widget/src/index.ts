@@ -65,6 +65,38 @@ const boot = readBootConfig()
  * Va en localStorage por tenant: si alguien tuviera dos widgets distintos en
  * la misma página, no se pisan las conversaciones.
  */
+/**
+ * De dónde llegó esta persona. Se calcula UNA vez, al cargar.
+ *
+ * Orden: `utm_source` del link (lo que pone la publicidad), el dominio que la
+ * mandó, o `directo`. El propio dominio cuenta como `directo`: navegar dentro
+ * del sitio no es una fuente nueva.
+ *
+ * Se limpia a [a-z0-9._-] porque viaja a la base y termina en un panel; y si
+ * quedara vacío devuelve undefined, nunca una cadena rara.
+ */
+function detectarOrigen(): string | undefined {
+  const limpiar = (v: string): string | undefined => {
+    const s = v
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]/g, '')
+      .slice(0, 40)
+    return s || undefined
+  }
+
+  try {
+    const utm = new URLSearchParams(location.search).get('utm_source')
+    if (utm) return limpiar(utm)
+
+    if (!document.referrer) return 'directo'
+    const host = new URL(document.referrer).hostname
+    if (host === location.hostname) return 'directo'
+    return limpiar(host.replace(/^www\./, '')) ?? 'directo'
+  } catch {
+    return 'directo'
+  }
+}
+
 function sessionKey(tenant: string): string {
   return `vexter:session:${tenant}`
 }
@@ -119,6 +151,8 @@ class VexterChat {
   private teaser: HTMLDivElement | null = null
   /** Lo que pidio la pagina antes de que el widget estuviera listo. `''` = solo abrir. */
   private pending: string | null = null
+  /** Se resuelve una sola vez, al cargar: despues la navegacion lo ensuciaria. */
+  private readonly origen = detectarOrigen()
 
   constructor(private readonly boot: BootConfig) {
     this.sessionId = getSessionId(boot.tenant)
@@ -451,6 +485,7 @@ class VexterChat {
           tenant: this.boot.tenant,
           sessionId: this.sessionId,
           message,
+          origen: this.origen,
         }),
       })
 
