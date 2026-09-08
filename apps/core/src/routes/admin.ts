@@ -255,21 +255,41 @@ adminRoute.get('/', async (c) => {
 
   const tarjetaLead = (l: (typeof filasLeads)[number]) => {
     const conv = convPorClave.get(clave(l.tenantId, l.sessionId))
+    const wa = whatsappNumero(l.contacto)
+    const buscable = `${l.nombre} ${l.rubro} ${l.contacto} ${l.notas ?? ''}`.toLowerCase()
+
+    // Las acciones van en el encabezado y no adentro: se responde un lead desde
+    // el celular, en el momento, sin abrir nada.
+    const acciones = [
+      wa
+        ? `<a class="acc wa" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>`
+        : '',
+      `<a class="acc" href="${esc(contactoHref(l.contacto))}">${l.contacto.includes('@') ? 'Mail' : 'Llamar'}</a>`,
+      `<button class="acc copiar" data-copiar="${esc(l.contacto)}">Copiar</button>`,
+    ]
+      .filter(Boolean)
+      .join('')
+
     return `
-    <details class="tarjeta ${esc(l.scoring)}">
+    <details class="tarjeta lead ${esc(l.scoring)}" data-scoring="${esc(l.scoring)}"
+             data-buscar="${esc(buscable)}" data-id="${esc(l.id)}">
       <summary>
         <div class="linea1">
+          <label class="hecho" title="Marcar como contactado">
+            <input type="checkbox" data-hecho="${esc(l.id)}">
+          </label>
           <strong>${esc(l.nombre)}</strong>
-          <span class="rubro">${esc(l.rubro)}</span>
           <span class="pill ${esc(l.scoring)}">${esc(l.scoring)}</span>
-        </div>
-        <div class="linea2">
-          <a href="${esc(contactoHref(l.contacto))}">${esc(l.contacto)}</a>
-          <span class="sep">·</span>${esc(l.volumen)}
-          <span class="sep">·</span>${l.tieneWeb ? 'tiene web' : 'sin web'}
           <span class="fecha">${esc(fecha(l.createdAt))}</span>
         </div>
+        <div class="linea2">
+          <span class="contacto">${esc(l.contacto)}</span>
+          <span class="sep">·</span>${esc(l.rubro)}
+          <span class="sep">·</span>${esc(l.volumen)}
+          <span class="sep">·</span>${l.tieneWeb ? 'tiene web' : 'sin web'}
+        </div>
         ${l.notas ? `<div class="notas">${esc(l.notas)}</div>` : ''}
+        <div class="acciones">${acciones}</div>
       </summary>
       <div class="charla">${charla(conv?.id)}</div>
     </details>`
@@ -375,64 +395,14 @@ adminRoute.get('/', async (c) => {
     })
     .join('')
 
-  const estadisticas = `
-  <section class="stats">
-    <div class="grandes">
-      <div class="dato"><b>${tot.conversaciones}</b><span>charlas</span></div>
-      <div class="dato"><b>${tot.leads}</b><span>dejaron datos</span></div>
-      <div class="dato acento"><b>${pct(tot.leads, tot.conversaciones)}</b><span>conversión</span></div>
-    </div>
-    <p class="pie">
-      ${money(tot.costo)} gastados en 30 días · ${money(porConv)} por charla ·
-      ${tot.mensajes} mensajes
-    </p>
-  </section>
-
-  <h2>Charlas por día · últimas 2 semanas</h2>
-  <div class="grafico">${barras}</div>
-
-  <h2>De dónde vienen</h2>
-  <table class="tabla">
-    <thead><tr><th>tenant</th><th class="n">charlas</th><th class="n">leads</th><th class="n">conv.</th><th class="n">costo</th></tr></thead>
-    <tbody>${filasTenant || '<tr><td colspan="5" class="tenue">Sin movimiento en 30 días.</td></tr>'}</tbody>
-  </table>
-  <p class="pie">
-    <strong>vexteria</strong> son prospectos de verdad. Las <strong>demo-*</strong> son
-    personas mirando tu producto: ahí la conversión baja siempre y está bien que baje.
-  </p>
-
-  <h2>Por dónde llegaron · últimos 30 días</h2>
-  <table class="tabla">
-    <thead><tr><th>origen</th><th class="n">charlas</th><th class="n">leads</th><th class="n">conv.</th></tr></thead>
-    <tbody>${filasOrigen || '<tr><td colspan="4" class="tenue">Sin movimiento en 30 días.</td></tr>'}</tbody>
-  </table>
-  <p class="pie">
-    <strong>directo</strong> es quien entró sin que nadie lo mandara. Lo que llega de
-    la publicidad aparece con el <strong>utm_source</strong> del link
-    (<span class="tenue">vexter.com.ar/?utm_source=instagram</span>).
-    <strong>sin dato</strong> son las charlas anteriores a esta medición.
-  </p>
-
-  <h2>Temperatura de los leads</h2>
-  <div class="temp">
-    <span class="pill caliente">caliente ${scoring.caliente}</span>
-    <span class="pill tibio">tibio ${scoring.tibio}</span>
-    <span class="pill frio">frío ${scoring.frio}</span>
-  </div>
-
-  <h2>Si eso fuera un cliente</h2>
-  <p class="pie">
-    Un cliente con 500 charlas por mes te costaría <strong>${money(costoCliente)}</strong>
-    (${money(porConv)} × 500, más ${money(FIJO_POR_CLIENTE)} de infraestructura).
-    Contra los <strong>USD ${PRECIO_MENSUAL}</strong> que paga, el margen es
-    <strong class="${margen > 0.5 ? 'ok' : 'mal'}">${(margen * 100).toFixed(0)}%</strong>.
-  </p>
-  <p class="pie tenue">
-    Ojo con esta proyección: sale del promedio de hoy, que son
-    <strong>${tot.conversaciones ? (tot.mensajes / tot.conversaciones).toFixed(1) : '0'} mensajes
-    por charla</strong>. Cuanto más larga la conversación, más cuesta. Una charla de venta
-    completa ronda los USD 0,013, diez veces esto.
-  </p>`
+  /* Hoy contra ayer: el único número que se mira todos los días. */
+  const charlasDe = (dia: string) =>
+    filasUso
+      .filter((u) => String(u.day).slice(0, 10) === dia)
+      .reduce((a, u) => a + num(u.conversaciones), 0)
+  const hoy = charlasDe(diaISO(0))
+  const ayer = charlasDe(diaISO(-1))
+  const tendencia = hoy === ayer ? '' : hoy > ayer ? 'sube' : 'baja'
 
   const html = `<!doctype html>
 <html lang="es">
@@ -442,97 +412,324 @@ adminRoute.get('/', async (c) => {
 <meta name="robots" content="noindex, nofollow">
 <title>Vexter · panel</title>
 <style>
-  :root { color-scheme: dark; --bg:#0d0f14; --card:#161a22; --bor:#242a36;
-          --tx:#e6e9ef; --tx2:#98a1b3; --ac:#7c8cff;
-          --caliente:#ff6b6b; --tibio:#ffc46b; --frio:#6bb5ff; }
+  :root { color-scheme: dark;
+    --bg:#0c0e13; --card:#141821; --card2:#191e29; --bor:#232936;
+    --tx:#e8ebf2; --tx2:#939cb0; --tx3:#646c7e; --ac:#7c8cff;
+    --ok:#4ade80; --caliente:#ff6b6b; --tibio:#ffc46b; --frio:#6bb5ff; }
   * { box-sizing:border-box }
-  body { margin:0; background:var(--bg); color:var(--tx); font:15px/1.5 system-ui,-apple-system,sans-serif; padding:16px }
-  header { display:flex; align-items:baseline; gap:12px; margin-bottom:18px; flex-wrap:wrap }
-  h1 { font-size:19px; margin:0; letter-spacing:-.01em }
-  .cuenta { color:var(--tx2); font-size:13px }
-  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em;
-       color:var(--tx2); margin:26px 0 10px; font-weight:600 }
-  .tarjeta { background:var(--card); border:1px solid var(--bor); border-radius:10px;
+  body { margin:0; background:var(--bg); color:var(--tx);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
+         padding:0 0 60px; -webkit-text-size-adjust:100% }
+  .wrap { max-width:820px; margin:0 auto; padding:0 14px }
+
+  /* ── cabecera y resumen ─────────────────────────────────────────── */
+  header { padding:18px 0 14px; display:flex; align-items:baseline; gap:10px }
+  h1 { font-size:17px; margin:0; letter-spacing:-.01em; font-weight:600 }
+  h1 span { color:var(--ac) }
+  header .cuando { color:var(--tx3); font-size:12px; margin-left:auto }
+
+  /* auto-fit + minmax en vez de un número fijo de columnas: se acomoda solo a
+     4, 3 o 2 según el ancho, sin media query. Y min-width:0 es obligatorio,
+     porque por defecto un item de grid no encoge menos que su contenido y
+     terminaba desbordando la pantalla del celular. */
+  .resumen { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+             gap:8px; margin-bottom:16px }
+  .kpi { background:var(--card); border:1px solid var(--bor); border-radius:12px;
+         padding:12px 10px; min-width:0 }
+  .kpi b { display:block; font-size:24px; line-height:1.15; letter-spacing:-.03em;
+           font-variant-numeric:tabular-nums }
+  .kpi span { color:var(--tx2); font-size:11.5px; display:block; margin-top:2px;
+              overflow-wrap:anywhere }
+  .kpi.destacado b { color:var(--ac) }
+  .kpi .delta { font-size:11px; font-weight:600 }
+  .delta.sube { color:var(--ok) } .delta.baja { color:var(--tibio) }
+  @media (max-width:560px) { .kpi b { font-size:22px } }
+
+  /* ── pestañas ───────────────────────────────────────────────────── */
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--bor); margin-bottom:16px;
+          overflow-x:auto; scrollbar-width:none }
+  .tabs::-webkit-scrollbar { display:none }
+  .tab { background:none; border:none; color:var(--tx2); font:inherit; font-size:14px;
+         padding:10px 14px; cursor:pointer; border-bottom:2px solid transparent;
+         white-space:nowrap; margin-bottom:-1px }
+  .tab.on { color:var(--tx); border-bottom-color:var(--ac); font-weight:600 }
+  .tab i { font-style:normal; color:var(--tx3); font-size:12px; margin-left:4px }
+  .panel { display:none } .panel.on { display:block }
+
+  /* ── filtros ────────────────────────────────────────────────────── */
+  .filtros { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; align-items:center }
+  .buscar { flex:1 1 200px; background:var(--card); border:1px solid var(--bor);
+            border-radius:9px; color:var(--tx); font:inherit; font-size:14px; padding:9px 12px }
+  .buscar:focus { outline:none; border-color:var(--ac) }
+  .chip { background:var(--card); border:1px solid var(--bor); border-radius:99px;
+          color:var(--tx2); font:inherit; font-size:12.5px; padding:6px 13px; cursor:pointer }
+  .chip.on { background:var(--ac); border-color:var(--ac); color:#0b0d13; font-weight:600 }
+
+  /* ── tarjetas ───────────────────────────────────────────────────── */
+  .tarjeta { background:var(--card); border:1px solid var(--bor); border-radius:12px;
              margin-bottom:8px; overflow:hidden }
   .tarjeta[open] { border-color:var(--ac) }
-  summary { cursor:pointer; padding:11px 13px; list-style:none }
+  .tarjeta.oculto { display:none }
+  .tarjeta.contactado { opacity:.5 }
+  .tarjeta.contactado strong { text-decoration:line-through }
+  summary { cursor:pointer; padding:12px 14px; list-style:none }
   summary::-webkit-details-marker { display:none }
   .linea1 { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
-  .linea2 { color:var(--tx2); font-size:13px; margin-top:3px;
-            display:flex; align-items:center; gap:6px; flex-wrap:wrap }
-  .linea2 a { color:var(--ac); text-decoration:none }
-  .linea2 a:hover { text-decoration:underline }
-  .rubro { color:var(--tx2); font-size:13px }
-  .sep { color:var(--bor) }
-  .fecha { margin-left:auto; font-variant-numeric:tabular-nums; font-size:12px }
-  .notas { color:var(--tx2); font-size:13px; margin-top:5px; font-style:italic }
-  .pill { font-size:11px; padding:1px 7px; border-radius:99px; border:1px solid currentColor }
-  .pill.caliente,.tarjeta.caliente strong { color:var(--caliente) }
-  .pill.tibio,.tarjeta.tibio strong { color:var(--tibio) }
-  .pill.frio,.tarjeta.frio strong { color:var(--frio) }
-  .abandonada { opacity:.72 }
-  .charla { padding:4px 13px 13px; border-top:1px solid var(--bor); margin-top:8px }
-  .msg { display:flex; gap:8px; padding:6px 0; align-items:flex-start }
+  .linea1 strong { font-size:15px; min-width:0; overflow-wrap:anywhere }
+  /* Bloque y no flex: en un celular estos datos se desbordaban a la derecha.
+     Como texto corrido envuelven siempre, sin importar cuán largo sea el rubro. */
+  .linea2 { color:var(--tx2); font-size:13px; margin-top:4px;
+            overflow-wrap:anywhere }
+  .contacto { color:var(--tx); font-variant-numeric:tabular-nums }
+  .sep { color:var(--tx3); padding:0 2px }
+  .fecha { margin-left:auto; font-variant-numeric:tabular-nums; font-size:12px;
+           color:var(--tx3); white-space:nowrap; flex-shrink:0 }
+  .notas { color:var(--tx2); font-size:13px; margin-top:6px; font-style:italic;
+           border-left:2px solid var(--bor); padding-left:9px }
+  .hecho { display:flex; align-items:center }
+  .hecho input { width:17px; height:17px; accent-color:var(--ok); cursor:pointer; margin:0 }
+  .pill { font-size:11px; padding:1px 8px; border-radius:99px; border:1px solid currentColor }
+  .pill.caliente { color:var(--caliente) } .pill.tibio { color:var(--tibio) }
+  .pill.frio { color:var(--frio) }
+  .tarjeta.caliente strong { color:var(--caliente) }
+
+  /* Las acciones son lo que se toca: botones de verdad, no links chiquitos. */
+  .acciones { display:flex; gap:7px; margin-top:10px; flex-wrap:wrap }
+  .acc { background:var(--card2); border:1px solid var(--bor); border-radius:8px;
+         color:var(--tx); font:inherit; font-size:13px; padding:7px 13px;
+         text-decoration:none; cursor:pointer; display:inline-block }
+  .acc:hover { border-color:var(--ac) }
+  .acc.wa { background:#1d3d2b; border-color:#2b5c40; color:#7ee2a8 }
+  .acc.wa:hover { background:#245036 }
+  .acc.copiado { color:var(--ok); border-color:var(--ok) }
+
+  .charla { padding:2px 14px 14px; border-top:1px solid var(--bor); margin-top:10px }
+  .msg { display:flex; gap:9px; padding:7px 0; align-items:flex-start }
   .msg + .msg { border-top:1px solid rgba(255,255,255,.04) }
-  .msg .txt { white-space:pre-wrap; word-break:break-word; min-width:0 }
-  .msg.user .txt { color:var(--tx) }
+  .msg .txt { white-space:pre-wrap; word-break:break-word; min-width:0; font-size:14px }
   .msg.bot .txt { color:var(--tx2) }
-  .vacio { color:var(--tx2); font-size:13px }
-  .nada { color:var(--tx2); padding:14px 0 }
+  .vacio,.nada { color:var(--tx3); font-size:13.5px; padding:18px 0; text-align:center }
 
-  /* números */
-  .stats { background:var(--card); border:1px solid var(--bor); border-radius:10px; padding:15px }
-  .grandes { display:flex; gap:10px; flex-wrap:wrap }
-  .dato { flex:1 1 90px }
-  .dato b { display:block; font-size:27px; line-height:1.1; letter-spacing:-.02em;
-            font-variant-numeric:tabular-nums }
-  .dato span { color:var(--tx2); font-size:12px }
-  .dato.acento b { color:var(--ac) }
-  .pie { color:var(--tx2); font-size:12.5px; margin:9px 0 0; line-height:1.6 }
-  .pie strong { color:var(--tx) }
-  .ok { color:#5ddc9a } .mal { color:var(--caliente) }
-
-  .grafico { display:flex; align-items:flex-end; gap:3px; height:96px;
+  /* ── números ────────────────────────────────────────────────────── */
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.09em;
+       color:var(--tx3); margin:24px 0 10px; font-weight:600 }
+  h2:first-child { margin-top:0 }
+  .grafico { display:flex; align-items:flex-end; gap:3px; height:104px;
              background:var(--card); border:1px solid var(--bor);
-             border-radius:10px; padding:10px 8px 4px }
+             border-radius:12px; padding:12px 10px 6px }
   .barra { flex:1; display:flex; flex-direction:column; justify-content:flex-end;
-           align-items:center; height:100%; gap:4px }
+           align-items:center; height:100%; gap:5px }
   .relleno { width:100%; background:var(--ac); border-radius:3px 3px 0 0; min-height:2px }
-  .dianum { color:var(--tx2); font-size:9.5px; font-variant-numeric:tabular-nums }
+  .barra:last-child .relleno { background:var(--ok) }
+  .dianum { color:var(--tx3); font-size:9.5px; font-variant-numeric:tabular-nums }
 
+  .scrollx { overflow-x:auto; -webkit-overflow-scrolling:touch;
+             border:1px solid var(--bor); border-radius:12px }
+  .scrollx .tabla { border:none; border-radius:0; min-width:340px }
   .tabla { width:100%; border-collapse:collapse; background:var(--card);
-           border:1px solid var(--bor); border-radius:10px; overflow:hidden; font-size:13.5px }
-  .tabla th { text-align:left; color:var(--tx2); font-weight:500; font-size:11.5px;
-              text-transform:uppercase; letter-spacing:.05em; padding:9px 11px;
+           border:1px solid var(--bor); border-radius:12px; overflow:hidden; font-size:13.5px }
+  .tabla th { text-align:left; color:var(--tx3); font-weight:500; font-size:11px;
+              text-transform:uppercase; letter-spacing:.06em; padding:10px 12px;
               border-bottom:1px solid var(--bor) }
-  .tabla td { padding:9px 11px; border-bottom:1px solid rgba(255,255,255,.045) }
+  .tabla td { padding:10px 12px; border-bottom:1px solid rgba(255,255,255,.04) }
   .tabla tr:last-child td { border-bottom:none }
   .tabla .n { text-align:right; font-variant-numeric:tabular-nums }
   .tabla .destacado { color:var(--ac); font-weight:600 }
-  .tabla .tenue { color:var(--tx2) }
+  .tabla .tenue { color:var(--tx3) }
   .tabla tr.propio td:first-child { color:var(--ac); font-weight:600 }
+  .tabla tr.pago td:first-child { color:var(--ok); font-weight:600 }
 
+  .nota { color:var(--tx3); font-size:12px; margin:8px 2px 0; line-height:1.55 }
+  .nota strong { color:var(--tx2) }
+  details.extra { background:var(--card); border:1px solid var(--bor);
+                  border-radius:12px; padding:12px 14px; margin-top:10px }
+  details.extra summary { padding:0; color:var(--tx2); font-size:13px }
+  details.extra .nota { margin-top:10px }
+  .ok { color:var(--ok) } .mal { color:var(--caliente) }
   .temp { display:flex; gap:7px; flex-wrap:wrap }
-  .temp .pill { padding:4px 11px; font-size:12.5px }
+  .temp .pill { padding:5px 12px; font-size:13px }
 </style>
 </head>
 <body>
+<div class="wrap">
   <header>
-    <h1>Vexter · panel</h1>
-    <span class="cuenta">${filasLeads.length} leads · ${abandonadas.length} sin datos</span>
+    <h1>Vexter<span>.</span> panel</h1>
+    <span class="cuando">${esc(fecha(new Date()))}</span>
   </header>
 
-  ${estadisticas}
+  <div class="resumen">
+    <div class="kpi">
+      <b>${hoy}</b>
+      <span>charlas hoy ${tendencia ? `<i class="delta ${tendencia}">${hoy > ayer ? '▲' : '▼'} ${Math.abs(hoy - ayer)}</i>` : ''}</span>
+    </div>
+    <div class="kpi"><b>${tot.conversaciones}</b><span>charlas · 30 días</span></div>
+    <div class="kpi"><b>${tot.leads}</b><span>dejaron datos</span></div>
+    <div class="kpi destacado"><b>${pct(tot.leads, tot.conversaciones)}</b><span>conversión</span></div>
+  </div>
 
-  <h2>Dejaron sus datos</h2>
-  ${filasLeads.length ? filasLeads.map(tarjetaLead).join('') : '<p class="nada">Todavía no hay leads.</p>'}
+  <nav class="tabs">
+    <button class="tab on" data-tab="leads">Leads<i>${filasLeads.length}</i></button>
+    <button class="tab" data-tab="sindatos">Sin datos<i>${abandonadas.length}</i></button>
+    <button class="tab" data-tab="numeros">Números</button>
+  </nav>
 
-  <h2>Preguntaron y se fueron</h2>
-  ${
-    abandonadas.length
-      ? abandonadas.map(tarjetaAbandonada).join('')
-      : '<p class="nada">Ninguna conversación quedó sin datos.</p>'
+  <section class="panel on" id="p-leads">
+    <div class="filtros">
+      <input class="buscar" id="q" type="search" placeholder="Buscar por nombre, rubro o contacto...">
+      <button class="chip on" data-filtro="todos">Todos</button>
+      <button class="chip" data-filtro="caliente">Calientes</button>
+      <button class="chip" data-filtro="tibio">Tibios</button>
+      <button class="chip" data-filtro="frio">Fríos</button>
+      <button class="chip" data-filtro="pendiente">Sin contactar</button>
+    </div>
+    ${filasLeads.length ? filasLeads.map(tarjetaLead).join('') : '<p class="nada">Todavía no hay leads.</p>'}
+    <p class="nada" id="sinresultados" style="display:none">Ningún lead coincide con el filtro.</p>
+  </section>
+
+  <section class="panel" id="p-sindatos">
+    <p class="nota">Preguntaron algo y se fueron sin dejar datos. Sirve para ver
+    <strong>qué preguntan</strong> y en qué momento se van.</p>
+    ${
+      abandonadas.length
+        ? abandonadas.map(tarjetaAbandonada).join('')
+        : '<p class="nada">Ninguna conversación quedó sin datos.</p>'
+    }
+  </section>
+
+  <section class="panel" id="p-numeros">
+    <h2>Por dónde llegaron · 30 días</h2>
+    <div class="scrollx"><table class="tabla">
+      <thead><tr><th>origen</th><th class="n">charlas</th><th class="n">leads</th><th class="n">conv.</th></tr></thead>
+      <tbody>${filasOrigen || '<tr><td colspan="4" class="tenue">Sin movimiento.</td></tr>'}</tbody>
+    </table></div>
+    <p class="nota">Lo que llega de la publicidad aparece con su <strong>utm_source</strong>.
+    <strong>directo</strong> entró sin que nadie lo mandara. <strong>sin dato</strong> son
+    charlas anteriores a esta medición.</p>
+
+    <h2>Charlas por día · 2 semanas</h2>
+    <div class="grafico">${barras}</div>
+
+    <h2>Por sitio</h2>
+    <div class="scrollx"><table class="tabla">
+      <thead><tr><th>sitio</th><th class="n">charlas</th><th class="n">leads</th><th class="n">conv.</th><th class="n">costo</th></tr></thead>
+      <tbody>${filasTenant || '<tr><td colspan="5" class="tenue">Sin movimiento.</td></tr>'}</tbody>
+    </table></div>
+    <p class="nota"><strong>vexteria</strong> son prospectos de verdad. Las
+    <strong>demo-*</strong> son personas mirando el producto: ahí la conversión baja
+    siempre y está bien que baje.</p>
+
+    <h2>Temperatura de los leads</h2>
+    <div class="temp">
+      <span class="pill caliente">caliente ${scoring.caliente}</span>
+      <span class="pill tibio">tibio ${scoring.tibio}</span>
+      <span class="pill frio">frío ${scoring.frio}</span>
+    </div>
+
+    <details class="extra">
+      <summary>Costos y margen</summary>
+      <p class="nota">
+        ${money(tot.costo)} gastados en 30 días · ${money(porConv)} por charla ·
+        ${tot.mensajes} mensajes.
+      </p>
+      <p class="nota">
+        Un cliente con 500 charlas por mes costaría <strong>${money(costoCliente)}</strong>.
+        Contra los <strong>USD ${PRECIO_MENSUAL}</strong> que paga, el margen es
+        <strong class="${margen > 0.5 ? 'ok' : 'mal'}">${(margen * 100).toFixed(0)}%</strong>.
+      </p>
+      <p class="nota">
+        Ojo con la proyección: sale del promedio de hoy, que son
+        <strong>${tot.conversaciones ? (tot.mensajes / tot.conversaciones).toFixed(1) : '0'}
+        mensajes por charla</strong>. Una charla de venta completa ronda los USD 0,013.
+      </p>
+    </details>
+  </section>
+</div>
+
+<script>
+  /* Pestañas */
+  document.querySelectorAll('.tab').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((x) => x.classList.remove('on'))
+      document.querySelectorAll('.panel').forEach((x) => x.classList.remove('on'))
+      b.classList.add('on')
+      document.getElementById('p-' + b.dataset.tab).classList.add('on')
+    })
+  })
+
+  /* Contactados: vive en el navegador. No toca la base, y alcanza para no
+     escribirle dos veces a la misma persona. */
+  const CLAVE = 'vexter-leads-contactados'
+  const hechos = new Set(JSON.parse(localStorage.getItem(CLAVE) || '[]'))
+
+  function pintarHechos() {
+    document.querySelectorAll('[data-hecho]').forEach((i) => {
+      const marcado = hechos.has(i.dataset.hecho)
+      i.checked = marcado
+      i.closest('.tarjeta').classList.toggle('contactado', marcado)
+    })
   }
+
+  document.addEventListener('change', (e) => {
+    const i = e.target.closest('[data-hecho]')
+    if (!i) return
+    i.checked ? hechos.add(i.dataset.hecho) : hechos.delete(i.dataset.hecho)
+    localStorage.setItem(CLAVE, JSON.stringify([...hechos]))
+    pintarHechos()
+    filtrar()
+  })
+
+  /* El checkbox no debe abrir ni cerrar la tarjeta. */
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.hecho') || e.target.closest('.acc')) e.stopPropagation()
+  })
+
+  /* Copiar el contacto */
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copiar]')
+    if (!b) return
+    e.preventDefault()
+    try {
+      await navigator.clipboard.writeText(b.dataset.copiar)
+      const antes = b.textContent
+      b.textContent = 'Copiado'
+      b.classList.add('copiado')
+      setTimeout(() => { b.textContent = antes; b.classList.remove('copiado') }, 1400)
+    } catch { /* sin permiso de portapapeles: no pasa nada */ }
+  })
+
+  /* Búsqueda y filtros */
+  let filtro = 'todos'
+  const q = document.getElementById('q')
+
+  function filtrar() {
+    const texto = (q?.value || '').trim().toLowerCase()
+    let visibles = 0
+    document.querySelectorAll('.tarjeta.lead').forEach((t) => {
+      const coincideTexto = !texto || t.dataset.buscar.includes(texto)
+      const coincideFiltro =
+        filtro === 'todos' ||
+        (filtro === 'pendiente' ? !hechos.has(t.dataset.id) : t.dataset.scoring === filtro)
+      const ver = coincideTexto && coincideFiltro
+      t.classList.toggle('oculto', !ver)
+      if (ver) visibles++
+    })
+    const aviso = document.getElementById('sinresultados')
+    if (aviso) aviso.style.display = visibles ? 'none' : 'block'
+  }
+
+  q?.addEventListener('input', filtrar)
+  document.querySelectorAll('.chip').forEach((c) => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach((x) => x.classList.remove('on'))
+      c.classList.add('on')
+      filtro = c.dataset.filtro
+      filtrar()
+    })
+  })
+
+  pintarHechos()
+  filtrar()
+</script>
 </body>
 </html>`
 
@@ -544,4 +741,25 @@ function contactoHref(contacto: string): string {
   if (contacto.includes('@')) return `mailto:${contacto}`
   const soloNumeros = contacto.replace(/[^\d+]/g, '')
   return soloNumeros.length >= 6 ? `tel:${soloNumeros}` : '#'
+}
+
+/**
+ * El número en formato WhatsApp, o null si no es un celular.
+ *
+ * WhatsApp es el canal por el que se responde de verdad, así que el lead tiene
+ * que estar a un toque de distancia. En Argentina los móviles llevan un 9
+ * después del 54: sin ese 9 es un fijo y el link abriría un chat inexistente,
+ * así que en ese caso no se ofrece el botón.
+ */
+function whatsappNumero(contacto: string): string | null {
+  if (contacto.includes('@')) return null
+  let n = contacto.replace(/\D/g, '')
+  // Los locales vienen como 3511234567 o con el 15 del medio.
+  if (n.length === 10 && n.startsWith('3')) n = `549${n}`
+  else if (n.length === 12 && n.startsWith('549')) {
+    /* ya está */
+  } else if (n.length === 11 && n.startsWith('54')) n = `549${n.slice(2)}`
+  else if (n.length === 11 && n.includes('15')) n = `549${n.replace('15', '')}`
+  else if (!n.startsWith('549')) return null
+  return n.length >= 12 && n.length <= 13 ? n : null
 }
