@@ -14,49 +14,73 @@ Arranca solo.
 
 ## 🌅 ARRANCÁ ACÁ — próxima sesión
 
-> Estado al cerrar el **2026-09-03**: **el core, las 3 demos y el SITIO PROPIO
-> están EN PRODUCCIÓN.** El core ya hace **tool calling** (nivel 3).
-> - Core: `https://vexteria-core.vercel.app` (`/health`, `/chat.js`, `/v1/chat` OK)
+> Estado al **2026-09-08**. **No queda nada técnico bloqueando. Lo que falta es
+> comercial: esperar respuestas.**
+>
+> **En producción**
+> - Core: `https://vexteria-core.vercel.app` (`/health`, `/chat.js`, `/v1/chat`, `/admin`)
 > - `https://vexteria-demo-odonto.vercel.app` · tenant `demo-odonto-delvalle`
 > - `https://vexteria-demo-gym.vercel.app` · tenant `demo-gym-forma`
 > - `https://vexteria-demo-inmo.vercel.app` · tenant `demo-inmo-norte`
-> - **`https://vexter.com.ar`** · tenant `vexteria` **← el sitio propio, con el
->   bot que califica leads, los guarda y agenda por Cal.com. Dominio propio, live.**
+> - **`https://vexter.com.ar`** · tenant `vexteria` — el sitio propio, con el bot
+>   que califica leads y los guarda.
 >
-> Los proyectos de Vercel tienen Git conectado (deploy en cada push a `main`),
-> Root Directory `apps/*`, Framework Astro. **El deploy se maneja con el CLI de
-> Vercel (`npx vercel`), no con el plugin MCP** — el plugin no tiene permiso de
-> lectura sobre el team y da 404/403 en todo lo que no sea crear.
+> **Lo que se sumó el 07 y 08 de septiembre**
+> - **El asistente TOMA PEDIDOS DE TURNO** y le avisa al dueño por mail. Probado
+>   de punta a punta en producción, el mail llega. Ver §"El pedido de turno".
+> - Cada conversación registra **de dónde llegó** (`conversations.origen`), y el
+>   panel lo muestra en "Por dónde llegaron". Es lo que permite medir la publicidad.
+> - **El panel `/admin` se rediseñó**: pestañas Pedidos / Leads / Sin datos /
+>   Números, con botón de WhatsApp por contacto, buscador y filtros.
+> - `tools/video-factory/` — la fábrica de videos, versionada.
+> - `tools/prospectos/` — arma la lista de contactos desde Google Places.
 >
-> **No queda nada técnico bloqueando.** Lo que sigue es comercial.
+> **Estado comercial**
+> - **20 mensajes fríos mandados** por WhatsApp (7 el 07, 13 el 08). **2 respuestas.**
+> - **Primer anuncio de Instagram corriendo** desde el 07, USD ~$1.561 ARS/día,
+>   hasta el 14 de septiembre.
 
-### 0. ⛔ ANTES DE PUSHEAR: hay una migración sin aplicar
+### 0. ⛔ DEPLOY: el push NO deploya. Nunca lo hizo.
 
-El commit del **pedido de turno** agrega la tabla `pedidos` y la columna
-`tenants.alert_email` (migración `0004_spotty_tyger_tiger.sql`). **Todavía NO
-está aplicada.**
-
-El orden importa y no es negociable, porque el push a `main` deployea solo:
+**`vexteria-core` y `vexteria-site` NO tienen integración de Git.** Verificado
+con `vercel project inspect`: no aparece sección Git, y todos los deploys del
+historial los disparó el CLI. Un `git push` guarda en GitHub y **nada más**.
 
 ```bash
-pnpm db:migrate     # 1. PRIMERO la migración (es aditiva, el código viejo sigue andando)
-pnpm db:seed        # 2. habilita `tomar_pedido` en las 3 demos
-git push origin main  # 3. recién ahí el deploy
+npx vercel link --project vexteria-core --yes   # o vexteria-site
+npx vercel deploy --prod                        # desde la RAÍZ del monorepo
 ```
 
-**Si deployás antes de migrar, se cae TODO el chat, no solo el panel.** Verificado
-en local: `findActiveTenantWithUsage` hace `select()` de la tabla entera, así que
-en cuanto el código nuevo pide `tenants.alert_email` y la columna no existe,
-Postgres tira `42703` y cada `/v1/chat` responde 500. Las 3 demos mudas.
+**Las 3 demos SÍ tienen Git conectado** y deployan en cada push a `main`. O sea
+que en este repo **conviven los dos mecanismos**: antes de decir "ya está en
+prod", fijate cuál aplica a lo que tocaste.
 
-### 1. LO PRIMERO: mandar la demo del rubro a 20 prospectos
+**Y si el cambio toca la base, el orden es sagrado:**
 
-El arsenal está completo: sitio propio con bot calificador, tres demos que
-contestan de verdad, y los leads te llegan por mail. **No hay más excusas para
-seguir construyendo antes de validar.**
+```bash
+pnpm db:migrate            # 1. PRIMERO la base
+pnpm db:seed               # 2. si cambiaron prompts o tools de los tenants
+npx vercel deploy --prod   # 3. recién ahí el código
+```
 
-Si de 20 contestan 2, hay negocio. Si de 20 no contesta ninguno, la oferta está
-mal y te enterás gratis, antes de gastar un peso en publicidad.
+**Si deployás antes de migrar, se cae TODO el chat, no solo el panel.**
+`findActiveTenantWithUsage` hace `select()` de la tabla `tenants` entera: si el
+código pide una columna que todavía no existe, Postgres tira `42703` y **cada
+`/v1/chat` responde 500**. Las 3 demos mudas.
+
+### 1. Lo que sigue, en orden
+
+1. **Esperar y leer los resultados.** El umbral lo fijó Valentín antes de mandar:
+   **2 respuestas de 20 = hay negocio. 0 de 20 = la oferta está mal, y NO se
+   arregla construyendo otra función.** Ya hay 2.
+2. **El anuncio**: no mirar métricas hasta el día 3. Después, `/admin` →
+   "Por dónde llegaron" → fila `instagram`. Charlas **con** leads = funciona;
+   charlas **sin** leads = falla el bot de ventas; sin charlas = falla el creativo.
+3. **Cuando alguien diga que sí: armarle el tenant.** Sigue sin medirse cuánto
+   tarda, y es el pendiente más caro. Si un prospecto contesta y la demo tarda
+   tres días, se perdió el momento.
+4. **Cargar `tenants.alert_email`** del cliente real: hoy está en `null` en los
+   cuatro tenants y los avisos van a la casilla interna.
 
 ### 1b. El sitio ya no tiene pendientes
 
@@ -343,6 +367,74 @@ de conversaciones de demo. En Vertex se consumen sin fricción.
 > - Como argumento de venta: "el proveedor de IA no usa los datos para entrenar
 >   nada y te firmamos el anexo de datos". Es mejor que lo que ofrece el 90% de
 >   las herramientas que el cliente ya usa.
+
+## 3b. El pedido de turno
+
+**Lo que el asistente hace, y lo que NO.** Es la regla que ordena el producto
+entero y ya costó cuatro correcciones cuando se rompió:
+
+> **El bot TOMA el pedido. El negocio lo confirma. El bot NO reserva ni agenda.**
+
+No existe un calendario conectado, no hay disponibilidad real y no hay estado
+"confirmado". Por eso `pedidos.preferencia` es **texto libre** (`"el martes a la
+mañana"`) y no una fecha: **no hay turno, hay un pedido.**
+
+Cualquier texto que diga "turno agendado", "te reservo el turno" o similar es
+falso, en el sitio, en el bot, en un video o en una placa.
+
+### Cómo funciona
+
+| Pieza | Dónde |
+|---|---|
+| El tool que expone el modelo | `apps/core/src/lib/tools/tomar-pedido.ts` |
+| La lógica de guardado | `apps/core/src/lib/pedidos.ts` |
+| El aviso al dueño | `sendPedidoAlert` en `apps/core/src/lib/alert.ts` |
+| La tabla | `pedidos` (migración `0004`) |
+| A quién se avisa | `tenants.alert_email` (`null` = casilla interna) |
+
+Captura **nombre, contacto, servicio y preferencia horaria**, más notas. Upsert
+idempotente por `(tenant_id, session_id)` con el truco `xmax = 0`, igual que
+`saveLead`. Si el guardado falla, el tool devuelve `pedido_registrado: false` y
+le pide a la persona que llame al negocio: **nunca finge que salió bien.**
+
+El aviso va envuelto en su propio try/catch: **que Resend esté caído no puede
+romper una conversación con un cliente.** Un dato de medición o un mail jamás
+tumban el chat.
+
+### Por qué `pedidos` y no `leads`
+
+`leads` tiene `rubro`, `volumen_consultas`, `tiene_web` y `scoring`, **los cuatro
+NOT NULL**, y son las preguntas del bot calificador de Vexter. Un paciente que
+pide una limpieza no tiene volumen de consultas: meterlo ahí obligaba a inventar
+relleno o a aflojar cuatro validaciones que hoy protegen datos reales. Y al
+revés, un pedido necesita `servicio` y `preferencia`, que `leads` no tiene.
+
+### El costo de habilitar tools en un tenant
+
+Dos efectos que hay que aceptar a conciencia:
+
+1. **Se pierde el streaming.** El camino con tools de `chat.ts` usa
+   `generateText`, no `streamText`. La persona ve "escribiendo" 1 a 3 segundos
+   en vez de texto apareciendo. Se aceptó porque el bot de `vexteria` ya
+   funcionaba así y nadie lo había notado. Arreglarlo toca la lógica de fallback
+   entre modelos que está en producción.
+2. **No sirve `flash-lite`**: no llama tools de forma confiable. Los tenants con
+   tools van a `gemini-2.5-flash`, que cuesta ~3x, y por eso su
+   `dailyCostCapUsd` está en 3,00. **Es un techo de seguridad, no un gasto**:
+   cada charla cuesta ~USD 0,0013.
+
+## 3c. Herramientas del repo (`tools/`)
+
+Ninguna es parte del producto: son para operar el negocio. Cada una tiene su
+propio README con las trampas.
+
+| Carpeta | Para qué |
+|---|---|
+| `tools/video-factory/` | Piezas de video desde HTML. Congela la animación en `?t=` y renderiza cuadro por cuadro con Chrome + ffmpeg. **Existe porque los HTML de los primeros 7 videos se perdieron** al vivir en una carpeta temporal. |
+| `tools/prospectos/` | Arma la lista de contactos desde **Google Places** (no scraping). Un segundo script entra a la web de cada negocio a buscar el WhatsApp, porque **Maps publica casi siempre el fijo**. |
+
+Las dos necesitan el **Chrome de Windows** y **ffmpeg en `~/.local/bin`** (el
+binario estático: `sudo apt install` no corre desde acá, pide tty).
 
 ## 4. Economía unitaria ⚠️
 
@@ -708,6 +800,12 @@ Un perfil con último posteo hace 4 meses es **peor** que uno vacío.
 
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-09-08 | **T — El bot ANOTA el pedido, no reserva el turno** | Desambiguar "agendar" era clave: anotar el pedido no le exige nada al cliente y se instala en un día; reservar en el calendario exige conectar la agenda de cada negocio y resolver choques y rechazos. Y el argumento que decidió: **un odontólogo no te da acceso a su agenda el primer día**, te dice "mandame el pedido que yo confirmo". La versión con calendario queda como upgrade vendible para el cliente que ya confía, no para el primero. |
+| 2026-09-08 | **S — Tabla `pedidos` propia, no reusar `leads`** | `leads` tiene `rubro`, `volumen_consultas`, `tiene_web` y `scoring`, los cuatro NOT NULL, que son las preguntas del bot calificador de Vexter. Un paciente que pide una limpieza no tiene volumen de consultas: meterlo ahí obligaba a inventar relleno o a aflojar cuatro validaciones que protegen datos reales. Compartir tabla era compartir la forma equivocada para ahorrarse una migración aditiva. |
+| 2026-09-08 | **R — Cada conversación registra su origen (`conversations.origen`)** | Sin esto, una charla llegada de un anuncio pagado y una espontánea son la misma fila, y pagar publicidad es gastar a ciegas. El widget lo calcula una vez al cargar (`utm_source` → dominio del referrer → `directo`) y el core lo graba **solo en el INSERT**: interesa el origen que la trajo, no por dónde volvió. El campo es opcional y con `.catch(undefined)`: **un dato de medición nunca puede tumbar una charla con un cliente**. |
+| 2026-09-08 | **Q — La lista de prospectos sale de la Places API, no de scrapear Maps** | Scrapear es peor por los cuatro lados: Maps es JS puro y necesita navegador, Google detecta y bloquea, el DOM cambia sin aviso, y encima devuelve datos peores que la API. Con 5.000 llamadas gratis por mes y ~190 por corrida, sale cero. **Segundo paso obligatorio: entrar a la web de cada negocio a buscar el WhatsApp**, porque Maps publica casi siempre el fijo (medido: 237 celulares sobre 1.790 negocios, y aparecieron 174 más en las webs). |
+| 2026-09-07 | **P — El registro de video captura a 30 fps REALES** | La primera versión capturaba 15 y le pedía a ffmpeg `-r 30`, que **duplica cuadros**: el archivo declaraba 30 y el movimiento iba a 15. Lo detectó Valentín mirando el video, porque en los metadatos no se nota. Duplica el tiempo de render y vale la pena. **Corolario: para juzgar fluidez hay que mirar el video, no las propiedades del archivo.** |
+| 2026-09-07 | **O — La fábrica de videos vive versionada en el repo** | Los HTML de los 7 primeros videos se perdieron por vivir en una carpeta temporal: quedaron los mp4 y no se podía corregir ni un precio. Cada pieza congela su animación en `?t=`, así cada cuadro es determinista y el mismo comando da el mismo video dentro de un año. **El mp4 es descartable; el HTML no.** |
 | 2026-09-03 | **J — La agenda del sitio propio va con Cal.com, no con Google Calendar API** | Cal.com resuelve disponibilidad, zona horaria, recordatorios y reprogramación sin una línea de código nuestra. El OAuth de Google son días de plomería para el mismo resultado visible. La tool `agendar_llamada` igual captura el lead y devuelve el link, así que la interfaz ya está lista para que Calendar entre en la v2 sin tocar los sitios. |
 | 2026-09-03 | **K — Tools por tenant (`tenants.enabledTools`), gateadas por lista vacía** | Es la forma de estrenar el nivel 3 sin tocar a los 3 demos: con la lista vacía el core toma exactamente el camino de siempre. Riesgo cero para lo que ya está en producción. |
 | 2026-09-03 | **L — El camino con tools NO usa `streamWithFallback` ni streaming** | `streamWithFallback` detecta un modelo caído leyendo el primer fragmento de TEXTO, y con tools el primero puede ser una llamada a función. Forzarlo ahí regresionaría a los 3 tenants que hoy dependen de esa lógica. Se usa `generateText` + `stopWhen`: el calificador responde 2 a 4 oraciones, esperar ~1s no se nota. Streaming con tools queda para la v2. |
