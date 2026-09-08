@@ -37,10 +37,14 @@ export async function sendMail(m: {
   subject: string
   text: string
   contexto: Record<string, unknown>
+  /** A quién va. Sin esto, a la casilla interna (`ALERT_EMAIL_TO`). */
+  to?: string | null
 }): Promise<void> {
-  if (!env.RESEND_API_KEY || !env.ALERT_EMAIL_FROM || !env.ALERT_EMAIL_TO) {
+  const destino = m.to ?? env.ALERT_EMAIL_TO
+
+  if (!env.RESEND_API_KEY || !env.ALERT_EMAIL_FROM || !destino) {
     console.warn(
-      '[alert] hay un mail para mandar pero falta config (RESEND_API_KEY / ALERT_EMAIL_FROM / ALERT_EMAIL_TO)',
+      '[alert] hay un mail para mandar pero falta config (RESEND_API_KEY / ALERT_EMAIL_FROM / destinatario)',
       { subject: m.subject, ...m.contexto },
     )
     return
@@ -55,7 +59,7 @@ export async function sendMail(m: {
       },
       body: JSON.stringify({
         from: env.ALERT_EMAIL_FROM,
-        to: env.ALERT_EMAIL_TO,
+        to: destino,
         subject: m.subject,
         text: m.text,
       }),
@@ -131,4 +135,53 @@ export async function sendLeadAlert(l: {
     .join('\n')
 
   await sendMail({ subject, text, contexto: { lead: l.nombre, scoring: l.scoring } })
+}
+
+/**
+ * Aviso de pedido de turno nuevo, para el dueño del negocio.
+ *
+ * POR QUÉ EXISTE: el dato no sirve esperando en un panel. Un consultorio no
+ * abre paneles — abre el mail y el WhatsApp. Si el pedido entra un martes a las
+ * 22 y nadie se entera hasta el jueves, la persona ya sacó turno en otro lado.
+ *
+ * Va al `alertEmail` del tenant si lo tiene (el aviso de un turno del
+ * consultorio es del consultorio); si no, a la casilla interna, que es lo que
+ * pasa con las 3 demos.
+ *
+ * El asunto dice "PEDIDO", no "turno confirmado", y el cuerpo lo repite: quien
+ * confirma es el negocio. El bot solo tomó el dato.
+ *
+ * Sale UNA sola vez por conversación: lo decide el upsert de `savePedido`, que
+ * solo pide el aviso cuando la fila se insertó de verdad.
+ */
+export async function sendPedidoAlert(p: {
+  tenant: Pick<Tenant, 'slug' | 'name' | 'alertEmail'>
+  nombre: string
+  contacto: string
+  servicio: string
+  preferencia: string
+  notas?: string | null
+}): Promise<void> {
+  const subject = `📅 Pedido de turno: ${p.nombre} (${p.servicio})`
+  const text = [
+    `${p.nombre} pidió un turno en "${p.tenant.name}" a través del asistente.`,
+    '',
+    `Qué pidió: ${p.servicio}`,
+    `Cuándo le viene bien: ${p.preferencia}`,
+    `Contacto: ${p.contacto}`,
+    p.notas ? `Notas: ${p.notas}` : '',
+    '',
+    'ESTE TURNO NO ESTÁ CONFIRMADO. El asistente tomó el pedido y le avisó a la',
+    'persona que ustedes la contactan para confirmarlo. Llamala o escribile para',
+    'cerrar el día y la hora.',
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  await sendMail({
+    subject,
+    text,
+    to: p.tenant.alertEmail,
+    contexto: { slug: p.tenant.slug, pedido: p.nombre },
+  })
 }

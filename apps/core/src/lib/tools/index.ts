@@ -1,5 +1,6 @@
 import type { ToolSet } from 'ai'
 import { agendarLlamada } from './agendar-llamada.js'
+import { tomarPedido } from './tomar-pedido.js'
 
 /**
  * Registro de tools del core (nivel 3 del producto, §4 de AGENTS.md).
@@ -16,11 +17,16 @@ import { agendarLlamada } from './agendar-llamada.js'
 export interface ToolContext {
   tenantId: string
   tenantSlug: string
+  /** El nombre visible del negocio. Va en el aviso que recibe el dueño. */
+  tenantName: string
+  /** A qué mail avisarle a ESE negocio. `null` = la casilla interna. */
+  alertEmail: string | null
   sessionId: string
 }
 
 const REGISTRO = {
   agendar_llamada: agendarLlamada,
+  tomar_pedido: tomarPedido,
 } as const
 
 /** Nombres válidos. Sirve para validar lo que venga de la base. */

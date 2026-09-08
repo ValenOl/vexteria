@@ -7,6 +7,7 @@ import {
   inArray,
   leads,
   messages,
+  pedidos,
   sql,
   tenants,
   usageDaily,
@@ -122,7 +123,7 @@ adminRoute.get('/', async (c) => {
   const db = getDb()
   const desde = diaISO(-29)
 
-  const [filasLeads, filasConv] = await Promise.all([
+  const [filasLeads, filasPedidos, filasConv] = await Promise.all([
     db
       .select({
         id: leads.id,
@@ -142,6 +143,26 @@ adminRoute.get('/', async (c) => {
       .innerJoin(tenants, eq(tenants.id, leads.tenantId))
       .orderBy(desc(leads.createdAt))
       .limit(200),
+    /* Los pedidos de turno. Son la acción central del producto: el bot no
+       califica prospectos de Vexter, le toma el turno al negocio. Por eso van
+       en su propia tabla y en su propia pestaña, no mezclados con los leads. */
+    db
+      .select({
+        id: pedidos.id,
+        sessionId: pedidos.sessionId,
+        tenantId: pedidos.tenantId,
+        nombre: pedidos.nombre,
+        contacto: pedidos.contacto,
+        servicio: pedidos.servicio,
+        preferencia: pedidos.preferencia,
+        notas: pedidos.notas,
+        createdAt: pedidos.createdAt,
+        tenant: tenants.slug,
+      })
+      .from(pedidos)
+      .innerJoin(tenants, eq(tenants.id, pedidos.tenantId))
+      .orderBy(desc(pedidos.createdAt))
+      .limit(200),
     db
       .select({
         id: conversations.id,
@@ -160,7 +181,7 @@ adminRoute.get('/', async (c) => {
   /* Los números salen de usage_daily, que ya se escribe en cada mensaje: es la
      misma tabla del circuit breaker (§3). `conversations` sube solo cuando
      arranca una charla nueva; `messages`, en cada mensaje. */
-  const [filasUso, leadsPorTenant] = await Promise.all([
+  const [filasUso, leadsPorTenant, pedidosPorTenant] = await Promise.all([
     db
       .select({
         day: usageDaily.day,
@@ -183,6 +204,15 @@ adminRoute.get('/', async (c) => {
       .innerJoin(tenants, eq(tenants.id, leads.tenantId))
       .where(gte(leads.createdAt, sql`now() - interval '30 days'`))
       .groupBy(tenants.slug, leads.scoring),
+    db
+      .select({
+        tenant: tenants.slug,
+        cuantos: sql<number>`count(*)::int`,
+      })
+      .from(pedidos)
+      .innerJoin(tenants, eq(tenants.id, pedidos.tenantId))
+      .where(gte(pedidos.createdAt, sql`now() - interval '30 days'`))
+      .groupBy(tenants.slug),
   ])
 
   /* Por dónde llegaron. Es la única forma de saber si la publicidad paga sirve:
@@ -234,10 +264,16 @@ adminRoute.get('/', async (c) => {
   // que se normaliza a string de los dos lados antes de comparar.
   const clave = (tenantId: string, sessionId: string) => `${tenantId}::${String(sessionId)}`
   const convPorClave = new Map(filasConv.map((x) => [clave(x.tenantId, x.sessionId), x]))
-  const clavesConLead = new Set(filasLeads.map((l) => clave(l.tenantId, l.sessionId)))
+  // Una charla que terminó en lead O en pedido NO está "sin datos": dejó lo que
+  // tenía que dejar. Sin sumar los pedidos acá, cada turno tomado aparecería
+  // además como una conversación abandonada, que es justo lo contrario.
+  const clavesConDatos = new Set([
+    ...filasLeads.map((l) => clave(l.tenantId, l.sessionId)),
+    ...filasPedidos.map((p) => clave(p.tenantId, p.sessionId)),
+  ])
 
   const abandonadas = filasConv.filter(
-    (x) => !clavesConLead.has(clave(x.tenantId, x.sessionId)) && porConversacion.get(x.id)?.length,
+    (x) => !clavesConDatos.has(clave(x.tenantId, x.sessionId)) && porConversacion.get(x.id)?.length,
   )
 
   const charla = (convId: string | undefined) => {
@@ -295,6 +331,49 @@ adminRoute.get('/', async (c) => {
     </details>`
   }
 
+  /* La tarjeta del pedido. Mismo lenguaje visual que la del lead — mismas
+     acciones, mismo checkbox de "ya lo atendí", misma charla adentro — pero con
+     los datos que importan de un turno: qué pidió y para cuándo. Lo que NO
+     lleva es pill de temperatura: un pedido de turno no se prioriza, se
+     devuelve. */
+  const tarjetaPedido = (p: (typeof filasPedidos)[number]) => {
+    const conv = convPorClave.get(clave(p.tenantId, p.sessionId))
+    const wa = whatsappNumero(p.contacto)
+    const buscable = `${p.nombre} ${p.servicio} ${p.preferencia} ${p.contacto} ${p.notas ?? ''}`.toLowerCase()
+
+    const acciones = [
+      wa
+        ? `<a class="acc wa" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>`
+        : '',
+      `<a class="acc" href="${esc(contactoHref(p.contacto))}">${p.contacto.includes('@') ? 'Mail' : 'Llamar'}</a>`,
+      `<button class="acc copiar" data-copiar="${esc(p.contacto)}">Copiar</button>`,
+    ]
+      .filter(Boolean)
+      .join('')
+
+    return `
+    <details class="tarjeta pedido" data-buscar="${esc(buscable)}" data-id="${esc(p.id)}">
+      <summary>
+        <div class="linea1">
+          <label class="hecho" title="Marcar como confirmado con la persona">
+            <input type="checkbox" data-hecho="${esc(p.id)}">
+          </label>
+          <strong>${esc(p.nombre)}</strong>
+          <span class="pill pedido">${esc(p.servicio)}</span>
+          <span class="fecha">${esc(fecha(p.createdAt))}</span>
+        </div>
+        <div class="linea2">
+          <span class="contacto">${esc(p.contacto)}</span>
+          <span class="sep">·</span>${esc(p.tenant)}
+        </div>
+        <div class="cuando">🕑 ${esc(p.preferencia)}</div>
+        ${p.notas ? `<div class="notas">${esc(p.notas)}</div>` : ''}
+        <div class="acciones">${acciones}</div>
+      </summary>
+      <div class="charla">${charla(conv?.id)}</div>
+    </details>`
+  }
+
   const tarjetaAbandonada = (x: (typeof filasConv)[number]) => `
     <details class="tarjeta abandonada">
       <summary>
@@ -314,12 +393,12 @@ adminRoute.get('/', async (c) => {
      `vexteria` son prospectos de verdad, en las demos es gente evaluándote. */
   const porTenant = new Map<
     string,
-    { conversaciones: number; mensajes: number; costo: number; leads: number }
+    { conversaciones: number; mensajes: number; costo: number; leads: number; pedidos: number }
   >()
   const fila = (t: string) => {
     let f = porTenant.get(t)
     if (!f) {
-      f = { conversaciones: 0, mensajes: 0, costo: 0, leads: 0 }
+      f = { conversaciones: 0, mensajes: 0, costo: 0, leads: 0, pedidos: 0 }
       porTenant.set(t, f)
     }
     return f
@@ -336,6 +415,7 @@ adminRoute.get('/', async (c) => {
     fila(l.tenant).leads += num(l.cuantos)
     if (esScoring(l.scoring)) scoring[l.scoring] += num(l.cuantos)
   }
+  for (const p of pedidosPorTenant) fila(p.tenant).pedidos += num(p.cuantos)
 
   const tot = [...porTenant.values()].reduce(
     (a, f) => ({
@@ -343,8 +423,9 @@ adminRoute.get('/', async (c) => {
       mensajes: a.mensajes + f.mensajes,
       costo: a.costo + f.costo,
       leads: a.leads + f.leads,
+      pedidos: a.pedidos + f.pedidos,
     }),
-    { conversaciones: 0, mensajes: 0, costo: 0, leads: 0 },
+    { conversaciones: 0, mensajes: 0, costo: 0, leads: 0, pedidos: 0 },
   )
 
   const porConv = tot.conversaciones ? tot.costo / tot.conversaciones : 0
@@ -380,8 +461,9 @@ adminRoute.get('/', async (c) => {
       ([t, f]) => `<tr${t === 'vexteria' ? ' class="propio"' : ''}>
         <td>${esc(t)}</td>
         <td class="n">${f.conversaciones}</td>
+        <td class="n">${f.pedidos}</td>
         <td class="n">${f.leads}</td>
-        <td class="n destacado">${pct(f.leads, f.conversaciones)}</td>
+        <td class="n destacado">${pct(f.leads + f.pedidos, f.conversaciones)}</td>
         <td class="n tenue">${money(f.costo)}</td>
       </tr>`,
     )
@@ -492,6 +574,11 @@ adminRoute.get('/', async (c) => {
   .pill.caliente { color:var(--caliente) } .pill.tibio { color:var(--tibio) }
   .pill.frio { color:var(--frio) }
   .tarjeta.caliente strong { color:var(--caliente) }
+  /* El pedido usa el verde de "acción pendiente que da plata", el mismo del
+     botón de WhatsApp: es lo que hay que atender hoy. */
+  .pill.pedido { color:var(--ok); max-width:100%; overflow-wrap:anywhere }
+  .tarjeta.pedido[open] { border-color:var(--ok) }
+  .cuando { color:var(--tx); font-size:13.5px; margin-top:5px; overflow-wrap:anywhere }
 
   /* Las acciones son lo que se toca: botones de verdad, no links chiquitos. */
   .acciones { display:flex; gap:7px; margin-top:10px; flex-wrap:wrap }
@@ -563,18 +650,33 @@ adminRoute.get('/', async (c) => {
       <span>charlas hoy ${tendencia ? `<i class="delta ${tendencia}">${hoy > ayer ? '▲' : '▼'} ${Math.abs(hoy - ayer)}</i>` : ''}</span>
     </div>
     <div class="kpi"><b>${tot.conversaciones}</b><span>charlas · 30 días</span></div>
+    <div class="kpi"><b>${tot.pedidos}</b><span>pedidos de turno</span></div>
     <div class="kpi"><b>${tot.leads}</b><span>dejaron datos</span></div>
-    <div class="kpi destacado"><b>${pct(tot.leads, tot.conversaciones)}</b><span>conversión</span></div>
+    <div class="kpi destacado"><b>${pct(tot.leads + tot.pedidos, tot.conversaciones)}</b><span>conversión</span></div>
   </div>
 
   <nav class="tabs">
-    <button class="tab on" data-tab="leads">Leads<i>${filasLeads.length}</i></button>
+    <button class="tab on" data-tab="pedidos">Pedidos<i>${filasPedidos.length}</i></button>
+    <button class="tab" data-tab="leads">Leads<i>${filasLeads.length}</i></button>
     <button class="tab" data-tab="sindatos">Sin datos<i>${abandonadas.length}</i></button>
     <button class="tab" data-tab="numeros">Números</button>
   </nav>
 
-  <section class="panel on" id="p-leads">
-    <div class="filtros">
+  <section class="panel on" id="p-pedidos">
+    <p class="nota">Turnos que <strong>pidió</strong> la gente. Ninguno está confirmado:
+    el asistente toma el pedido y <strong>el negocio confirma</strong>. Llamá o escribí
+    para cerrar el día y la hora.</p>
+    <div class="filtros" data-para="pedidos">
+      <input class="buscar" id="qp" type="search" placeholder="Buscar por nombre, servicio o contacto...">
+      <button class="chip on" data-filtro="todos">Todos</button>
+      <button class="chip" data-filtro="pendiente">Sin confirmar</button>
+    </div>
+    ${filasPedidos.length ? filasPedidos.map(tarjetaPedido).join('') : '<p class="nada">Todavía no entró ningún pedido de turno.</p>'}
+    <p class="nada" id="sinpedidos" style="display:none">Ningún pedido coincide con el filtro.</p>
+  </section>
+
+  <section class="panel" id="p-leads">
+    <div class="filtros" data-para="leads">
       <input class="buscar" id="q" type="search" placeholder="Buscar por nombre, rubro o contacto...">
       <button class="chip on" data-filtro="todos">Todos</button>
       <button class="chip" data-filtro="caliente">Calientes</button>
@@ -611,12 +713,12 @@ adminRoute.get('/', async (c) => {
 
     <h2>Por sitio</h2>
     <div class="scrollx"><table class="tabla">
-      <thead><tr><th>sitio</th><th class="n">charlas</th><th class="n">leads</th><th class="n">conv.</th><th class="n">costo</th></tr></thead>
-      <tbody>${filasTenant || '<tr><td colspan="5" class="tenue">Sin movimiento.</td></tr>'}</tbody>
+      <thead><tr><th>sitio</th><th class="n">charlas</th><th class="n">pedidos</th><th class="n">leads</th><th class="n">conv.</th><th class="n">costo</th></tr></thead>
+      <tbody>${filasTenant || '<tr><td colspan="6" class="tenue">Sin movimiento.</td></tr>'}</tbody>
     </table></div>
-    <p class="nota"><strong>vexteria</strong> son prospectos de verdad. Las
-    <strong>demo-*</strong> son personas mirando el producto: ahí la conversión baja
-    siempre y está bien que baje.</p>
+    <p class="nota"><strong>vexteria</strong> deja <strong>leads</strong> (prospectos
+    del bot de ventas). Las <strong>demo-*</strong> dejan <strong>pedidos</strong> de
+    turno, que es lo que hará el bot de un cliente. La conversión suma las dos cosas.</p>
 
     <h2>Temperatura de los leads</h2>
     <div class="temp">
@@ -676,6 +778,7 @@ adminRoute.get('/', async (c) => {
     localStorage.setItem(CLAVE, JSON.stringify([...hechos]))
     pintarHechos()
     filtrar()
+    filtrarPedidos()
   })
 
   /* El checkbox no debe abrir ni cerrar la tarjeta. */
@@ -699,7 +802,25 @@ adminRoute.get('/', async (c) => {
 
   /* Búsqueda y filtros */
   let filtro = 'todos'
+  let filtroPed = 'todos'
   const q = document.getElementById('q')
+  const qp = document.getElementById('qp')
+
+  /* Los pedidos no tienen temperatura: se filtran por texto y por si ya se
+     confirmaron con la persona (el mismo checkbox que los leads). */
+  function filtrarPedidos() {
+    const texto = (qp?.value || '').trim().toLowerCase()
+    let visibles = 0
+    document.querySelectorAll('.tarjeta.pedido').forEach((t) => {
+      const ver =
+        (!texto || t.dataset.buscar.includes(texto)) &&
+        (filtroPed === 'todos' || !hechos.has(t.dataset.id))
+      t.classList.toggle('oculto', !ver)
+      if (ver) visibles++
+    })
+    const aviso = document.getElementById('sinpedidos')
+    if (aviso) aviso.style.display = visibles ? 'none' : 'block'
+  }
 
   function filtrar() {
     const texto = (q?.value || '').trim().toLowerCase()
@@ -718,17 +839,29 @@ adminRoute.get('/', async (c) => {
   }
 
   q?.addEventListener('input', filtrar)
-  document.querySelectorAll('.chip').forEach((c) => {
-    c.addEventListener('click', () => {
-      document.querySelectorAll('.chip').forEach((x) => x.classList.remove('on'))
-      c.classList.add('on')
-      filtro = c.dataset.filtro
-      filtrar()
+  qp?.addEventListener('input', filtrarPedidos)
+
+  /* Los chips se limpian DENTRO de su propio grupo. Con dos grupos en la
+     página, hacerlo global apagaba el chip del otro panel. */
+  document.querySelectorAll('.filtros').forEach((cont) => {
+    cont.querySelectorAll('.chip').forEach((c) => {
+      c.addEventListener('click', () => {
+        cont.querySelectorAll('.chip').forEach((x) => x.classList.remove('on'))
+        c.classList.add('on')
+        if (cont.dataset.para === 'pedidos') {
+          filtroPed = c.dataset.filtro
+          filtrarPedidos()
+        } else {
+          filtro = c.dataset.filtro
+          filtrar()
+        }
+      })
     })
   })
 
   pintarHechos()
   filtrar()
+  filtrarPedidos()
 </script>
 </body>
 </html>`

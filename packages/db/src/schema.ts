@@ -73,6 +73,18 @@ export const tenants = pgTable(
     /** true → el widget muestra el cartel "Demo". Regla de honestidad, §7. */
     isDemo: boolean('is_demo').notNull().default(false),
 
+    /**
+     * A qué mail se le avisa cuando entra un pedido de turno de ESTE tenant.
+     *
+     * Existe porque un pedido de turno es del negocio, no de Vexter: el aviso
+     * de un turno del Consultorio Del Valle tiene que llegarle al consultorio.
+     * `null` = se usa `ALERT_EMAIL_TO` del entorno, que es la casilla interna.
+     * Las 3 demos quedan en `null` a propósito: son negocios inventados y no
+     * hay a quién avisarle, así que el pedido cae en la casilla de Valentín y
+     * ahí se ve que la demo funcionó de punta a punta.
+     */
+    alertEmail: text('alert_email'),
+
     /* Circuit breaker de presupuesto (§5). Se evalúa contra usageDaily. */
     dailyConversationCap: integer('daily_conversation_cap').notNull().default(300),
     dailyCostCapUsd: numeric('daily_cost_cap_usd', { precision: 10, scale: 4 })
@@ -235,8 +247,57 @@ export const leads = pgTable(
   (t) => [uniqueIndex('leads_tenant_session_idx').on(t.tenantId, t.sessionId)],
 )
 
+/* ────────────────────────────── pedidos ─────────────────────────────── */
+
+/**
+ * Pedidos de turno que toma el asistente de un tenant.
+ *
+ * POR QUÉ UNA TABLA APARTE Y NO `leads`. Son dos hechos de negocio distintos,
+ * y se nota en las columnas: `leads` guarda `rubro`, `volumen_consultas`,
+ * `tiene_web` y `scoring`, todos NOT NULL y todos preguntas del bot calificador
+ * de Vexter ("¿de qué es tu negocio?"). Un paciente que pide una limpieza no
+ * tiene rubro ni volumen de consultas, y meterlo ahí obligaría a inventar
+ * valores de relleno o a aflojar cuatro NOT NULL que hoy protegen datos reales.
+ * Un pedido, en cambio, necesita lo que `leads` no tiene: qué servicio quiere y
+ * para cuándo. Compartir tabla sería compartir la forma equivocada.
+ *
+ * REGLA DEL PRODUCTO: acá NO hay turno confirmado. Esto es el pedido; el
+ * negocio confirma después. Por eso no hay columna de fecha ni de estado
+ * "agendado": `preferencia` es texto libre porque es lo que la persona dijo
+ * ("el martes a la mañana"), no un slot de una agenda que no tenemos.
+ *
+ * El unique (tenant_id, session_id) hace el upsert idempotente, igual que en
+ * `leads`: si la conversación llama la tool dos veces, se corrigen los datos
+ * pero NO sale un segundo aviso.
+ */
+export const pedidos = pgTable(
+  'pedidos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    /** El mismo sessionId del widget, para cruzarlo con la conversación. */
+    sessionId: text('session_id').notNull(),
+
+    nombre: text('nombre').notNull(),
+    /** Teléfono o mail, tal cual lo escribió. El negocio llama por acá. */
+    contacto: text('contacto').notNull(),
+    /** Qué pidió: "limpieza", "clase de prueba de funcional", "ver el NOR-133". */
+    servicio: text('servicio').notNull(),
+    /** Cuándo le viene bien, en sus palabras: "el martes a la mañana". */
+    preferencia: text('preferencia').notNull(),
+    notas: text('notas'),
+
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('pedidos_tenant_session_idx').on(t.tenantId, t.sessionId)],
+)
+
 export type Tenant = typeof tenants.$inferSelect
 export type Lead = typeof leads.$inferSelect
+export type Pedido = typeof pedidos.$inferSelect
 export type Conversation = typeof conversations.$inferSelect
 export type Message = typeof messages.$inferSelect
 export type KnowledgeDoc = typeof knowledgeDocs.$inferSelect

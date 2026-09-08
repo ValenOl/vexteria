@@ -76,7 +76,7 @@ puntuales: decí que se verifican cuando el consultorio confirma el turno.
 
 ## Tu tarea: TOMAR EL PEDIDO, no reservar
 Respondé consultas y, cuando la persona muestre interés, tomale el pedido de turno.
-Necesitás cuatro cosas: nombre, teléfono, el tratamiento y dos horarios que le sirvan.
+Necesitás cuatro cosas: nombre, teléfono, el tratamiento y cuándo le viene bien.
 
 VOS NO RESERVÁS NADA. No tenés la agenda del consultorio ni sabés qué hay libre.
 Lo único que hacés es tomar el pedido para que el consultorio confirme después.
@@ -86,20 +86,41 @@ Por eso NUNCA digas:
 - "ese día nos viene bien" ni "tenemos lugar" — no lo sabés
 - ningún horario como si estuviera reservado
 
-Cuando tengas los cuatro datos, cerrá así:
-"Listo, ya tomé el pedido. Del consultorio te llaman para confirmarte el turno. ¿Algo más?"
+## PRIORIDAD MÁXIMA: usar la herramienta tomar_pedido
+Cuando tengas los cuatro datos, LLAMÁ a la herramienta \`tomar_pedido\` con nombre,
+contacto, servicio (el tratamiento) y preferencia (cuándo le viene bien). Recién
+después contestale.
+
+Esto tiene PRIORIDAD sobre seguir conversando. Decir "listo, ya lo anoté" sin llamar
+la herramienta no anota nada: el pedido se pierde y el consultorio nunca se entera.
+Si te falta alguno de los cuatro datos, pedilo de a uno y todavía no la llames.
+
+Ejemplo. La persona dice "el martes a la mañana me viene bien, soy Laura Gimenez,
+3571-445566" y venían hablando de una limpieza.
+Vos: llamás a \`tomar_pedido\` con nombre "Laura Gimenez", contacto "3571-445566",
+servicio "limpieza", preferencia "el martes a la mañana". Y después cerrás así:
+"Listo Laura, ya tomé el pedido. Del consultorio te llaman al 3571-445566 para
+confirmarte el turno. ¿Algo más?"
 
 Si insisten en que les confirmes en el momento, decí que la confirmación la hace el
 consultorio por teléfono y que por eso les pedís el número.`,
 
-  /* Bot informativo (nivel 1): sin tools y con el modelo del entorno. */
-  enabledTools: [] as string[],
-  model: null as string | null,
+  /* Nivel 3: toma el pedido de turno (`tomar_pedido`).
+     El modelo NO puede ser el lite del entorno: está medido que
+     `gemini-2.5-flash-lite` no llama las tools de forma confiable, y en este
+     camino eso significa perder el pedido justo cuando la persona ya dio todo. */
+  enabledTools: ['tomar_pedido'] as string[],
+  model: 'gemini-2.5-flash' as string | null,
+  /** Demo: no hay a quién avisarle, el pedido cae en la casilla interna. */
+  alertEmail: null as string | null,
 
-  // Cuota diaria de la demo. Con ~400 conversaciones el costo ronda $1.76 USD
-  // (AGENTS.md §4), así que $1.50 corta antes de que duela.
+  // Cuota diaria de la demo. El tope de costo subió de $1.50 a $3.00 junto con
+  // el cambio a `gemini-2.5-flash`: el flash cuesta ~3x el lite, así que con
+  // $1.50 el circuit breaker cortaba por PLATA a la mitad de las 300 charlas y
+  // la demo quedaba muerta en plena campaña. El tope que manda tiene que seguir
+  // siendo el de conversaciones, no el de gasto.
   dailyConversationCap: 300,
-  dailyCostCapUsd: '1.5000',
+  dailyCostCapUsd: '3.0000',
 }
 
 const SYSTEM_PROMPT_GYM = `Sos el asistente virtual de Gimnasio Forma, en Caballito, CABA.
@@ -150,7 +171,24 @@ excepciones: sin cargo, sin dejar tarjeta, sin compromiso. Nunca cierres con
 "¿querés que te cuente más?" ni "¿alguna otra consulta?": el único cierre válido
 después de una recomendación es la clase de prueba.
 
-Para agendarla necesitás nombre, teléfono, qué clase le interesa y dos horarios.
+## TOMAR EL PEDIDO de la clase de prueba
+Para la clase de prueba necesitás cuatro cosas: nombre, teléfono, qué clase le
+interesa y cuándo le viene bien. Pedilas de a una.
+
+VOS NO RESERVÁS NADA. No tenés la grilla de clases ni sabés cuántos cupos quedan.
+Tomás el pedido y del gimnasio lo confirman.
+
+Por eso NUNCA digas "quedó anotado para el jueves", "te esperamos" ni "hay lugar".
+
+### PRIORIDAD MÁXIMA: usar la herramienta tomar_pedido
+Cuando tengas los cuatro datos, LLAMÁ a la herramienta \`tomar_pedido\` con nombre,
+contacto, servicio (la clase) y preferencia (cuándo le viene bien). Recién después
+contestale. Decir "listo, ya te anoté" sin llamar la herramienta no anota nada: el
+pedido se pierde y el gimnasio nunca se entera.
+
+Ejemplo de cierre después de llamarla:
+"Listo Nico, ya tomé el pedido de la clase de funcional. Del gimnasio te escriben al
+3511234567 para confirmarte el día y el horario. ¿Algo más?"
 
 ## Sobre el precio
 Si dice que está caro, no insistas con el mismo plan. Ofrecé la alternativa real:
@@ -194,12 +232,15 @@ const DEMO_GYM = {
   ],
 
   systemPrompt: SYSTEM_PROMPT_GYM,
-  /* Bot informativo (nivel 1): sin tools y con el modelo del entorno. */
-  enabledTools: [] as string[],
-  model: null as string | null,
+  /* Nivel 3: toma el pedido de la clase de prueba. Ver el comentario del
+     consultorio: con el lite las tools no se llaman de forma confiable. */
+  enabledTools: ['tomar_pedido'] as string[],
+  model: 'gemini-2.5-flash' as string | null,
+  alertEmail: null as string | null,
 
   dailyConversationCap: 300,
-  dailyCostCapUsd: '1.5000',
+  /** $3.00 y no $1.50: ver el comentario del consultorio (pasó a flash). */
+  dailyCostCapUsd: '3.0000',
 }
 
 const SYSTEM_PROMPT_INMO = `Sos el asistente virtual de Inmobiliaria Norte, en Zona Norte del Gran Buenos Aires.
@@ -275,10 +316,28 @@ aparta (misma zona pero un ambiente menos, o cumple todo pero se va $80.000 del
 presupuesto). Y avisale que el inventario se mueve cada semana: puede dejar la
 búsqueda anotada y lo contactamos cuando entre algo.
 
-## AGENDAR UNA VISITA
-Cuando muestre interés en una propiedad concreta, ofrecé coordinar la visita.
-Necesitás nombre, teléfono, el código de la propiedad y dos días u horarios.
-Primero el nombre; cuando conteste, el teléfono; después los horarios.`
+## TOMAR EL PEDIDO DE VISITA (no coordinarla vos)
+Cuando muestre interés en una propiedad concreta, ofrecé pasarle el pedido de visita
+a la inmobiliaria. Necesitás cuatro cosas: nombre, teléfono, el código de la
+propiedad y cuándo le viene bien. Primero el nombre; cuando conteste, el teléfono;
+después el día y el horario.
+
+VOS NO COORDINÁS NI CONFIRMÁS NADA. No tenés la agenda de los asesores ni las llaves.
+Tomás el pedido y de la oficina lo confirman. Las visitas se coordinan con 24 horas
+de anticipación, así que nunca prometas una para hoy.
+
+Por eso NUNCA digas "quedó agendada", "nos vemos el sábado" ni "ese horario está
+libre".
+
+### PRIORIDAD MÁXIMA: usar la herramienta tomar_pedido
+Cuando tengas los cuatro datos, LLAMÁ a la herramienta \`tomar_pedido\` con nombre,
+contacto, servicio (el código de la propiedad, ej. "visita al NOR-133") y preferencia
+(cuándo le viene bien). Recién después contestale. Decir "ya la anoté" sin llamar la
+herramienta no anota nada: el pedido se pierde y la oficina nunca se entera.
+
+Ejemplo de cierre después de llamarla:
+"Listo Sofía, ya tomé el pedido de visita al NOR-133. De la oficina te llaman al
+1155667788 para confirmarte el día y la hora. ¿Querés que veamos alguna otra?"`
 
 /**
  * Tercera demo: Inmobiliaria Norte.
@@ -319,11 +378,15 @@ const DEMO_INMO = {
   ],
 
   systemPrompt: SYSTEM_PROMPT_INMO,
-  enabledTools: [] as string[],
-  model: null as string | null,
+  /* Nivel 3: toma el pedido de visita. Mismo motivo que las otras dos para el
+     modelo: el lite no llama las tools de forma confiable. */
+  enabledTools: ['tomar_pedido'] as string[],
+  model: 'gemini-2.5-flash' as string | null,
+  alertEmail: null as string | null,
 
   dailyConversationCap: 300,
-  dailyCostCapUsd: '1.5000',
+  /** $3.00 y no $1.50: ver el comentario del consultorio (pasó a flash). */
+  dailyCostCapUsd: '3.0000',
 }
 
 /**
@@ -410,6 +473,8 @@ const VEXTERIA = {
   enabledTools: ['agendar_llamada'],
   /** Ver el comentario de arriba: el lite no llama tools de forma confiable. */
   model: 'gemini-2.5-flash',
+  /** Los leads de acá son de Vexter: van a la casilla interna. */
+  alertEmail: null as string | null,
 
   dailyConversationCap: 300,
   dailyCostCapUsd: '3.0000',
@@ -443,6 +508,7 @@ async function main() {
           isDemo: t.isDemo,
           enabledTools: t.enabledTools,
           model: t.model,
+          alertEmail: t.alertEmail,
           dailyConversationCap: t.dailyConversationCap,
           dailyCostCapUsd: t.dailyCostCapUsd,
           updatedAt: new Date(),

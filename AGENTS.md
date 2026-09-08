@@ -30,6 +30,25 @@ Arranca solo.
 >
 > **No queda nada técnico bloqueando.** Lo que sigue es comercial.
 
+### 0. ⛔ ANTES DE PUSHEAR: hay una migración sin aplicar
+
+El commit del **pedido de turno** agrega la tabla `pedidos` y la columna
+`tenants.alert_email` (migración `0004_spotty_tyger_tiger.sql`). **Todavía NO
+está aplicada.**
+
+El orden importa y no es negociable, porque el push a `main` deployea solo:
+
+```bash
+pnpm db:migrate     # 1. PRIMERO la migración (es aditiva, el código viejo sigue andando)
+pnpm db:seed        # 2. habilita `tomar_pedido` en las 3 demos
+git push origin main  # 3. recién ahí el deploy
+```
+
+**Si deployás antes de migrar, se cae TODO el chat, no solo el panel.** Verificado
+en local: `findActiveTenantWithUsage` hace `select()` de la tabla entera, así que
+en cuanto el código nuevo pide `tenants.alert_email` y la columna no existe,
+Postgres tira `42703` y cada `/v1/chat` responde 500. Las 3 demos mudas.
+
 ### 1. LO PRIMERO: mandar la demo del rubro a 20 prospectos
 
 El arsenal está completo: sitio propio con bot calificador, tres demos que

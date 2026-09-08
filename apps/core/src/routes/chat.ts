@@ -99,6 +99,8 @@ chatRoute.post('/', async (c) => {
     const tools = buildTools(tenant.enabledTools, {
       tenantId: tenant.id,
       tenantSlug: tenant.slug,
+      tenantName: tenant.name,
+      alertEmail: tenant.alertEmail,
       sessionId,
     })
 
