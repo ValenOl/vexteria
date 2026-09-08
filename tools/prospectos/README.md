@@ -41,6 +41,28 @@ no aporta nada para prospectar: por eso no están en la máscara.
    usa cualquiera y la factura llega igual.
 5. Al `.env` de la raíz: `GOOGLE_PLACES_API_KEY=...`
 
+## Los dos pasos
+
+**Google Maps publica casi siempre el FIJO del local.** El WhatsApp está en la
+web del negocio, en el botón flotante de la esquina. Por eso hay dos scripts:
+
+```bash
+node buscar-negocios.mjs     # 1. la lista desde Places
+node buscar-whatsapp.mjs     # 2. entra a cada web y busca el WhatsApp
+```
+
+Medido el 2026-09-08 sobre 1.790 negocios de Córdoba: **237 tenían celular en
+Maps y aparecieron 174 más en las webs.** El segundo paso casi duplica los
+contactos útiles.
+
+El segundo marca la confianza: `movil` y `web-alta` salen de un enlace de
+WhatsApp real; **`web-media` sale de un número suelto cerca de la palabra
+"WhatsApp" y hay que verificarlo a ojo.** Los que fallan quedan anotados con el
+motivo (`web-HTTP 403`, `web-timeout`), como pasó a mano en la ronda 1.
+
+Esto **no es scraping de Google**: es leer el botón de contacto que el propio
+negocio publicó para que lo contacten.
+
 ## Uso
 
 ```bash

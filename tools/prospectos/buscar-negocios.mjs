@@ -58,6 +58,28 @@ const CENTRO = { latitude: -31.4201, longitude: -64.1888 }
 const RADIO_M = Number(arg('radio', 25000))
 const MAX_PAGINAS = Number(arg('max-paginas', 3))
 
+/**
+ * Centro + radio a rectángulo.
+ *
+ * `locationRestriction` de searchText **no acepta círculos**, solo rectángulos
+ * (el círculo va en `locationBias`, que sugiere en vez de limitar). Y para
+ * prospectar hay que limitar de verdad: sugerir deja entrar un dentista de
+ * Rosario si al algoritmo le parece relevante.
+ *
+ * Un grado de latitud son ~111,32 km en cualquier lado; uno de longitud se
+ * achica con el coseno de la latitud, y en Córdoba (-31,4°) son ~95 km.
+ */
+function rectangulo({ latitude, longitude }, radioM) {
+  const dLat = radioM / 111_320
+  const dLng = radioM / (111_320 * Math.cos((latitude * Math.PI) / 180))
+  return {
+    low: { latitude: latitude - dLat, longitude: longitude - dLng },
+    high: { latitude: latitude + dLat, longitude: longitude + dLng },
+  }
+}
+
+const ZONA_BUSQUEDA = rectangulo(CENTRO, RADIO_M)
+
 /* La máscara define qué se paga. Teléfono y web son SKU Enterprise
    (USD 35/1000), con 5.000 llamadas gratis por mes. Pedir `rating` o
    reseñas encarece sin aportar nada para prospectar: no van. */
@@ -87,7 +109,7 @@ async function buscar(textQuery, pageToken) {
       textQuery,
       languageCode: 'es',
       regionCode: 'AR',
-      locationRestriction: { circle: { center: CENTRO, radius: RADIO_M } },
+      locationRestriction: { rectangle: ZONA_BUSQUEDA },
       ...(pageToken ? { pageToken } : {}),
     }),
   })
