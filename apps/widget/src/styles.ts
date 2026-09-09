@@ -100,7 +100,12 @@ export const css = `
 }
 .teaser__x svg { width: 11px; height: 11px; }
 @keyframes teaser-in { from { opacity: 0; transform: translateY(6px); } }
-@media (max-width: 480px) { .teaser { display: none; } }
+/* Con el dedo, una ✕ de 20px es imposible de acertar. La caja crece, el
+   circulito de color se queda igual. */
+@media (pointer: coarse) {
+  .teaser__x { width: 26px; height: 26px; top: -11px; right: -7px; }
+  .teaser__x svg { width: 12px; height: 12px; }
+}
 
 /* ── Panel ────────────────────────────────────────────────────── */
 .panel {
@@ -318,6 +323,16 @@ export const css = `
     min-height: 0;
   }
   .launcher { align-self: flex-end; flex-shrink: 0; }
+  /* El anzuelo TAMBIEN va en celular. Estaba en display:none y por eso el chat
+     era un botoncito mudo justo para el 100% del trafico que llega de
+     Instagram. Se lo ancla a la derecha (si no, el align-items: stretch del
+     .root se lo lleva a todo el ancho) y se le pone un techo relativo para que
+     en pantallas de 320px siga entrando con margen. */
+  .teaser {
+    align-self: flex-end;
+    max-width: min(250px, calc(100vw - 88px));
+    flex-shrink: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
