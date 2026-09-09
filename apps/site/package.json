@@ -13,5 +13,9 @@
     "@vercel/analytics": "^2.0.1",
     "@vexteria/site-kit": "workspace:*",
     "astro": "^7.2.10"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.10",
+    "typescript": "^5.9.3"
   }
 }
