@@ -20,6 +20,13 @@
 import Head from '@vexteria/site-kit/Head.astro'
 import ChatWidget from '@vexteria/site-kit/ChatWidget.astro'
 import AskChip from '@vexteria/site-kit/AskChip.astro'
+/**
+ * Vercel Web Analytics. Va SOLO acá, no en site-kit: las demos son negocios
+ * ficticios y no se miden. Sin esto no había forma de saber si un anuncio traía
+ * gente — solo se veían las conversaciones, o sea el final del embudo.
+ * El desglose por utm_source sale gratis del referrer de cada pageview.
+ */
+import Analytics from '@vercel/analytics/astro'
 
 const TENANT = 'vexteria'
 
@@ -110,9 +117,11 @@ const JSON_LD = {
     title="Vexter IA · Asistentes que contestan a cualquier hora"
     description="Un asistente de IA que responde consultas, cotiza y agenda turnos las 24 horas. Se pone en la web que ya tenés y arranca el mismo día. Probá las tres demos, contestan de verdad."
     fonts={FUENTES}
+    image="/img/og-vexter.png"
   />
   <link rel="canonical" href="https://vexter.com.ar/" />
   <script type="application/ld+json" set:html={JSON.stringify(JSON_LD)} is:inline />
+  <Analytics />
 </head>
 
 <body>

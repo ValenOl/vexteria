@@ -10,7 +10,8 @@
     "typecheck": "astro check"
   },
   "dependencies": {
-    "astro": "^7.2.10",
-    "@vexteria/site-kit": "workspace:*"
+    "@vercel/analytics": "^2.0.1",
+    "@vexteria/site-kit": "workspace:*",
+    "astro": "^7.2.10"
   }
 }
