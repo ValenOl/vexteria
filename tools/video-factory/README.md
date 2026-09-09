@@ -74,6 +74,7 @@ ignorados por git.
 |---|---|---|
 | `story` | 1080x1920 | Stories y reels |
 | `feed`  | 1080x1350 | Publicación en el feed |
+| `tarjeta` | 1200x630 | Foto quieta: el og:image del sitio |
 
 **No se recorta el story para hacer el feed.** Se re-renderiza: el contenido
 queda del mismo tamaño y lo que se comprime es el aire. Recortar borra
@@ -83,6 +84,40 @@ contenido, y en la prueba del 2026-09-07 se comía el remate del video.
 `--alto-abajo`): son las zonas que tapa la interfaz de Instagram con el nombre
 de usuario y el "Enviar mensaje". Sin ese margen, el `vexter.com.ar` del cierre
 queda debajo de la barra y no lo lee nadie.
+
+## La tarjeta de compartir (og:image)
+
+`tarjeta.html` es la unica pieza **quieta** de la fabrica: no tiene `?t=` porque
+no hay nada que animar. Es la imagen que muestran WhatsApp, Instagram y Meta
+cuando alguien comparte el link de vexter.com.ar.
+
+```bash
+node render.mjs --html=tarjeta.html --f=tarjeta \
+  --out=../../apps/site/public/img/og-vexter.png
+```
+
+El modo foto saca **un solo cuadro** y no pasa por ffmpeg. `--out` es relativo a
+esta carpeta y por defecto va a `salida/`; para la tarjeta apunta a
+`apps/site/public/`, porque ese PNG **se versiona** igual que el HTML: sin el
+archivo en el deploy no hay preview.
+
+Se cablea en `packages/site-kit/src/Head.astro` con la prop `image`, que **no
+tiene default**. Es a proposito: ese componente lo comparten el sitio propio y
+las tres demos, y una demo con la tarjeta de Vexter deja de parecer el negocio
+que dice ser.
+
+Las trampas, todas verificadas:
+
+- `og:image` tiene que ser una **URL absoluta**. Head.astro la arma con
+  `Astro.site`. Un path relativo no lo resuelve ningun crawler y la preview
+  no aparece.
+- **Menos de 300 KB.** WhatsApp con una imagen pesada no muestra nada. El modo
+  foto avisa por consola si se pasa.
+- **Se lee a 300px de ancho**, que es como la muestra WhatsApp: un cuarto de
+  1200. Por eso hay solo tres cosas (marca, titular, dominio) y el titular va
+  en 92px.
+- Antes de esto no habia `og:image`, asi que Meta escaneaba la pagina y elegia
+  sola: salia la foto de `valentin.webp`, borrosa, en cada mensaje frio.
 
 ## Regla de contenido
 

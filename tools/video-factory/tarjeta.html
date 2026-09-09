@@ -1,0 +1,110 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vexter · Tarjeta de compartir</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap">
+<style>
+  /* ───────────────────────────────────────────────────────────────
+     La tarjeta de compartir (og:image), 1200x630.
+
+     Es la unica pieza QUIETA de la fabrica: no tiene ?t= porque no
+     hay nada que animar. Se saca con el modo foto de render.mjs:
+
+       node render.mjs --html=tarjeta.html --f=tarjeta \
+         --out=../../apps/site/public/img/og-vexter.png
+
+     Regla de oro acá: WhatsApp la muestra a 300px de ancho, o sea
+     un CUARTO de esto. Todo lo que no se lea achicado 4 veces
+     sobra. Por eso hay tres cosas y nada mas: marca, titular y
+     dominio. El mismo copy de la home, sin inventar nada nuevo.
+     ─────────────────────────────────────────────────────────────── */
+  :root {
+    --noche: #0a0b0f;
+    --tinta: #f7f7f8;
+    --acento: #4f46e5;
+    --amanecer: #e8a33d;
+    --tenue: #7c8291;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { background: var(--noche); }
+  body {
+    width: 1200px; height: 630px;
+    font-family: "Inter Tight", "Segoe UI", system-ui, sans-serif;
+    color: var(--tinta);
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* El amanecer que empieza, apenas insinuado abajo. Es la firma visual del
+     sitio; mas fuerte que esto se come el contraste del dominio. */
+  .amanecer {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, transparent 46%, rgba(232,163,61,.10) 78%, rgba(232,163,61,.30) 100%);
+  }
+  /* Y el halo del acento arriba a la derecha, como en el hero. */
+  .halo {
+    position: absolute; top: -220px; right: -160px;
+    width: 620px; height: 620px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(79,70,229,.42) 0%, transparent 68%);
+  }
+
+  .lienzo {
+    position: absolute; inset: 0;
+    padding: 62px 72px;
+    display: flex; flex-direction: column;
+  }
+
+  .barra { display: flex; justify-content: space-between; align-items: baseline; }
+  .marca { font-family: var(--mono); font-size: 27px; letter-spacing: .22em; color: var(--tenue); }
+  .marca b { color: var(--tinta); font-weight: 500; }
+  .reloj { font-family: var(--mono); font-size: 27px; color: var(--amanecer); letter-spacing: .06em; }
+
+  /* 92px es el minimo que sigue siendo legible cuando WhatsApp lo baja a 300px
+     de ancho. Probalo achicando la ventana al 25%: si ahi no se lee, no se lee. */
+  .titulo {
+    margin-top: auto;
+    font-family: "Instrument Serif", Georgia, serif;
+    font-size: 92px; line-height: 1.04; letter-spacing: -.015em;
+  }
+  .titulo em { font-style: italic; color: #a5a0ff; }
+
+  .pie {
+    margin-top: 44px;
+    display: flex; justify-content: space-between; align-items: center;
+    /* El gap es el seguro: aunque la bajada crezca, nunca puede llegar a
+       tocar el dominio. Antes de tocarlo, corta en dos lineas. */
+    gap: 56px;
+    border-top: 1px solid rgba(247,247,248,.18);
+    padding-top: 26px;
+  }
+  /* El dominio no se achica ni se parte: es la unica llamada a la accion. */
+  .url {
+    font-family: var(--mono); font-size: 38px; letter-spacing: .04em;
+    color: var(--tinta); flex-shrink: 0; white-space: nowrap;
+  }
+  /* Texto secundario. Alineado a la derecha para que, si algun dia cae en dos
+     lineas, el bloque siga cerrando contra el borde y no quede desflecado. */
+  .nota { font-size: 24px; line-height: 1.35; color: var(--tenue); text-align: right; }
+</style>
+
+<body>
+  <div class="amanecer"></div>
+  <div class="halo"></div>
+
+  <div class="lienzo">
+    <div class="barra">
+      <span class="marca">VEXTER<b>.</b></span>
+      <span class="reloj">03:47</span>
+    </div>
+
+    <h1 class="titulo">Tu negocio duerme.<br>Las consultas <em>no</em>.</h1>
+
+    <div class="pie">
+      <span class="url">vexter.com.ar</span>
+      <span class="nota">Asistentes que contestan a cualquier hora</span>
+    </div>
+  </div>
+</body>

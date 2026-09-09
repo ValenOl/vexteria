@@ -18,9 +18,28 @@ interface Props {
   /** Las demos no se indexan: son negocios ficticios (§7). */
   noindex?: boolean
   favicon?: string
+  /**
+   * Tarjeta de compartir (og:image), 1200x630. Path desde la raiz del sitio o
+   * URL completa.
+   *
+   * SIN DEFAULT a proposito. Si acá pusiera la tarjeta de Vexter, las tres
+   * demos compartirian la marca de Vexter en WhatsApp y dejarian de parecer el
+   * negocio que dicen ser, que es todo el punto de una demo. Cada sitio pone
+   * la suya o no pone ninguna.
+   */
+  image?: string
 }
 
-const { title, description, fonts, noindex = false, favicon = '/favicon.svg' } = Astro.props
+const { title, description, fonts, noindex = false, favicon = '/favicon.svg', image } = Astro.props
+
+/**
+ * og:image y og:url tienen que ser ABSOLUTAS: los crawlers de WhatsApp, Meta y
+ * Twitter no resuelven paths relativos y directamente no muestran la preview.
+ * `Astro.site` es el dominio de cada sitio, y esta configurado en los cuatro.
+ */
+const base = Astro.site ?? new URL(Astro.url.origin)
+const canonica = new URL(Astro.url.pathname, base).href
+const imagenAbs = image ? new URL(image, base).href : null
 ---
 
 <meta charset="utf-8" />
@@ -45,3 +64,14 @@ const { title, description, fonts, noindex = false, favicon = '/favicon.svg' } =
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:type" content="website" />
+<meta property="og:url" content={canonica} />
+{
+  imagenAbs && (
+    <>
+      <meta property="og:image" content={imagenAbs} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta name="twitter:card" content="summary_large_image" />
+    </>
+  )
+}

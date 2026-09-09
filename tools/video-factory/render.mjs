@@ -11,6 +11,10 @@
  *   node render.mjs --html=el-turno.html --f=story --dur=12 --fps=15
  *   node render.mjs --html=el-turno.html --f=feed
  *
+ * Y el modo foto, para las piezas quietas (la tarjeta de compartir): un solo
+ * cuadro, sin ffmpeg, a donde le digas.
+ *   node render.mjs --html=tarjeta.html --f=tarjeta --out=../../apps/site/public/img/og-vexter.png
+ *
  * Requiere Chrome de Windows (las fuentes buenas estan ahi, no en WSL) y
  * ffmpeg en ~/.local/bin.
  */
@@ -18,7 +22,7 @@ import { execFile, execFileSync, execSync } from 'node:child_process'
 import { promisify } from 'node:util'
 
 const correr = promisify(execFile)
-import { mkdirSync, rmSync, existsSync } from 'node:fs'
+import { mkdirSync, rmSync, existsSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import os from 'node:os'
@@ -41,12 +45,20 @@ const fps = Number(arg('fps', 30))
 /** Cuantos Chrome a la vez. Mas de 6 no acelera y empieza a tirar timeouts. */
 const paralelo = Number(arg('jobs', 4))
 
-const ALTO = { story: 1920, feed: 1350 }
-if (!ALTO[formato]) throw new Error(`formato invalido: ${formato} (story | feed)`)
-if (!existsSync(CHROME)) throw new Error(`no encuentro Chrome en ${CHROME}`)
-if (!existsSync(FFMPEG)) throw new Error(`no encuentro ffmpeg en ${FFMPEG}`)
+/** ancho x alto de cada formato. `tarjeta` es la unica que no es video. */
+const MEDIDA = { story: [1080, 1920], feed: [1080, 1350], tarjeta: [1200, 630] }
+/** Las piezas quietas salen en un solo cuadro y no pasan por ffmpeg. */
+const QUIETAS = new Set(['tarjeta'])
 
-const alto = ALTO[formato]
+if (!MEDIDA[formato]) {
+  throw new Error(`formato invalido: ${formato} (${Object.keys(MEDIDA).join(' | ')})`)
+}
+if (!existsSync(CHROME)) throw new Error(`no encuentro Chrome en ${CHROME}`)
+if (!QUIETAS.has(formato) && !existsSync(FFMPEG)) {
+  throw new Error(`no encuentro ffmpeg en ${FFMPEG}`)
+}
+
+const [ancho, alto] = MEDIDA[formato]
 const total = Math.round(dur * fps)
 const frames = join(AQUI, '.frames', formato)
 const salida = join(AQUI, 'salida')
@@ -68,9 +80,8 @@ const aWin = (p) => execSync(`wslpath -w ${JSON.stringify(p)}`).toString().trim(
 
 const urlBase = aFileUrl(resolve(AQUI, html))
 
-function capturar(i) {
+function capturar(i, destino = join(frames, `f-${String(i).padStart(4, '0')}.png`)) {
   const t = (i / fps).toFixed(4)
-  const destino = join(frames, `f-${String(i).padStart(4, '0')}.png`)
   return correr(
     CHROME,
     [
@@ -82,12 +93,27 @@ function capturar(i) {
       // Google y el texto aparece con la tipografia de reemplazo.
       '--virtual-time-budget=5000',
       `--user-data-dir=${aWin(join(os.tmpdir(), `vexter-chrome-${i % paralelo}`))}`,
-      `--window-size=1080,${alto}`,
+      `--window-size=${ancho},${alto}`,
       `--screenshot=${aWin(destino)}`,
       `${urlBase}?t=${t}&f=${formato}`,
     ],
     { stdio: 'ignore', timeout: 60000 },
   )
+}
+
+/* ── Modo foto ────────────────────────────────────────────────────────────
+   Una pieza quieta es un cuadro y nada mas. Sale a --out, que por defecto es
+   salida/ pero para la tarjeta apunta a apps/site/public/: ese PNG se versiona
+   igual que el HTML, porque el og:image tiene que existir en el deploy. */
+if (QUIETAS.has(formato)) {
+  const destino = resolve(AQUI, arg('out', join(salida, `${html.replace(/\.html$/, '')}.png`)))
+  mkdirSync(dirname(destino), { recursive: true })
+  await capturar(0, destino)
+  const kb = (statSync(destino).size / 1024).toFixed(1)
+  console.log(`Listo: ${destino} · ${kb} KB`)
+  // WhatsApp no muestra la preview si la imagen pesa de mas.
+  if (Number(kb) > 300) console.warn('OJO: pasa los 300 KB. Achicala antes de subirla.')
+  process.exit(0)
 }
 
 console.log(`Renderizando ${total} cuadros · ${formato} 1080x${alto} · ${fps}fps`)
