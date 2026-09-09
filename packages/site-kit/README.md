@@ -24,10 +24,11 @@ que ya estaba fijado por una decisión** y por lo tanto no puede variar:
 | `DemoNotice.astro` | §7: regla de honestidad, innegociable |
 | `AskChip.astro` | Contrato del widget: `data-vexter-ask` |
 | `Head.astro` | Misma estructura de SEO para todos |
+| `MapEmbed.astro` | G: el cliente pasa la dirección, nadie copia un iframe |
 
 El resto espera. Con un solo ejemplo no se diseña una buena abstracción: queda
 con la forma del primer sitio metida adentro. Se construye el segundo sitio a
 mano, se mira **qué se duplicó de verdad**, y recién eso se extrae.
 
 Si esto empieza a llenarse de opciones y banderas, algo salió mal. No es un
-framework. Son cuatro componentes.
+framework. Son cinco componentes.
