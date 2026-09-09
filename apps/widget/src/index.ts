@@ -97,6 +97,34 @@ function detectarOrigen(): string | undefined {
   }
 }
 
+/**
+ * Un id unico, con red de contencion.
+ *
+ * `crypto.randomUUID` solo existe en contextos seguros y desde navegadores
+ * relativamente nuevos: falta en http:// y en los WebView viejos de Android.
+ * Como esta es la UNICA fuente del id de sesion y se llama desde el
+ * constructor, sin este fallback el widget entero no monta — ni launcher, ni
+ * anzuelo, nada. El formato exacto no importa: al core le llega una cadena.
+ */
+function uuid(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID()
+    }
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const b = crypto.getRandomValues(new Uint8Array(16))
+      // Los bits de version (4) y variante, para que siga siendo un UUID valido.
+      b[6] = (b[6]! & 0x0f) | 0x40
+      b[8] = (b[8]! & 0x3f) | 0x80
+      const hex = Array.from(b, (n) => n.toString(16).padStart(2, '0')).join('')
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+    }
+  } catch {
+    /* al ultimo recurso */
+  }
+  return `x-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+}
+
 function sessionKey(tenant: string): string {
   return `vexter:session:${tenant}`
 }
@@ -108,7 +136,7 @@ function getSessionId(tenant: string): string {
   } catch {
     // Modo incógnito, cookies bloqueadas, iframe restringido: la conversación
     // funciona igual, solo que no sobrevive al refresh. Nunca romper por esto.
-    return crypto.randomUUID()
+    return uuid()
   }
   return newSessionId(tenant)
 }
@@ -122,7 +150,7 @@ function getSessionId(tenant: string): string {
  * reiniciar.
  */
 function newSessionId(tenant: string): string {
-  const fresh = crypto.randomUUID()
+  const fresh = uuid()
   try {
     localStorage.setItem(sessionKey(tenant), fresh)
   } catch {
@@ -151,6 +179,12 @@ class VexterChat {
   private teaser: HTMLDivElement | null = null
   /** Lo que pidio la pagina antes de que el widget estuviera listo. `''` = solo abrir. */
   private pending: string | null = null
+  /** La config nunca llego, ni con reintentos. */
+  private caido = false
+  /** Se pinto el panel de emergencia: hay UI, pero no hay con quien hablar. */
+  private degradado = false
+  /** El evento de apertura se manda una sola vez por carga, no por toggle. */
+  private aperturaAvisada = false
   /** Se resuelve una sola vez, al cargar: despues la navegacion lo ensuciaria. */
   private readonly origen = detectarOrigen()
 
@@ -178,17 +212,71 @@ class VexterChat {
     this.exposeApi()
     this.trackViewport()
 
-    try {
-      const res = await fetch(`${this.boot.apiBase}/v1/config/${this.boot.tenant}`)
-      if (!res.ok) throw new Error(`config ${res.status}`)
-      this.config = (await res.json()) as TenantPublicConfig
-    } catch (err) {
+    this.config = await this.loadConfig()
+
+    if (!this.config) {
       // Sin config no hay widget. Se falla en silencio para el visitante —
       // un cartel de error en la web de un cliente es peor que no mostrar nada.
-      console.error('[vexter] no se pudo cargar la configuración', err)
+      // PERO si alguien ya toco un CTA mientras cargaba, callarse es mentirle:
+      // el boton quedaria muerto para siempre. A ese sí se le contesta.
+      this.caido = true
+      if (this.pending !== null) this.renderCaido()
       return
     }
 
+    this.render()
+  }
+
+  /**
+   * Pide la config, con dos reintentos.
+   *
+   * El caso real es el celular con datos moviles flojos: el primer fetch se
+   * cae y antes el widget se rendia ahi mismo, dejando muertos los botones
+   * [data-vexter-ask] de la landing (el listener ya estaba puesto, pero
+   * `render()` nunca corria y `pending` no se vaciaba nunca). Un 4xx sí es
+   * definitivo — el tenant no existe o esta apagado — y no se reintenta.
+   */
+  private async loadConfig(): Promise<TenantPublicConfig | null> {
+    const esperas = [0, 800, 2400]
+
+    for (let i = 0; i < esperas.length; i++) {
+      const espera = esperas[i]!
+      if (espera) await new Promise((r) => window.setTimeout(r, espera))
+
+      try {
+        const res = await fetch(`${this.boot.apiBase}/v1/config/${this.boot.tenant}`)
+        if (res.status >= 400 && res.status < 500) {
+          console.error(`[vexter] el tenant "${this.boot.tenant}" no responde (${res.status})`)
+          return null
+        }
+        if (!res.ok) throw new Error(`config ${res.status}`)
+        return (await res.json()) as TenantPublicConfig
+      } catch (err) {
+        if (i === esperas.length - 1) {
+          console.error('[vexter] no se pudo cargar la configuración', err)
+        }
+      }
+    }
+
+    return null
+  }
+
+  /**
+   * Panel de emergencia: se pinta SOLO cuando la persona pidió el chat a mano
+   * y la config nunca llegó. Dice la verdad y no finge que puede conversar.
+   */
+  private renderCaido(): void {
+    if (this.config) return
+    this.degradado = true
+    this.config = {
+      slug: this.boot.tenant,
+      name: 'Chat',
+      greeting:
+        'No me pude conectar con el asistente. Probá de nuevo en un rato, o escribinos y te contestamos.',
+      suggestions: [],
+      accentColor: '#4f46e5',
+      isDemo: false,
+    }
     this.render()
   }
 
@@ -278,7 +366,15 @@ class VexterChat {
     this.addMessage('assistant', cfg.greeting)
     this.renderChips()
 
-    this.maybeAutoOpen()
+    if (this.degradado) {
+      // Se ve el panel y se lee el problema, pero escribir no serviria de nada.
+      this.input.disabled = true
+      this.input.placeholder = 'El chat no está disponible ahora'
+      this.sendBtn.disabled = true
+      this.resetBtn.disabled = true
+    } else {
+      this.maybeAutoOpen()
+    }
 
     // Lo que se toco mientras cargaba, recien ahora se puede cumplir.
     if (this.pending !== null) {
@@ -381,16 +477,21 @@ class VexterChat {
     // Sin config todavia no hay panel ni a donde enviar: se anota y sale.
     if (!this.config) {
       this.pending = text
+      // Si ya sabemos que la config no va a llegar, al menos abrimos y lo
+      // decimos. Un CTA que no hace NADA es lo peor que puede pasar acá.
+      if (this.caido) this.renderCaido()
       return
     }
     this.toggle(true)
-    void this.send(text)
+    // En modo degradado no hay a donde mandar: el panel ya explica el problema.
+    if (!this.degradado) void this.send(text)
   }
 
   /** Abrir a secas, tolerando que el widget todavia este cargando. */
   private openChat(): void {
     if (!this.config) {
       this.pending ??= ''
+      if (this.caido) this.renderCaido()
       return
     }
     this.toggle(true)
@@ -413,12 +514,42 @@ class VexterChat {
   private toggle(force?: boolean): void {
     this.open = force ?? !this.open
     this.panel.dataset.open = String(this.open)
+    if (this.open) this.avisarApertura()
     // El anzuelo ya cumplió su función: al abrir, se va.
     if (this.open && this.teaser) this.dismissTeaser()
     // Minimizar con la pregunta abierta la dejaría esperando una respuesta que
     // nadie va a dar. Se cancela sola.
     if (!this.open) this.askReset(false)
     if (this.open) this.input.focus()
+  }
+
+  /**
+   * Avisa que alguien ABRIO el chat.
+   *
+   * Sin esto solo se sabe de la gente que llega a escribir un mensaje (recien
+   * ahi nace la fila en `conversations`), y no se puede distinguir "nadie vio
+   * el chat" de "lo vieron y no se animaron" — que es exactamente la pregunta
+   * que dejo abierta el anuncio de Instagram.
+   *
+   * Va contra `window.va`, la cola de Vercel Web Analytics que ya vive en la
+   * pagina anfitriona. El widget corre en el mismo window que el sitio (es un
+   * <script> comun, no un iframe), asi que la ve directo; que el JS venga de
+   * otro origen no cambia nada. Si el sitio no tiene analytics — las 3 demos —
+   * `va` no existe y no pasa absolutamente nada. Envuelto en try/catch porque
+   * bajo ninguna circunstancia una metrica puede impedir que el chat abra.
+   */
+  private avisarApertura(): void {
+    if (this.aperturaAvisada) return
+    this.aperturaAvisada = true
+    try {
+      const va = (window as unknown as { va?: (...args: unknown[]) => void }).va
+      va?.('event', {
+        name: 'widget_abierto',
+        data: { tenant: this.boot.tenant, origen: this.origen ?? 'directo' },
+      })
+    } catch {
+      /* la analitica nunca rompe el chat */
+    }
   }
 
   /** Muestra u oculta la pregunta de "¿seguro?" del reinicio. */
