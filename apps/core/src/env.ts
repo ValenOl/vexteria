@@ -12,7 +12,7 @@ const schema = z.object({
   /* ── Vertex AI (capa LLM, ver apps/core/src/lib/llm.ts) ────────────────────
      Se usa Vertex y no la Gemini API de AI Studio porque en Argentina esta
      última exige prepago con tarjeta antes de tocar cualquier crédito. Vertex
-     consume los créditos del Google Developer Program directo. AGENTS.md §9. */
+     consume los créditos del Google Developer Program directo. docs/decisiones.md. */
   GOOGLE_VERTEX_PROJECT: z.string().min(1),
   GOOGLE_VERTEX_LOCATION: z.string().default('us-central1'),
   /** JSON del service account, en base64. Se arma con:
@@ -26,7 +26,7 @@ const schema = z.object({
   /** Modelo por defecto. Ver AGENTS.md §4 para costos.
    *  El lite es el PRIMARIO a propósito: medido 1.4s vs 3.2s, 3x más barato, y
    *  con las preguntas reales del consultorio respondió igual de bien o mejor
-   *  (más conciso y empujando al turno). Ver decisión E en §9. */
+   *  (más conciso y empujando al turno). Ver decisión E en docs/decisiones.md. */
   VEXTER_MODEL: z.string().default('gemini-2.5-flash-lite'),
   /** Modelos de respaldo, separados por coma. Se prueban en orden.
    *  Vertex rebota con 429 (cuota) o 503 (saturación); sin respaldo, la demo

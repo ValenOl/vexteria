@@ -14,7 +14,7 @@ import { env } from '../env.js'
  * Developer Program. Vertex AI (`aiplatform.googleapis.com`) NO tiene esa
  * restricción: los mismos créditos se consumen directo, sin tarjeta. Probado
  * el 2026-09-02 (informe de facturación: $0.88 de Vertex AI cubiertos 100% por
- * el crédito). Decisión registrada en AGENTS.md §9.
+ * el crédito). Decisión registrada en docs/decisiones.md.
  *
  * El auth cambia: Vertex usa service account, no API key. El JSON de la cuenta
  * de servicio viaja en `GOOGLE_VERTEX_CREDENTIALS_B64` (base64) para no pelear
