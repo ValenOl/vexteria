@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "typecheck": "turbo run typecheck",
+    "typecheck": "node scripts/guardia-checks.mjs && turbo run typecheck",
+    "guardia:checks": "node scripts/guardia-checks.mjs",
     "db:generate": "pnpm --filter @vexteria/db generate",
     "db:migrate": "pnpm --filter @vexteria/db migrate",
     "db:studio": "pnpm --filter @vexteria/db studio",
