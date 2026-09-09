@@ -28,9 +28,15 @@ interface Props {
    * la suya o no pone ninguna.
    */
   image?: string
+  /**
+   * Texto alternativo de la tarjeta, para lectores de pantalla. Si no se pasa
+   * cae en `title`, que es lo que la tarjeta dice de todas formas. Un alt
+   * vacio es peor que uno redundante: el lector no anuncia nada.
+   */
+  imageAlt?: string
 }
 
-const { title, description, fonts, noindex = false, favicon = '/favicon.svg', image } = Astro.props
+const { title, description, fonts, noindex = false, favicon = '/favicon.svg', image, imageAlt } = Astro.props
 
 /**
  * og:image y og:url tienen que ser ABSOLUTAS: los crawlers de WhatsApp, Meta y
@@ -71,6 +77,7 @@ const imagenAbs = image ? new URL(image, base).href : null
       <meta property="og:image" content={imagenAbs} />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content={imageAlt ?? title} />
       <meta name="twitter:card" content="summary_large_image" />
     </>
   )
