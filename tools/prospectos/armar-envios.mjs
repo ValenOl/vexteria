@@ -103,7 +103,7 @@ const html = `<!doctype html>
 <p class="sub">Tocá "Abrir chat": WhatsApp se abre con el mensaje ya escrito. Vos solo apretás enviar.</p>
 <div class="aviso">
   <strong>No los mandes todos seguidos.</strong> Espaciá cada uno unos minutos.
-  Trece mensajes idénticos en cinco minutos a gente que no te tiene agendado
+  ${filas.length} mensajes idénticos en cinco minutos a gente que no te tiene agendado
   es el patrón que WhatsApp lee como spam, y lo que dispara el bloqueo es que
   te reporten. Tildá cada uno a medida que lo mandás.
 </div>
