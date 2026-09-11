@@ -54,27 +54,36 @@ El core sí levanta normal: `pnpm --filter @vexteria/core dev` en el `:3001`.
 `pnpm typecheck` completo puede irse a varios minutos. No lo mates pensando que se
 colgó, y no lo corras en loop.
 
-**3. El push NO deploya. Nunca lo hizo.** `vexteria-core` y `vexteria-site` no
-tienen integración de Git: un `git push` guarda en GitHub y nada más. Se deploya a
-mano desde la RAÍZ del monorepo:
+**3. El push SÍ deploya, y deploya los 5 proyectos de una.** Los 5 (`vexteria-core`,
+`vexteria-site` y las 3 demos) están conectados a `github/ValenOl/vexteria` en la
+branch `main`, cada uno con su `rootDirectory`. Un `git push` a `main` dispara 5
+builds de producción. No hace falta `vercel deploy` para nada: si lo corrés igual,
+deployás dos veces el mismo commit.
+
+Esta trampa estuvo escrita al revés hasta el 2026-09-11, y se "corrigió" mal una
+vez antes (el 09-05). Así que no le creas ni a este párrafo: verificalo, tarda 20
+segundos. Desde la raíz del monorepo, y cambiando el nombre del proyecto:
 
 ```bash
-npx vercel link --project vexteria-core --yes   # o vexteria-site
-npx vercel deploy --prod
+# ¿tiene Git conectado? (mirá el campo "link")
+npx vercel api /v9/projects/vexteria-core
+
+# ¿de dónde salieron los últimos deploys? (mirá "source": git o cli)
+npx vercel api '/v6/deployments?limit=10&target=production'
 ```
 
-Las 3 demos sí tienen Git conectado y deployan en cada push a `main`. En este repo
-conviven los dos mecanismos: antes de decir "ya está en prod", fijate cuál aplica a
-lo que tocaste.
+Ojo con `vercel project inspect`: es lo que se usó para concluir que NO había Git,
+y la conclusión salió mal. La fuente de verdad es la API.
 
-**Si el cambio toca la base, el orden es sagrado:**
+**Y por eso mismo, si el cambio toca la base, el orden es sagrado:**
 
 ```bash
-pnpm db:migrate            # 1. PRIMERO la base
-pnpm db:seed               # 2. si cambiaron prompts o tools de los tenants
-npx vercel deploy --prod   # 3. recién ahí el código
+pnpm db:migrate   # 1. PRIMERO la base
+pnpm db:seed      # 2. si cambiaron prompts o tools de los tenants
+git push          # 3. recién ahí el código, que deploya solo
 ```
 
+Con Git conectado esto es MÁS peligroso que antes, no menos: el push no te espera.
 Deployar antes de migrar tira TODO el chat, no solo el panel: el core hace
 `select()` de la tabla `tenants` entera, Postgres tira `42703` y cada `/v1/chat`
 responde 500.

@@ -1,0 +1,212 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vexter · 4 mitos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter+Tight:wght@500;600;700;800&display=swap">
+<style>
+  /* ───────────────────────────────────────────────────────────────
+     "4 mitos": pieza para romper OBJECIONES, no para explicar.
+     El formato MITO → sello FALSO → REALIDAD retiene porque la gente
+     se queda a ver si su duda está en la lista. Son las cuatro que
+     frenan al dueño de un negocio chico: suena a robot, hay que saber
+     de tecnología, inventa cualquier cosa, me saca el control.
+     Look brutalista: amarillo y negro, Anton en mayúsculas, sello
+     rojo que cae de golpe. Distinto a propósito de las otras piezas.
+     Cada REALIDAD es verdad hoy (verificado 2026-09-11): la
+     instalación está incluida, contesta con la info que le carga el
+     negocio, el prompt le prohíbe inventar precios o datos, y el bot
+     ANOTA el pedido: confirma el negocio.
+     Solo feed. Congelable: ?t=<segundos>&f=feed · 34 s
+       node render.mjs --html=mitos.html --f=feed --dur=34
+     ─────────────────────────────────────────────────────────────── */
+  :root {
+    --t: 0s;
+    --amarillo: #ffe14d;
+    --negro: #0d0d0f;
+    --rojo: #ff3b30;
+    --blanco: #fbf8ef;
+    --gris: #9a9aa3;
+    --display: "Anton", "Impact", "Arial Narrow", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--negro); }
+  body {
+    width: 1080px; height: 1350px; overflow: hidden; position: relative;
+    font-family: "Inter Tight", "Segoe UI", system-ui, sans-serif;
+  }
+
+  .esc {
+    position: absolute; inset: 0; padding: 90px 80px;
+    display: flex; flex-direction: column;
+    animation: vive var(--dur) linear both paused;
+    animation-delay: calc(var(--ini) - var(--t));
+  }
+  /* Corte seco con un sacudón: el lenguaje del formato "mito". */
+  @keyframes vive {
+    0%   { opacity: 0; transform: scale(1.08); }
+    2.5% { opacity: 1; transform: scale(1); }
+    97%  { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; }
+  }
+  .amarilla { background: var(--amarillo); color: var(--negro); }
+  .negra { background: var(--negro); color: var(--blanco); }
+
+  .pop {
+    animation: pop .45s cubic-bezier(.2,1.4,.35,1) both paused;
+    animation-delay: calc(var(--start) - var(--t));
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(50px); }
+    to   { opacity: 1; transform: none; }
+  }
+  /* El sello: entra enorme y se clava. */
+  .sello {
+    /* 58% y no más arriba: el mito 2 ocupa tres renglones y con 44% el
+       sello tapaba "TECNOLOGÍA", justo la palabra que importa. */
+    position: absolute; right: 70px; top: 58%;
+    padding: 12px 40px; border: 12px solid var(--rojo); border-radius: 22px;
+    color: var(--rojo); font-family: var(--display); font-size: 150px; line-height: 1;
+    letter-spacing: .02em;
+    animation: sella .38s cubic-bezier(.3,1.3,.4,1) both paused;
+    animation-delay: calc(var(--start) - var(--t));
+  }
+  @keyframes sella {
+    from { opacity: 0; transform: scale(3.2) rotate(-4deg); }
+    to   { opacity: .95; transform: scale(1) rotate(-12deg); }
+  }
+  /* Y la frase del mito queda tachada. Con fondo y no con ::after: el
+     mito ocupa dos o tres renglones, y un ::after absoluto dibujaba una
+     sola raya debajo del primero. `clone` repite el fondo en cada renglón. */
+  .tacha {
+    background: linear-gradient(var(--rojo), var(--rojo)) no-repeat 0 56% / 0% 16px;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    animation: tacha .4s ease-out both paused;
+    animation-delay: calc(var(--start) - var(--t));
+  }
+  @keyframes tacha { to { background-size: 100% 16px; } }
+
+  /* Tipografía */
+  .etiqueta {
+    align-self: flex-start;
+    font-family: var(--display); font-size: 54px; letter-spacing: .04em;
+    padding: 6px 22px; background: var(--negro); color: var(--amarillo);
+  }
+  .negra .etiqueta { background: var(--amarillo); color: var(--negro); }
+  .mito {
+    margin-top: 60px; font-family: var(--display); text-transform: uppercase;
+    font-size: 148px; line-height: .98; letter-spacing: .005em;
+  }
+  .mito q { quotes: "“" "”"; }
+  .real {
+    margin-top: 50px; font-size: 64px; font-weight: 800; line-height: 1.08; letter-spacing: -.02em;
+  }
+  .real mark {
+    background: var(--amarillo); color: var(--negro); padding: 0 .12em;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .nota { margin-top: auto; font-size: 36px; color: var(--gris); font-weight: 500; line-height: 1.35; }
+  /* "La realidad": la respuesta es lo que se tiene que leer, así que va
+     grande y centrada. Chica y arriba dejaba media pantalla negra vacía. */
+  .negra { justify-content: center; }
+  .negra .etiqueta { margin-bottom: 10px; }
+  .negra .real { font-size: 96px; line-height: 1.02; margin-top: 30px; }
+  .negra .nota { margin-top: 50px; font-size: 44px; color: #c9c9d1; }
+  .contador {
+    position: absolute; right: 80px; top: 96px;
+    font-family: var(--display); font-size: 44px; opacity: .5;
+  }
+
+  /* ── Gancho ── */
+  .gancho { justify-content: center; }
+  .gancho .mito { margin-top: 0; font-size: 170px; }
+  .gancho .real { margin-top: 44px; }
+
+  /* Burbuja para la realidad del mito 1 */
+  .burb {
+    margin-top: 44px; align-self: flex-start; max-width: 88%;
+    padding: 28px 34px; border-radius: 36px 36px 36px 8px;
+    background: #2a2b33; font-size: 40px; line-height: 1.3; font-weight: 500;
+  }
+  .burb small { display: block; margin-top: 10px; font-size: 26px; color: var(--gris); }
+
+  /* ── Cierre ── */
+  .cierre { justify-content: center; gap: 40px; }
+  .cierre .mito { margin-top: 0; font-size: 132px; }
+  .cta {
+    align-self: flex-start;
+    padding: 30px 46px; background: var(--negro); color: var(--amarillo);
+    font-family: var(--display); font-size: 62px; letter-spacing: .03em;
+    box-shadow: 12px 12px 0 var(--rojo);
+  }
+  .marca { font-size: 50px; font-weight: 800; letter-spacing: -.03em; }
+</style>
+
+<body data-f="feed">
+
+  <!-- ── 0 · 0 a 3,6 s · Gancho ─────────────────────────────────────── -->
+  <section class="esc amarilla gancho" style="--ini:-0.1s; --dur:3.7s">
+    <span class="etiqueta">Asistentes virtuales</span>
+    <h1 class="mito" style="margin-top:40px">4 mitos que te frenan</h1>
+    <p class="real pop" style="--start:1.0s">Y por qué ninguno es cierto. <mark>Mirá hasta el final.</mark></p>
+  </section>
+
+  <!-- ── Mito 1 · 3,6 a 10,2 s ─────────────────────────────────────── -->
+  <section class="esc amarilla" style="--ini:3.6s; --dur:3.2s">
+    <span class="etiqueta">Mito #1</span><span class="contador">1/4</span>
+    <p class="mito"><span class="tacha" style="--start:5.1s"><q>Suena a robot</q></span></p>
+    <span class="sello" style="--start:5.0s">FALSO</span>
+  </section>
+  <section class="esc negra" style="--ini:6.8s; --dur:3.4s">
+    <span class="etiqueta">La realidad</span>
+    <p class="real pop" style="--start:6.9s">Habla como hablás vos. <mark>Con tu tono y tus palabras.</mark></p>
+    <p class="burb pop" style="--start:7.5s">¡Hola! Sí, el sábado atendemos de 9 a 13. ¿Querés que te anote?<small>Asistente de un consultorio</small></p>
+  </section>
+
+  <!-- ── Mito 2 · 10,2 a 16,8 s ────────────────────────────────────── -->
+  <section class="esc amarilla" style="--ini:10.2s; --dur:3.2s">
+    <span class="etiqueta">Mito #2</span><span class="contador">2/4</span>
+    <p class="mito"><span class="tacha" style="--start:11.7s"><q>Tengo que saber de tecnología</q></span></p>
+    <span class="sello" style="--start:11.6s">FALSO</span>
+  </section>
+  <section class="esc negra" style="--ini:13.4s; --dur:3.4s">
+    <span class="etiqueta">La realidad</span>
+    <p class="real pop" style="--start:13.5s">Lo instalamos nosotros. <mark>Vos no tocás nada.</mark></p>
+    <p class="nota pop" style="--start:14.2s">Nos pasás la info de tu negocio y te lo dejamos andando en tu web.</p>
+  </section>
+
+  <!-- ── Mito 3 · 16,8 a 23,4 s ────────────────────────────────────── -->
+  <section class="esc amarilla" style="--ini:16.8s; --dur:3.2s">
+    <span class="etiqueta">Mito #3</span><span class="contador">3/4</span>
+    <p class="mito"><span class="tacha" style="--start:18.3s"><q>Va a inventar cualquier cosa</q></span></p>
+    <span class="sello" style="--start:18.2s">FALSO</span>
+  </section>
+  <section class="esc negra" style="--ini:20.0s; --dur:3.4s">
+    <span class="etiqueta">La realidad</span>
+    <p class="real pop" style="--start:20.1s">Contesta con <mark>tus precios y tus horarios.</mark></p>
+    <p class="nota pop" style="--start:20.8s">Está armado para no inventar. Lo que no sabe, lo dice y le pasa la consulta a tu negocio.</p>
+  </section>
+
+  <!-- ── Mito 4 · 23,4 a 30 s ──────────────────────────────────────── -->
+  <section class="esc amarilla" style="--ini:23.4s; --dur:3.2s">
+    <span class="etiqueta">Mito #4</span><span class="contador">4/4</span>
+    <p class="mito"><span class="tacha" style="--start:24.9s"><q>Me va a sacar el control</q></span></p>
+    <span class="sello" style="--start:24.8s">FALSO</span>
+  </section>
+  <section class="esc negra" style="--ini:26.6s; --dur:3.4s">
+    <span class="etiqueta">La realidad</span>
+    <p class="real pop" style="--start:26.7s">Él anota el pedido. <mark>El que confirma sos vos.</mark></p>
+    <p class="nota pop" style="--start:27.4s">Te llega por mail: quién es, qué necesita y cómo contactarlo.</p>
+  </section>
+
+  <!-- ── Cierre · 30 a 34 s ────────────────────────────────────────── -->
+  <section class="esc amarilla cierre" style="--ini:30s; --dur:4.2s">
+    <p class="marca pop" style="--start:30.1s">Vexter.</p>
+    <h2 class="mito pop" style="--start:30.3s">Probalo antes de creerlo</h2>
+    <p class="cta pop" style="--start:30.8s">vexter.com.ar →</p>
+  </section>
+
+<script>
+  const q = new URLSearchParams(location.search)
+  document.documentElement.style.setProperty('--t', (q.get('t') || 0) + 's')
+</script>

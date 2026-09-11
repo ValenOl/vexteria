@@ -37,28 +37,55 @@
 > - **Primer anuncio de Instagram corriendo** desde el 07, USD ~$1.561 ARS/día,
 >   hasta el 14 de septiembre.
 
-### 0. ⛔ DEPLOY: el push NO deploya. Nunca lo hizo.
+### 0. ⛔ DEPLOY: el push SÍ deploya, y deploya los 5 proyectos
 
-**`vexteria-core` y `vexteria-site` NO tienen integración de Git.** Verificado
-con `vercel project inspect`: no aparece sección Git, y todos los deploys del
-historial los disparó el CLI. Un `git push` guarda en GitHub y **nada más**.
+**Los 5 proyectos tienen Git conectado.** Verificado contra la API de Vercel el
+**2026-09-11**: los 5 apuntan a `github/ValenOl/vexteria`, branch `main`, cada uno
+con su `rootDirectory`.
+
+| Proyecto | rootDirectory |
+|---|---|
+| `vexteria-core` | `apps/core` |
+| `vexteria-site` | `apps/site` |
+| `vexteria-demo-odonto` | `apps/demo-odonto` |
+| `vexteria-demo-gym` | `apps/demo-gym` |
+| `vexteria-demo-inmo` | `apps/demo-inmo` |
+
+**Un `git push` a `main` dispara 5 builds de producción.** No hace falta correr
+`vercel deploy`: si lo corrés igual, deployás dos veces el mismo commit. Los
+deploys del 10 y el 11 de septiembre salieron los 5 con `source=git` y el mismo
+`sha`, y encima quedaron dos `source=cli` redundantes de `vexteria-site`.
+
+#### Esto estuvo escrito al revés dos veces. Verificalo, no le creas al doc.
+
+Hasta el 2026-09-11 este bloque decía "el push NO deploya, nunca lo hizo", y el
+09-05 ya se había "corregido" mal una vez. **La causa del error: se usó
+`vercel project inspect`, que no muestra la sección Git de estos proyectos.** La
+fuente de verdad es la API, y chequearla tarda 20 segundos:
 
 ```bash
-npx vercel link --project vexteria-core --yes   # o vexteria-site
-npx vercel deploy --prod                        # desde la RAÍZ del monorepo
+# ¿tiene Git conectado? (mirá el campo "link": type/org/repo/productionBranch)
+npx vercel api /v9/projects/vexteria-core
+
+# ¿de dónde salieron los últimos deploys? (mirá "source": git o cli)
+npx vercel api '/v6/deployments?limit=14&target=production'
 ```
 
-**Las 3 demos SÍ tienen Git conectado** y deployan en cada push a `main`. O sea
-que en este repo **conviven los dos mecanismos**: antes de decir "ya está en
-prod", fijate cuál aplica a lo que tocaste.
+Ojo también con el MCP de Vercel: da 404 para estos proyectos. Usá `vercel api`.
 
-**Y si el cambio toca la base, el orden es sagrado:**
+**Pendiente de mirar**: `vexteria-demo-odonto` aparece `CANCELED` en los deploys de
+git del 10 y el 11 de septiembre. Causa sin confirmar.
+
+**Y por eso mismo, si el cambio toca la base, el orden es sagrado:**
 
 ```bash
-pnpm db:migrate            # 1. PRIMERO la base
-pnpm db:seed               # 2. si cambiaron prompts o tools de los tenants
-npx vercel deploy --prod   # 3. recién ahí el código
+pnpm db:migrate   # 1. PRIMERO la base
+pnpm db:seed      # 2. si cambiaron prompts o tools de los tenants
+git push          # 3. recién ahí el código, que deploya solo
 ```
+
+Con Git conectado esto es **más** peligroso que con deploy manual, no menos: el
+push no te espera ni te pide confirmación. Migrá **antes** de pushear.
 
 **Si deployás antes de migrar, se cae TODO el chat, no solo el panel.**
 `findActiveTenantWithUsage` hace `select()` de la tabla `tenants` entera: si el
