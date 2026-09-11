@@ -73,19 +73,25 @@ const PRUEBAS = [
    La web salió de la lista el 2026-09-05: USD 500 de una es un golpe de caja
    que acá no se banca, y ponerle columna propia convertía en producto
    principal algo que siempre fue secundario. Sin número se puede cobrar
-   distinto según quién sea, que es lo que corresponde. */
-type Plan = {
-  nombre: string
-  detalle: string
-  setup?: string
-  mes?: string
-  nota?: string
-}
-
-const PLANES: Plan[] = [
-  { nombre: 'El asistente', detalle: 'El asistente en la web que ya tenés', setup: 'USD 150', mes: 'USD 39' },
-  { nombre: '¿No tenés web?', detalle: 'Te la hacemos, y va con el asistente adentro', nota: 'Lo vemos juntos' },
-  { nombre: 'A medida', detalle: 'Agenda conectada, WhatsApp e integraciones con tu sistema', nota: 'Lo vemos en la llamada' },
+   distinto según quién sea, que es lo que corresponde.
+   Los extras no van como filas de la misma lista: con "Lo vemos juntos" en
+   la columna del precio parecían precios escondidos. Van aparte, como lo que
+   son, y cada uno con su pregunta al bot. */
+const EXTRAS = [
+  {
+    sello: 'Si no tenés web',
+    nombre: 'Te la armamos',
+    detalle: 'Una web simple para tu negocio, con el asistente ya puesto. Te pasamos el número cerrado antes de arrancar.',
+    ask: 'No tengo web, ¿me la pueden hacer?',
+    boton: 'Contame qué necesitás',
+  },
+  {
+    sello: 'Si querés más',
+    nombre: 'Lo conectamos a lo tuyo',
+    detalle: 'Que anote en tu agenda, que conteste por WhatsApp o que hable con el sistema que ya usás.',
+    ask: 'Quiero conectarlo a mi agenda o a WhatsApp',
+    boton: 'Consultar',
+  },
 ]
 
 const JSON_LD = {
@@ -133,7 +139,7 @@ const JSON_LD = {
       <a href="#prueba">Las demos</a>
       <a href="#precio">Precio</a>
     </nav>
-    <AskChip class="btn btn--sm" ask="¿Cuánto sale?">Hablar con el bot</AskChip>
+    <AskChip class="btn btn--sm">Hablar con el bot</AskChip>
   </header>
 
   <section class="hero">
@@ -151,7 +157,7 @@ const JSON_LD = {
         mismo día.
       </p>
       <div class="hero__cta">
-        <AskChip class="btn" ask="¿Cuánto sale?">Preguntale lo que quieras</AskChip>
+        <AskChip class="btn">Preguntale lo que quieras</AskChip>
         <a class="btn btn--fantasma" href="#prueba">Ver las tres demos</a>
       </div>
       <p class="hero__nota">
@@ -268,29 +274,24 @@ const JSON_LD = {
       </p>
     </div>
 
-    <ul class="planes">
-      {PLANES.map((p) => (
+    <div class="plan">
+      <div class="plan__nombre">
+        <h3 class="d">El asistente</h3>
+        <p>El asistente en la web que ya tenés</p>
+      </div>
+      <p class="plan__n"><em>USD 150</em> + USD 39 por mes</p>
+    </div>
+
+    <ul class="extras">
+      {EXTRAS.map((x) => (
         <li>
-          <div class="planes__nombre">
-            <h3 class="d">{p.nombre}</h3>
-            <p>{p.detalle}</p>
-          </div>
-          <span class="planes__puntos" aria-hidden="true"></span>
-          <span class="planes__n">
-            {p.nota ? <em>{p.nota}</em> : <><em>{p.setup}</em> + {p.mes} por mes</>}
-          </span>
+          <p class="sello">{x.sello}</p>
+          <h3 class="d">{x.nombre}</h3>
+          <p class="extras__detalle">{x.detalle}</p>
+          <AskChip class="chip" ask={x.ask}>{x.boton}</AskChip>
         </li>
       ))}
     </ul>
-
-    <div class="ask">
-      <p class="sello">O preguntale al asistente</p>
-      <div class="ask__row">
-        <AskChip class="chip" ask="¿Cuánto sale para un consultorio chico?">¿Cuánto sale para un consultorio?</AskChip>
-        <AskChip class="chip" ask="¿Sirve si no tengo web?">¿Sirve si no tengo web?</AskChip>
-        <AskChip class="chip" ask="¿En cuánto tiempo lo tengo andando?">¿En cuánto lo tengo andando?</AskChip>
-      </div>
-    </div>
   </section>
 
   <!-- ══ Vuelve la noche: el cierre ══ -->
@@ -685,28 +686,59 @@ const JSON_LD = {
     pointer-events: none;
   }
 
-  /* ── Precio: carta con puntos guía, no grilla de tarjetas ── */
+  /* ── Precio: un solo número a la vista, y los extras aparte ── */
   .precio { padding: 90px var(--pad); border-top: 1px solid var(--line); }
-  .planes { margin: 0 0 46px; padding: 0; list-style: none; }
-  .planes li {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 6px;
+  .plan {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 24px;
     padding: 26px 0;
     border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
   }
-  .planes li:last-child { border-bottom: 1px solid var(--line); }
-  .planes__nombre h3 { margin: 0 0 4px; font-size: 27px; }
-  .planes__nombre p { margin: 0; font-size: 15px; color: var(--dim); }
-  .planes__puntos { display: none; }
-  .planes__n { font-size: 16px; color: var(--dim); white-space: nowrap; }
-  .planes__n em {
+  .plan__nombre h3 { margin: 0 0 4px; font-size: 27px; }
+  .plan__nombre p { margin: 0; font-size: 15px; color: var(--dim); }
+  /* El precio va en etiqueta: se ancla solo, sin línea que lo una al nombre. */
+  .plan__n {
+    margin: 0;
+    padding: 9px 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    font-size: 16px;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+  .plan__n em {
     font-style: normal;
     font-weight: 600;
     color: var(--ink);
   }
 
-  .ask__row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .extras {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .extras li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+  }
+  .extras .sello { margin-bottom: 10px; }
+  .extras h3 { margin: 0 0 8px; font-size: 23px; }
+  .extras__detalle { margin: 0 0 20px; font-size: 15px; color: var(--dim); }
+  /* El botón al pie aunque un texto sea más largo que el otro. */
+  .extras .chip { margin-top: auto; }
 
   /* ── El pie: vuelve la noche ── */
   .pie {
@@ -760,23 +792,8 @@ const JSON_LD = {
       padding: 44px 0;
     }
     .quien { grid-template-columns: 1.4fr .6fr; align-items: center; }
-    .planes li {
-      grid-template-columns: minmax(0, auto) 1fr minmax(0, auto);
-      align-items: baseline;
-      gap: 16px;
-    }
-    /* Los puntos guía que unen el plan con el precio. Detalle de carta de
-       restaurante: la vista sigue la línea sola. */
-    .planes__puntos {
-      display: block;
-      align-self: end;
-      height: 1px;
-      margin-bottom: 7px;
-      background-image: radial-gradient(circle, var(--dim) 1px, transparent 1px);
-      background-size: 7px 1px;
-      background-repeat: repeat-x;
-      opacity: .5;
-    }
+    .extras { grid-template-columns: 1fr 1fr; gap: 18px; }
+    .extras li { padding: 30px; }
     .pie { padding: 140px var(--pad) 48px; }
   }
 
