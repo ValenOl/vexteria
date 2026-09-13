@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Vexter · el ayudante</title>
+<!--
+  ══ EL AYUDANTE ════════════════════════════════════════════════════════════
+  El personaje de Vexter. Va en una esquina de las piezas mientras explica algo.
+  No es el protagonista: acompaña.
+
+  DISEÑO CERRADO el 2026-09-12. No se rediseña sin motivo: la idea es que la
+  gente lo reconozca. Lo que se puede tocar sin romper nada son las variables
+  de color de `.ayu` y el tamaño del contenedor.
+
+    ayudante.html?play=1    mirarlo moviendose en el navegador
+    ayudante.html?t=6.2     un instante exacto (asi lo captura render.mjs)
+    ayudante.html?f=feed    1080x1350 en vez de 1080x1920
+
+  ── Como se pega en otra pieza ──────────────────────────────────────────────
+  1. Copiar el bloque <style id="css-ayudante"> y la constante DIBUJO.
+  2. Meter el svg en un contenedor con clase `ayu`, con la posicion y el ancho
+     que haga falta. El alto sale solo por la relacion de aspecto.
+  3. Agregarle la clase `habla` mientras el personaje este hablando.
+  Ojo: si hay DOS ayudantes en la misma pieza, cada uno necesita su sufijo de
+  id (ver mas abajo, "Los id tienen que ser unicos").
+
+  ══ POR QUE ES ASI ═════════════════════════════════════════════════════════
+
+  ── Por que 2D vectorial y no 3D ────────────────────────────────────────────
+  Se probo con three.js (queda `vexter-mascota.html` como registro). Para un
+  personaje de 200 px en una esquina es pagar todo el costo sin cobrar nada:
+    - en el previo va a 6 u 8 cuadros por segundo, porque esta maquina no tiene
+      placa de video y Chrome dibuja el 3D por software
+    - suma minutos de render a cada pieza
+    - a ese tamaño no se ve el detalle, se ve la silueta
+  En vectorial es CSS: sedoso en el previo, gratis de renderizar, y se lee
+  mejor, porque son formas grandes y contrastadas.
+
+  ── La cara de pollito, y la regla que salio de ahi ─────────────────────────
+  La primera version tenia ojos en capsulas VERTICALES y una boca chica y
+  ovalada. Leia como cara de pollito, y el motivo es concreto: una boca chica y
+  redonda debajo de dos ojos verticales se interpreta como PICO.
+  REGLA: la boca tiene que ser MAS ANCHA que la separacion entre los ojos.
+  Aca los ojos estan separados 56 y la boca mide 74.
+
+  ── Por que el cuerpo se lee como cuerpo ────────────────────────────────────
+  Dos cosas, y las dos importan:
+    - es bastante mas ANGOSTO que la cabeza (96 contra 192 en los hombros)
+    - arranca en y=166, METIDO 18 px por debajo del casco
+  Con un cuerpo ancho y apoyado en el borde, el muñeco parecia dos cabezas
+  apiladas. El ensanche hacia abajo (96 -> 112) es lo que le da pie firme.
+
+  ── Lo que se descarto, para no volver a proponerlo ─────────────────────────
+  OJOS   b) barras horizontales, mas tecnico  ·  c) visor de una franja
+         Gano (a) redondos con brillito: el negocio vende confianza a alguien
+         que desconfia de un bot, y los ojos redondos son los que mas desarman.
+  BOCAS  2) ovalo ancho  ·  3) sonrisa gruesa que no abre  ·  4) media luna de
+         contorno. Gano (1) la media luna LLENA, porque los ojos son circulos
+         llenos: una boca de contorno mete dos lenguajes en la misma cara.
+  Tambien se descarto la boca de rectangulo redondeado: leia como widget.
+
+  ── El detalle del que depende que parezca que habla ────────────────────────
+  La media luna se abre con un scaleY cuyo origen esta ARRIBA (50% 6%): el
+  techo queda quieto y la boca baja, como una mandibula. Escalada desde el
+  centro, la boca "late" en vez de abrirse y se nota enseguida.
+
+  ── La trampa del fill-mode ─────────────────────────────────────────────────
+  Las animaciones de ENTRADA van `both`; las de SALIDA, `forwards`. Nunca
+  `both` en una salida: `both` rellena tambien HACIA ATRAS, y como la salida
+  arranca en opacity:1, ese 1 le pisa la opacidad a la entrada desde el segundo
+  cero y se ven TODOS los globos apilados.
+
+  ── Determinismo ────────────────────────────────────────────────────────────
+  Todas las animaciones van `paused` con delay negativo contra --t. El mismo
+  ?t= da siempre el mismo cuadro, que es lo que la fabrica necesita para que el
+  mismo comando de el mismo video dentro de un año.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&display=swap">
+
+<style id="css-ayudante">
+/* ══ EL AYUDANTE ══ Bloque autocontenido. Se copia tal cual a otra pieza. ══ */
+.ayu{
+  --ayu-t: var(--t, 0s);
+  --piel-a:#FFFFFF; --piel-b:#CFD9E6;   /* carcasa, de arriba a abajo */
+  --visor-a:#1A212B; --visor-b:#0A0F16; /* la pantalla */
+  --luz:#6FE9FF;                        /* ojos y boca */
+  position:relative; display:block; width:260px; aspect-ratio:280/350;
+}
+.ayu svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+
+/* flotar: dos ondas de periodo distinto, para que no se note el bucle */
+.ayu .todo{
+  transform-origin:50% 78%;
+  animation: ayuFlota 3.4s cubic-bezier(.45,0,.55,1) infinite paused,
+             ayuLadea 5.7s cubic-bezier(.45,0,.55,1) infinite paused;
+  animation-delay: calc(-1 * var(--ayu-t)), calc(-1 * var(--ayu-t));
+}
+@keyframes ayuFlota{ 0%,100%{ translate:0 0 } 50%{ translate:0 -12px } }
+@keyframes ayuLadea{ 0%,100%{ rotate:-2.2deg } 50%{ rotate:2.2deg } }
+
+/* la cabeza va con retardo: se queda atras y llega despues. Eso da peso. */
+.ayu .cabeza{
+  transform-box:fill-box; transform-origin:50% 92%;
+  animation: ayuCabeza 5.7s cubic-bezier(.45,0,.55,1) infinite paused;
+  animation-delay: calc(-.28s - var(--ayu-t));
+}
+@keyframes ayuCabeza{ 0%,100%{ rotate:2deg } 50%{ rotate:-2deg } }
+
+/* los bracitos, con mas retardo todavia */
+.ayu .brazo{
+  transform-box:fill-box; transform-origin:50% 8%;
+  animation: ayuBrazo 3.4s cubic-bezier(.45,0,.55,1) infinite paused;
+  animation-delay: calc(-.34s - var(--ayu-t));
+}
+@keyframes ayuBrazo{ 0%,100%{ rotate:-4deg } 50%{ rotate:4deg } }
+.ayu .brazo.der{ animation-name: ayuBrazoD }
+@keyframes ayuBrazoD{ 0%,100%{ rotate:4deg } 50%{ rotate:-4deg } }
+
+/* la sombra late al reves que el flote: es lo que lo apoya en el piso */
+.ayu .sombra{
+  transform-box:fill-box; transform-origin:50% 50%;
+  animation: ayuSombra 3.4s cubic-bezier(.45,0,.55,1) infinite paused;
+  animation-delay: calc(-1 * var(--ayu-t));
+}
+@keyframes ayuSombra{ 0%,100%{ scale:1 1; opacity:.45 } 50%{ scale:.84 1; opacity:.26 } }
+
+/* parpadeo: rapido, y cada tanto DOBLE. El doble es lo que lo hace parecer
+   vivo en vez de un reloj. */
+.ayu .ojo{
+  transform-box:fill-box; transform-origin:50% 50%;
+  animation: ayuParpadea 4.1s linear infinite paused;
+  animation-delay: calc(-1 * var(--ayu-t));
+}
+@keyframes ayuParpadea{
+  0%,88%,100%{ scale:1 1 }
+  90.5%      { scale:1 .10 }
+  93%        { scale:1 1 }
+  95%        { scale:1 .10 }
+  97%        { scale:1 1 }
+}
+
+/* la mirada se corre despacio */
+.ayu .mirada{
+  animation: ayuMira 7.3s cubic-bezier(.5,0,.5,1) infinite paused;
+  animation-delay: calc(-1 * var(--ayu-t));
+}
+@keyframes ayuMira{
+  0%,100%{ translate:0 0 }
+  22%    { translate:6px -2px }
+  55%    { translate:-6px 2px }
+  78%    { translate:2px 3px }
+}
+
+/* ── La boca ──────────────────────────────────────────────────────────────
+   Quieta: una sonrisa ANCHA. Hablando: una media luna llena que se abre.
+   El origen del scaleY esta ARRIBA (50% 6%) a proposito: el techo queda quieto
+   y la boca baja, como una mandibula. Desde el centro, late en vez de abrirse. */
+.ayu .boca-habla{ opacity:0; transform-box:fill-box; transform-origin:50% 6% }
+.ayu.habla .boca-quieta{ opacity:0 }
+.ayu.habla .boca-habla{
+  opacity:1;
+  animation: ayuHabla .27s cubic-bezier(.4,0,.6,1) infinite paused;
+  animation-delay: calc(-1 * var(--ayu-t));
+}
+@keyframes ayuHabla{ 0%,100%{ scale:1 .16 } 45%{ scale:.96 1 } }
+
+/* Cabecea apenas mientras habla. Son 3 px, casi nada, pero es lo que separa
+   "se le mueve la boca" de "esta hablando". */
+.ayu.habla .cabeza{
+  animation: ayuCabeza 5.7s cubic-bezier(.45,0,.55,1) infinite paused,
+             ayuCabecea .52s cubic-bezier(.4,0,.6,1) infinite paused;
+  animation-delay: calc(-.28s - var(--ayu-t)), calc(-1 * var(--ayu-t));
+}
+@keyframes ayuCabecea{ 0%,100%{ translate:0 -1.5px } 50%{ translate:0 1.5px } }
+</style>
+
+<style>
+/* ── Lo de esta pagina de muestra. NO es parte del ayudante. ────────────── */
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{ --t:0s; --negro:#08090B; --cyan:#00E5FF; --gris:#79818F }
+  html,body{ background:var(--negro); font-family:'Inter Tight',system-ui,sans-serif }
+  #escena{ position:relative; width:1080px; height:1920px; overflow:hidden; background:var(--negro) }
+  body.feed #escena{ height:1350px }
+  .fondo{ position:absolute; inset:0;
+    background:
+      radial-gradient(40% 26% at 26% 28%, #00E5FF22 0%, transparent 70%),
+      radial-gradient(38% 24% at 74% 64%, #7C6BFF1E 0%, transparent 70%),
+      #08090B }
+
+  .titular{ position:absolute; left:76px; top:190px; width:820px;
+    font-size:100px; line-height:1.04; font-weight:700; letter-spacing:-.04em; color:#F4F7FB }
+  .titular b{ color:var(--cyan) }
+  body.feed .titular{ top:120px; font-size:86px }
+
+  .rincon{ position:absolute; left:64px; bottom:150px; display:flex; align-items:flex-end; gap:26px }
+  body.feed .rincon{ bottom:90px }
+  .rincon .ayu{ width:250px; flex:none }
+  .globo{ position:relative; max-width:590px; margin-bottom:74px;
+    background:#FFFFFF; color:#0B0D12; border-radius:30px; padding:28px 34px;
+    font-size:44px; line-height:1.2; font-weight:600; letter-spacing:-.02em;
+    box-shadow:0 24px 60px #000000AA; opacity:0; transform-origin:0 90% }
+  .globo::after{ content:''; position:absolute; left:-17px; bottom:26px;
+    width:22px; height:30px; background:#FFFFFF; clip-path:polygon(100% 0, 100% 100%, 0 58%) }
+  @keyframes gEntra{ from{ opacity:0; scale:.86; translate:-14px 0 } to{ opacity:1; scale:1; translate:0 0 } }
+  @keyframes gSale { to{ opacity:0; scale:.95 } }
+
+  .tallas{ position:absolute; right:70px; bottom:170px;
+           display:flex; flex-direction:column; align-items:center; gap:18px }
+  body.feed .tallas{ bottom:110px }
+  .tallas .ayu{ width:var(--w) }
+  .tallas span{ color:var(--gris); font-size:21px; font-weight:600 }
+</style>
+
+<body>
+<div id="escena">
+  <div class="fondo"></div>
+
+  <div class="titular">Alguien pregunta<br>a las 3 AM.<br><b>Contesta &eacute;l.</b></div>
+
+  <!-- la prueba de tamaños: el ayudante tiene que leerse desde 72 px -->
+  <div class="tallas">
+    <div class="ayu" style="--w:72px"  data-ayu></div><span>72 px</span>
+    <div class="ayu" style="--w:132px" data-ayu></div><span>132 px</span>
+    <div class="ayu" style="--w:210px" data-ayu></div><span>210 px</span>
+  </div>
+
+  <div class="rincon">
+    <div class="ayu" id="protagonista" data-ayu></div>
+    <div id="globos"></div>
+  </div>
+</div>
+
+<script>
+/* ══ EL DIBUJO ═══════════════════════════════════════════════════════════
+   La pantalla va de x 62..218 y de y 30..158, o sea centro (140, 94).
+   Los ojos estan separados 56 y la boca mide 74: la boca SIEMPRE mas ancha.
+
+   ── Los id tienen que ser UNICOS por copia ──────────────────────────────
+   Si dos SVG de la pagina definen el mismo `id`, todas las referencias
+   `url(#...)` apuntan al PRIMERO del documento. Y si ese primero esta dentro de
+   un contenedor con display:none, su degrade no existe: el relleno se va a la
+   nada y el personaje se dibuja INVISIBLE, con la cara flotando sola. Por eso
+   cada copia lleva sufijo. */
+let nSvg = 0
+const DIBUJO = () => { const u = 'a' + (++nSvg); return `
+<svg viewBox="0 0 280 350" aria-hidden="true">
+  <defs>
+    <linearGradient id="ayu-piel" x1="0" y1="0" x2=".22" y2="1">
+      <stop offset="0%"   stop-color="var(--piel-a)"/>
+      <stop offset="58%"  stop-color="var(--piel-a)"/>
+      <stop offset="100%" stop-color="var(--piel-b)"/>
+    </linearGradient>
+    <linearGradient id="ayu-visor" x1="0" y1="0" x2=".3" y2="1">
+      <stop offset="0%"   stop-color="var(--visor-a)"/>
+      <stop offset="100%" stop-color="var(--visor-b)"/>
+    </linearGradient>
+    <radialGradient id="ayu-sombra">
+      <stop offset="0%"   stop-color="#000000" stop-opacity=".85"/>
+      <stop offset="58%"  stop-color="#000000" stop-opacity=".40"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="ayu-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="ayu-blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+
+  <ellipse class="sombra" cx="140" cy="318" rx="74" ry="13"
+           fill="url(#ayu-sombra)" filter="url(#ayu-blur)"/>
+
+  <g class="todo">
+    <!-- bracitos, detras del cuerpo y asomando a los costados -->
+    <rect class="brazo izq" x="62"  y="196" width="25" height="64" rx="12.5" fill="url(#ayu-piel)"/>
+    <rect class="brazo der" x="193" y="196" width="25" height="64" rx="12.5" fill="url(#ayu-piel)"/>
+
+    <!-- CUERPO: mas angosto que la cabeza y metido 18 px por debajo -->
+    <path d="M140 166
+             c 30 0 47 11 49 34
+             l 5 58
+             c 3 25 -21 38 -54 38
+             s -57 -13 -54 -38
+             l 5 -58
+             c 2 -23 19 -34 49 -34 z"
+          fill="url(#ayu-piel)"/>
+    <!-- una sola linea de luz en el pecho. Un detalle, no diez. -->
+    <rect x="123" y="226" width="34" height="7" rx="3.5" fill="var(--luz)" fill-opacity=".6"/>
+
+    <!-- CABEZA: grande, que es lo que se lee a tamaño chico -->
+    <g class="cabeza">
+      <rect x="44" y="8" width="192" height="176" rx="58" fill="url(#ayu-piel)"/>
+      <path d="M102 10 h 76" fill="none" stroke="#FFFFFF" stroke-opacity=".95" stroke-width="3"/>
+      <rect x="62" y="30" width="156" height="128" rx="46" fill="url(#ayu-visor)"/>
+
+      <g class="mirada"><g filter="url(#ayu-glow)">
+        <!-- ojos: circulos LLENOS con brillito -->
+        <g class="ojo"><circle cx="112" cy="86" r="21" fill="var(--luz)"/>
+          <circle cx="105" cy="79" r="6.5" fill="#FFFFFF" fill-opacity=".92"/></g>
+        <g class="ojo"><circle cx="168" cy="86" r="21" fill="var(--luz)"/>
+          <circle cx="161" cy="79" r="6.5" fill="#FFFFFF" fill-opacity=".92"/></g>
+        <!-- boca quieta: sonrisa ancha -->
+        <path class="boca-quieta" d="M103 124 q 37 26 74 0" fill="none"
+              stroke="var(--luz)" stroke-width="11" stroke-linecap="round"/>
+        <!-- boca hablando: media luna LLENA (techo recto, panza redonda).
+             Llena y no de contorno, porque los ojos tambien son llenos. -->
+        <path class="boca-habla" d="M103 118 h74 a37 34 0 0 1 -74 0 z" fill="var(--luz)"/>
+      </g></g>
+
+      <!-- brillo del vidrio, arriba a la izquierda -->
+      <path d="M76 50 q 14 -14 38 -16 l 0 9 q -20 2 -31 14 z"
+            fill="#FFFFFF" fill-opacity=".06"/>
+    </g>
+  </g>
+</svg>`.replace(/ayu-(piel|visor|sombra|glow|blur)/g, (m) => m + '-' + u) }
+
+const q = new URLSearchParams(location.search)
+const T = parseFloat(q.get('t') || 0)
+if ((q.get('f') || 'story') === 'feed') document.body.classList.add('feed')
+document.documentElement.style.setProperty('--t', T + 's')
+if (q.get('play')) {
+  const s = document.createElement('style')
+  s.textContent = '*{animation-play-state:running !important}'
+  document.head.appendChild(s)
+}
+for (const el of document.querySelectorAll('[data-ayu]')) el.innerHTML = DIBUJO()
+
+/* ══ La muestra ═════════════════════════════════════════════════════════ */
+const GUION = [
+  { desde: 0.8, hasta: 4.6,  texto: 'Hola. Yo atiendo tu web.' },
+  { desde: 5.0, hasta: 9.0,  texto: 'Contesto al toque,<br>a cualquier hora.' },
+  { desde: 9.4, hasta: 13.2, texto: 'Y te paso el pedido<br>por mail.' },
+]
+const d = (v) => `calc(${(+v).toFixed(2)}s - var(--t))`
+const cont = document.getElementById('globos')
+for (const g of GUION) {
+  const el = document.createElement('div')
+  el.className = 'globo'
+  el.innerHTML = g.texto
+  /* entrada `both`, salida `forwards`. Ver la trampa del fill-mode arriba. */
+  el.style.animation = 'gEntra .40s cubic-bezier(.2,1.2,.3,1) both paused,' +
+                       'gSale .24s ease-in forwards paused'
+  el.style.animationDelay = `${d(g.desde)}, ${d(g.hasta - .24)}`
+  cont.appendChild(el)
+}
+const hablando = GUION.some((g) => T >= g.desde + .3 && T <= g.hasta - .2)
+if (hablando || q.get('play')) {
+  for (const el of document.querySelectorAll('.ayu')) el.classList.add('habla')
+}
+</script>

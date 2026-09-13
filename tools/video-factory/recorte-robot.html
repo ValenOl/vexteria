@@ -1,0 +1,162 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Recorte del robot Vexter</title>
+<!--
+  Saca el fondo de assets/vexter-robot-original.jpeg y deja un PNG con alfa.
+
+  ── Por que NO se separa por color ──────────────────────────────────────────
+  Medido sobre la imagen real:
+      fondo                 rgb(237,237,237)
+      techo del casco       rgb(239,239,237)
+  Dos niveles de diferencia. El robot es blanco sobre fondo blanco: no existe
+  un umbral que los separe, porque la informacion no esta en el color. Un
+  `colorkey` o una inundacion por tolerancia de color se mete adentro del robot
+  por la tapa de la cabeza y le come el cuerpo y los brazos.
+
+  ── Por que se separa por BORDE ─────────────────────────────────────────────
+  El contorno del casco si existe: 4 a 7 niveles de luz en unos 6 px. Es poco,
+  pero es un filo, y el ruido del JPEG (±1..2) se le saca de encima con un
+  desenfoque previo. Entonces:
+      1. gris + desenfoque gaussiano      -> mata el ruido, deja el filo
+      2. Sobel                            -> cuanto cambia la imagen en cada px
+      3. inundacion desde el marco        -> frenada donde el gradiente supera T
+      4. lo que no se inundo es el robot  -> los huecos se rellenan solos
+      4b. se descartan las islas sueltas  -> la sombra del piso deja manchitas
+      5. encoger + suavizar               -> saca la orla blanca del borde
+
+  El paso 5 importa: en el borde cada pixel es MEZCLA de fondo blanco y robot.
+  Si no se encoge, sobre fondo oscuro queda un hilo blanco alrededor de todo el
+  robot, que es la marca registrada del recorte mal hecho.
+
+  Parametros por query string, para iterar sin editar:
+    recorte-robot.html?sigma=1.5&filo=0.4&encoger=1.2&pluma=1.4
+
+  El filo es fino y esta MEDIDO, no elegido: con 0.6 o mas la inundacion cruza
+  el borde debil del casco (4..7 niveles) y una vez adentro se come todo el
+  interior, que es plano. Con 0.4 frena. Barrido de 0.4/0.6/0.8/1.0/1.3 hecho el
+  2026-09-12: de 0.6 para arriba la cupula de la cabeza sale mordida.
+-->
+<style>
+  html, body { margin: 0; background: transparent; }
+  canvas { display: block; }
+</style>
+<canvas id="c" width="1024" height="1024"></canvas>
+<script>
+const q = new URLSearchParams(location.search)
+const SIGMA   = Number(q.get('sigma')   ?? 1.5)  // desenfoque previo
+const FILO    = Number(q.get('filo')    ?? 0.4)  // gradiente que corta la inundacion
+const ENCOGER = Number(q.get('encoger') ?? 1.2)  // px que se le come al borde
+const PLUMA   = Number(q.get('pluma')   ?? 1.4)  // px de suavizado del alfa
+
+const cv = document.getElementById('c')
+const cx = cv.getContext('2d', { willReadFrequently: true })
+const W = 1024, H = 1024, N = W * H
+
+const img = new Image()
+img.onload = () => {
+  cx.drawImage(img, 0, 0, W, H)
+  const d = cx.getImageData(0, 0, W, H)
+  const p = d.data
+
+  // 1 ── gris
+  const gris = new Float32Array(N)
+  for (let i = 0; i < N; i++) gris[i] = 0.299*p[i*4] + 0.587*p[i*4+1] + 0.114*p[i*4+2]
+
+  // desenfoque gaussiano separable
+  const desenfocar = (src, sigma) => {
+    if (sigma <= 0) return src
+    const r = Math.max(1, Math.ceil(sigma * 3))
+    const k = new Float32Array(r * 2 + 1)
+    let suma = 0
+    for (let i = -r; i <= r; i++) { k[i+r] = Math.exp(-(i*i)/(2*sigma*sigma)); suma += k[i+r] }
+    for (let i = 0; i < k.length; i++) k[i] /= suma
+    const tmp = new Float32Array(N), out = new Float32Array(N)
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let v = 0
+      for (let i = -r; i <= r; i++) v += k[i+r] * src[y*W + Math.min(W-1, Math.max(0, x+i))]
+      tmp[y*W+x] = v
+    }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let v = 0
+      for (let i = -r; i <= r; i++) v += k[i+r] * tmp[Math.min(H-1, Math.max(0, y+i))*W + x]
+      out[y*W+x] = v
+    }
+    return out
+  }
+
+  // 2 ── Sobel sobre la version desenfocada
+  const suave = desenfocar(gris, SIGMA)
+  const grad = new Float32Array(N)
+  const en = (x, y) => suave[Math.min(H-1,Math.max(0,y))*W + Math.min(W-1,Math.max(0,x))]
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const gx = -en(x-1,y-1) - 2*en(x-1,y) - en(x-1,y+1) + en(x+1,y-1) + 2*en(x+1,y) + en(x+1,y+1)
+    const gy = -en(x-1,y-1) - 2*en(x,y-1) - en(x+1,y-1) + en(x-1,y+1) + 2*en(x,y+1) + en(x+1,y+1)
+    grad[y*W+x] = Math.hypot(gx, gy) / 8
+  }
+
+  // 3 ── inundacion desde el marco, frenada por el filo
+  const fondo = new Uint8Array(N)
+  const cola = new Int32Array(N)
+  let ini = 0, fin = 0
+  const sembrar = (n) => { if (!fondo[n] && grad[n] <= FILO) { fondo[n] = 1; cola[fin++] = n } }
+  for (let x = 0; x < W; x++) { sembrar(x); sembrar((H-1)*W + x) }
+  for (let y = 0; y < H; y++) { sembrar(y*W); sembrar(y*W + W-1) }
+  while (ini < fin) {
+    const n = cola[ini++], x = n % W, y = (n / W) | 0
+    if (x > 0)   sembrar(n - 1)
+    if (x < W-1) sembrar(n + 1)
+    if (y > 0)   sembrar(n - W)
+    if (y < H-1) sembrar(n + W)
+  }
+
+  // 4 ── mascara: lo no inundado es robot. Los huecos ya quedan rellenos,
+  //      porque la inundacion solo marca lo conectado al marco.
+  const crudo = new Uint8Array(N)
+  for (let i = 0; i < N; i++) crudo[i] = fondo[i] ? 0 : 1
+
+  // 4b ── quedarse SOLO con la mancha mas grande.
+  // La sombra del piso deja islas sueltas que la inundacion no se come (tienen
+  // filo propio). Como ninguna toca al robot, alcanza con descartar todo lo que
+  // no sea la mancha principal. Tambien limpia el ruido del borde del marco.
+  const etiq = new Int32Array(N).fill(-1)
+  const pila = new Int32Array(N)
+  let mejor = -1, mejorTam = 0, id = 0
+  for (let s0 = 0; s0 < N; s0++) {
+    if (!crudo[s0] || etiq[s0] !== -1) continue
+    let sp = 0, tam = 0
+    pila[sp++] = s0; etiq[s0] = id
+    while (sp > 0) {
+      const n = pila[--sp]; tam++
+      const x = n % W, y = (n / W) | 0
+      const vs = []
+      if (x > 0) vs.push(n-1)
+      if (x < W-1) vs.push(n+1)
+      if (y > 0) vs.push(n-W)
+      if (y < H-1) vs.push(n+W)
+      for (const v of vs) if (crudo[v] && etiq[v] === -1) { etiq[v] = id; pila[sp++] = v }
+    }
+    if (tam > mejorTam) { mejorTam = tam; mejor = id }
+    id++
+  }
+  const mask = new Float32Array(N)
+  for (let i = 0; i < N; i++) mask[i] = (crudo[i] && etiq[i] === mejor) ? 1 : 0
+
+  // 5 ── encoger (saca la orla blanca) y despues suavizar
+  let m = mask
+  if (ENCOGER > 0) {
+    const b = desenfocar(mask, ENCOGER)
+    m = new Float32Array(N)
+    // umbral alto = se come el borde; el filo del robot queda adentro
+    for (let i = 0; i < N; i++) m[i] = b[i] > 0.72 ? 1 : 0
+  }
+  const alfa = PLUMA > 0 ? desenfocar(m, PLUMA) : m
+
+  for (let i = 0; i < N; i++) p[i*4+3] = Math.round(Math.min(1, Math.max(0, alfa[i])) * 255)
+  cx.putImageData(d, 0, 0)
+
+  let opacos = 0
+  for (let i = 0; i < N; i++) if (alfa[i] > 0.5) opacos++
+  document.title = `robot ${((opacos / N) * 100).toFixed(1)}%`
+}
+img.src = 'assets/vexter-robot-original.jpeg'
+</script>

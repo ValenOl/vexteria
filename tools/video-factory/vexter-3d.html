@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Vexter 3D</title>
+<!--
+  EXPERIMENTO: el robot Vexter modelado en 3D, no recortado de una foto.
+
+    node render.mjs --html=vexter-3d.html --f=story --dur=12
+
+  Sirve para verlo antes de decidir si la pieza va 2D o 3D. Lo que gana el 3D:
+  gira la cabeza, mira a un lado, se inclina con peso, y la luz y la sombra son
+  de verdad. Lo que pierde: no es identicamente la imagen original, es el mismo
+  personaje reconstruido.
+
+  ── Como se arma la silueta ─────────────────────────────────────────────────
+  El cuerpo es un TORNEADO (LatheGeometry): se dibuja el perfil de medio huevo y
+  se lo hace girar. Es la unica forma de que la panza tenga esa curva que se
+  ensancha abajo. Una capsula o una caja redondeada no la dan.
+
+  La cabeza es una esfera deformada a SUPERELIPSOIDE: se normaliza cada vertice
+  con norma p en vez de norma 2. Con p=3.4 queda el cubo redondeado del original,
+  que no es ni una esfera ni una caja.
+
+  ── Por que se ve lechoso y no plastico ─────────────────────────────────────
+  1. `clearcoat` sobre una base clara: barniz encima, como un auto. Sin esto el
+     blanco queda mate y muerto.
+  2. `sheen` en durazno palido: el pelillo de luz del borde. Es lo que hace que
+     el blanco parezca material y no color plano.
+  3. Un mapa de entorno hecho a mano (degrade de canvas). Sin entorno, el
+     `clearcoat` no tiene nada que reflejar y no se nota.
+  4. Luz de estudio de TRES puntos, no una. La de atras (contraluz) es la que
+     despega al robot del fondo.
+
+  ── Determinismo ────────────────────────────────────────────────────────────
+  No hay requestAnimationFrame. Se lee ?t= y se dibuja UN cuadro en ese instante
+  exacto, igual que las piezas de CSS. El mismo comando da el mismo video.
+-->
+<style>
+  :root{ --negro:#08090B }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--negro)}
+  #escena{ position:relative; width:1080px; height:1920px; overflow:hidden; background:var(--negro) }
+  body.feed #escena{ height:1350px }
+  .aurora{
+    position:absolute; left:50%; top:52%; width:1900px; height:1900px;
+    translate:-50% -50%; filter:blur(130px); opacity:.62;
+    background:
+      radial-gradient(36% 36% at 30% 38%, #00E5FF 0%, transparent 68%),
+      radial-gradient(32% 32% at 70% 54%, #FF8A4C 0%, transparent 68%),
+      radial-gradient(38% 38% at 50% 72%, #7C6BFF 0%, transparent 68%);
+  }
+  .vineta{ position:absolute; inset:0;
+    background:radial-gradient(72% 50% at 50% 52%, transparent 28%, #08090B 92%) }
+  canvas{ position:absolute; inset:0; width:100%; height:100% }
+</style>
+
+<body>
+<div id="escena">
+  <div class="aurora"></div>
+  <div class="vineta"></div>
+</div>
+
+<script type="module">
+import * as T from './vendor/three.module.js'
+
+const q = new URLSearchParams(location.search)
+const t = parseFloat(q.get('t') || 0)
+const F = q.get('f') || 'story'
+const AN = 1080, AL = F === 'feed' ? 1350 : 1920
+if (F === 'feed') document.body.classList.add('feed')
+
+/* ── Utilidades ─────────────────────────────────────────────────────────── */
+const lerp  = (a, b, k) => a + (b - a) * k
+const suave = (k) => k * k * (3 - 2 * k)                 // smoothstep
+/** rampa 0->1 entre a y b, con arranque y frenada suaves */
+const ramp  = (x, a, b) => suave(Math.min(1, Math.max(0, (x - a) / (b - a))))
+/** pulso: sube entre a..b y baja entre c..d */
+const pulso = (x, a, b, c, d) => ramp(x, a, b) * (1 - ramp(x, c, d))
+
+/* ── Suavizar un perfil: pocos puntos -> curva fina ─────────────────────────
+   Un torneado hecho con 6 puntos de perfil se ve facetado, y sobre todo se ve
+   en las TEXTURAS: el degrade del pecho se interpola recto entre anillo y
+   anillo y dibuja los poligonos como un rectangulo en el medio. Pasando el
+   perfil por una Catmull-Rom y muestreandolo fino, el problema desaparece. */
+function suavizar (pts, n) {
+  const c = new T.CatmullRomCurve3(pts.map((v) => new T.Vector3(v.x, v.y, 0)), false, 'catmullrom', .5)
+  return c.getSpacedPoints(n).map((v) => new T.Vector2(Math.max(0, v.x), v.y))
+}
+
+/* ── Superelipsoide: esfera -> cubo redondeado ──────────────────────────── */
+function acubar (geo, p) {
+  const pos = geo.attributes.position
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
+    const r = Math.hypot(x, y, z) || 1
+    const nx = x / r, ny = y / r, nz = z / r
+    const n = Math.pow(
+      Math.pow(Math.abs(nx), p) + Math.pow(Math.abs(ny), p) + Math.pow(Math.abs(nz), p),
+      -1 / p)
+    pos.setXYZ(i, nx * n * r, ny * n * r, nz * n * r)
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+
+/* ── Entorno: un degrade de estudio, para que el barniz tenga que reflejar ─ */
+function entorno (ren) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256
+  const x = c.getContext('2d')
+  const g = x.createLinearGradient(0, 0, 0, 256)
+  g.addColorStop(0,   '#FFFFFF')       // cielo del estudio
+  g.addColorStop(.45, '#E8EEF5')
+  g.addColorStop(.55, '#AEB9C6')       // horizonte
+  g.addColorStop(1,   '#5A6270')       // piso
+  x.fillStyle = g; x.fillRect(0, 0, 512, 256)
+  // dos difusores, que son los que dejan los brillos alargados del original
+  for (const [cx, cy, r] of [[140, 60, 90], [380, 80, 70]]) {
+    const b = x.createRadialGradient(cx, cy, 0, cx, cy, r)
+    b.addColorStop(0, '#FFFFFF'); b.addColorStop(1, '#FFFFFF00')
+    x.fillStyle = b; x.fillRect(cx - r, cy - r, r * 2, r * 2)
+  }
+  const tex = new T.CanvasTexture(c)
+  tex.mapping = T.EquirectangularReflectionMapping
+  tex.colorSpace = T.SRGBColorSpace
+  return new T.PMREMGenerator(ren).fromEquirectangular(tex).texture
+}
+
+/* ── El gradiente iridiscente del pecho ───────────────────────────────────
+   Primero se probo como mapa EMISIVO del cuerpo y no se veia nada: el cuerpo
+   blanco ya llega al tope de luz con el entorno mas las tres lamparas, y
+   sumarle emision a algo ya quemado no cambia un pixel.
+   Va como PANEL APARTE, torneado con el mismo perfil del cuerpo (por eso calza
+   perfecto, cosa que un casquete de esfera no haria) y con alfa propio que se
+   desvanece en los bordes, para que se funda con la carcasa sin dejar filo. */
+function pecho () {
+  const A = 1024, B = 512
+  const c = document.createElement('canvas'); c.width = A; c.height = B
+  const x = c.getContext('2d')
+
+  /* ── NADA de globalCompositeOperation = 'lighter' ───────────────────────
+     Sin GPU, Chrome rasteriza el canvas por baldosas, y el modo aditivo deja
+     la costura de las baldosas a la vista: aparecia un RECTANGULO de bordes
+     rectos en el medio del pecho, con los cantos justo en x=512 e y=256, o sea
+     en la mitad exacta del lienzo. No era la geometria ni los numeros: era la
+     herramienta. Con mezcla normal por alfa no pasa, y el iridiscente sale
+     igual de lindo. Verificado el 2026-09-12 volcando la textura a PNG. */
+  const base = x.createRadialGradient(512, 285, 0, 512, 285, 430)
+  base.addColorStop(0, '#DFF6FF'); base.addColorStop(.7, '#BFE6F5'); base.addColorStop(1, '#A9D8EE')
+  x.fillStyle = base; x.fillRect(0, 0, A, B)
+
+  const manchas = [
+    [396, 244, 250, '#22D3EE', .78],   // cyan
+    [648, 228, 240, '#F0ABFC', .72],   // rosa
+    [348, 336, 230, '#FDBA74', .62],   // durazno
+    [640, 348, 225, '#A5B4FC', .70],   // violeta
+    [508, 300, 200, '#67E8F9', .60],
+    [470, 230, 170, '#FFFFFF', .40],   // el brillo del centro
+  ]
+  const hex = (a) => Math.round(a * 255).toString(16).padStart(2, '0')
+  for (const [cx, cy, r, col, a] of manchas) {
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r)
+    g.addColorStop(0, col + hex(a)); g.addColorStop(.5, col + hex(a * .59))
+    g.addColorStop(1, col + '00')
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill()
+  }
+
+  /* El alfa tiene que ser un OVALO ANCHO, no un circulo: el torneado estira el
+     lienzo distinto en cada eje (1024 px cubren el arco del frente y 512 el
+     alto del pecho). Un circulo sale como un huso vertical. */
+  x.globalCompositeOperation = 'destination-in'
+  x.save()
+  x.translate(512, 285); x.scale(1, 200 / 430)
+  const m = x.createRadialGradient(0, 0, 0, 0, 0, 430)
+  m.addColorStop(0, '#000000FF'); m.addColorStop(.62, '#000000F2')
+  m.addColorStop(.87, '#00000055'); m.addColorStop(1, '#00000000')
+  x.fillStyle = m; x.beginPath(); x.arc(0, 0, 430, 0, 7); x.fill()
+  x.restore()
+
+  const tex = new T.CanvasTexture(c)
+  tex.colorSpace = T.SRGBColorSpace
+  return tex
+}
+
+/* ── La cara, dibujada en canvas: asi se anima como se quiera ───────────── */
+const caraCv = document.createElement('canvas'); caraCv.width = 640; caraCv.height = 440
+const caraTx = new T.CanvasTexture(caraCv)
+caraTx.colorSpace = T.SRGBColorSpace
+
+function dibujarCara (abre, cierraOjos, mira) {
+  const x = caraCv.getContext('2d')
+  x.clearRect(0, 0, 640, 440)
+  x.save()
+  x.shadowColor = '#BFF4FF'; x.shadowBlur = 26
+  x.strokeStyle = '#EAFCFF'; x.fillStyle = '#EAFCFF'
+  x.lineCap = 'round'; x.lineJoin = 'round'
+
+  const ojos = [[212, 196], [428, 196]]
+  for (const [cx, cy] of ojos) {
+    const dx = mira * 13
+    // ceja
+    x.lineWidth = 15
+    x.beginPath()
+    x.moveTo(cx - 56 + dx, cy - 62 + Math.abs(mira) * 5)
+    x.quadraticCurveTo(cx + dx, cy - 88, cx + 56 + dx, cy - 62 + Math.abs(mira) * 5)
+    x.stroke()
+    // ojo: al cerrarse pasa de anillo a rayita
+    const ry = lerp(40, 1.5, cierraOjos)
+    x.lineWidth = 17
+    x.beginPath()
+    x.ellipse(cx + dx, cy, 40, ry, 0, 0, 7)
+    x.stroke()
+    if (cierraOjos < .5) {
+      x.globalAlpha = 1 - cierraOjos * 2
+      x.beginPath(); x.arc(cx + dx - 13, cy - 14, 8.5, 0, 7); x.fill()
+      x.globalAlpha = 1
+    }
+  }
+
+  // boca: sonrisa quieta <-> "o" abierta, en un solo parametro
+  x.lineWidth = 18
+  x.beginPath()
+  if (abre < .06) {
+    x.moveTo(250, 300); x.quadraticCurveTo(320, 352, 390, 300)
+  } else {
+    x.ellipse(320, 314, lerp(58, 46, abre), lerp(6, 44, abre), 0, 0, 7)
+  }
+  x.stroke()
+  x.restore()
+  caraTx.needsUpdate = true
+}
+
+/* ── Escena ─────────────────────────────────────────────────────────────── */
+const ren = new T.WebGLRenderer({ antialias: true, alpha: true })
+ren.setSize(AN, AL)
+ren.setPixelRatio(1)
+ren.toneMapping = T.ACESFilmicToneMapping
+ren.toneMappingExposure = 1.0
+ren.outputColorSpace = T.SRGBColorSpace
+document.getElementById('escena').appendChild(ren.domElement)
+
+const esc = new T.Scene()
+esc.environment = entorno(ren)
+
+const cam = new T.PerspectiveCamera(30, AN / AL, .1, 100)
+
+/* ── Materiales ─────────────────────────────────────────────────────────── */
+const carcasa = new T.MeshPhysicalMaterial({
+  color: 0xF2F5F8, roughness: .34, metalness: 0,
+  clearcoat: 1, clearcoatRoughness: .13,
+  sheen: .7, sheenColor: new T.Color(0xFFD9C2), sheenRoughness: .55,
+  envMapIntensity: 1.25,
+})
+const azulado = new T.MeshPhysicalMaterial({
+  color: 0xBFD4E8, roughness: .3, metalness: 0,
+  clearcoat: 1, clearcoatRoughness: .15, envMapIntensity: 1.3,
+})
+const vidrio = new T.MeshPhysicalMaterial({
+  color: 0x39424D, roughness: .14, metalness: 0,
+  clearcoat: 1, clearcoatRoughness: .05, envMapIntensity: .42,
+})
+const negro = new T.MeshPhysicalMaterial({ color: 0x1A1D22, roughness: .45, clearcoat: .8 })
+
+/* ── Cuerpo: perfil torneado ────────────────────────────────────────────── */
+/* Medido sobre assets/vexter-robot-original.jpeg: el cuerpo ocupa 420 px de
+   ancho por 600 de alto. Es MAS ALTO QUE ANCHO (1.43). La primera version tenia
+   el perfil mas ancho que alto y quedaba una panza gorda con una cabecita. */
+const perfil = [
+  [0,.00],[.30,.02],[.52,.11],[.66,.30],[.745,.59],
+  [.78,.92],[.775,1.27],[.735,1.57],[.655,1.79],[.52,1.94],[.30,2.02],[0,2.05],
+].map(([r, y]) => new T.Vector2(r, y))
+const cuerpoGeo = new T.LatheGeometry(suavizar(perfil, 72), 96)
+const cuerpo = new T.Mesh(cuerpoGeo, carcasa)
+
+/* El panel del pecho: mismo perfil, radio 0.8 % mas grande, y solo el tramo de
+   altura y el arco del frente. Al compartir perfil con el cuerpo, apoya sin
+   flotar ni pelearse con el z-buffer. phi=0 es +Z en un torneado: por eso el
+   arco va centrado en cero. */
+const perfilPecho = suavizar(perfil.slice(2, 10), 56)
+  .filter((v) => v.y >= .30 && v.y <= 1.80)
+  .map((v) => new T.Vector2(v.x * 1.008, v.y))
+const panelPecho = new T.Mesh(
+  new T.LatheGeometry(perfilPecho, 84, -1.18, 2.36),
+  new T.MeshBasicMaterial({ map: pecho(), transparent: true, toneMapped: false,
+                            depthWrite: false, side: T.FrontSide }))
+
+/* banda azul de la base */
+const baseGeo = new T.LatheGeometry(
+  /* mismos puntos que el cuerpo hasta y=.40, apenas mas afuera: con valores
+     inventados la banda quedaba DENTRO de la panza y no se veia. */
+  [[0,.0],[.30,.02],[.52,.11],[.66,.30],[.705,.42]].map(([r,y]) => new T.Vector2(r*1.008, y)), 96)
+const base = new T.Mesh(baseGeo, azulado)
+
+/* ── Cabeza: esfera acubada ─────────────────────────────────────────────── */
+const cabeza = new T.Mesh(acubar(new T.SphereGeometry(1, 80, 60), 3.4), carcasa)
+cabeza.scale.set(.72, .50, .62)
+cabeza.position.set(0, 2.14, .07)
+
+/* visor: la misma forma, un poco mas chica y corrida al frente */
+const visor = new T.Mesh(acubar(new T.SphereGeometry(1, 72, 54), 3.6), vidrio)
+/* el visor del original es mas ancho que alto (300 x 190 px) y sobresale un
+   poco del casco: z=.10 con fondo .55 llega a .65, tres centesimas delante. */
+visor.scale.set(.585, .365, .56)
+visor.position.set(0, 2.15, .15)
+
+/* la cara, en un plano apenas delante del visor */
+const caraMat = new T.MeshBasicMaterial({ map: caraTx, transparent: true, toneMapped: false })
+const cara = new T.Mesh(new T.PlaneGeometry(.95, .653), caraMat)
+cara.position.set(0, 2.15, .745)    // el frente del visor esta en z=.71
+cara.renderOrder = 2
+caraMat.depthWrite = false
+
+/* ranura del parlante, arriba de la cabeza */
+const ranura = new T.Mesh(acubar(new T.SphereGeometry(1, 32, 24), 4), negro)
+ranura.scale.set(.17, .028, .05)
+ranura.position.set(0, 2.605, .22)
+
+const grupoCabeza = new T.Group()
+grupoCabeza.add(cabeza, visor, cara, ranura)
+
+/* ── Brazos: elipsoides aplastados ──────────────────────────────────────── */
+function brazo (lado) {
+  const g = new T.Group()
+  const m = new T.Mesh(acubar(new T.SphereGeometry(1, 56, 40), 2.6), carcasa)
+  m.scale.set(.14, .42, .24)
+  m.position.y = -.36
+  const punta = new T.Mesh(acubar(new T.SphereGeometry(1, 40, 30), 2.6), azulado)
+  punta.scale.set(.142, .12, .242)
+  punta.position.y = -.66
+  g.add(m, punta)
+  g.position.set(lado * .825, 1.42, .02)
+  g.rotation.z = lado * .10
+  return g
+}
+const brazoI = brazo(-1), brazoD = brazo(1)
+
+const robot = new T.Group()
+robot.add(cuerpo, panelPecho, base, grupoCabeza, brazoI, brazoD)
+robot.position.y = -1.30
+esc.add(robot)
+
+/* ── Luz de estudio, tres puntos ────────────────────────────────────────── */
+esc.add(new T.HemisphereLight(0xDCEBFF, 0x2A2F3A, .55))
+const clave = new T.DirectionalLight(0xFFFFFF, 1.75); clave.position.set(-2.4, 3.2, 3.4)
+const relleno = new T.DirectionalLight(0xCFE6FF, .9); relleno.position.set(3.0, .6, 2.2)
+const contra = new T.DirectionalLight(0x9FD8FF, 2.6); contra.position.set(1.2, 2.0, -3.2)
+esc.add(clave, relleno, contra)
+
+/* ── Un cuadro, o reproducir ──────────────────────────────────────────────
+   El render pide un cuadro y listo (determinista). Con ?play=1 se arma el
+   bucle en vivo para mirarlo en el navegador; el render nunca pasa por aca. */
+function dibujar (tt) {
+  const flot = Math.sin(tt * 1.55) * .055
+  robot.position.y = -1.30 + flot
+  robot.rotation.z = Math.sin(tt * .78) * .035
+  const giro = Math.sin(tt * .52) * .46 + Math.sin(tt * .21) * .16
+  grupoCabeza.rotation.y = giro
+  grupoCabeza.rotation.x = Math.sin(tt * .67) * .075 - .03
+  grupoCabeza.rotation.z = -giro * .16
+  grupoCabeza.position.y = flot * .35
+  brazoI.rotation.z = .10 + Math.sin(tt * 1.55 - .5) * .10 - giro * .10
+  brazoD.rotation.z = -.10 - Math.sin(tt * 1.55 - .5) * .10 - giro * .10
+  const fase = tt % 3.1
+  let cierra = pulso(fase, .0, .07, .09, .17)
+  if (tt % 12 > 6.9 && tt % 12 < 7.6) cierra = Math.max(cierra, pulso(tt % 12, 6.95, 7.02, 7.08, 7.16))
+  const hablando = (tt % 12) > 2 && (tt % 12) < 9 ? (Math.sin(tt * 15.5) * .5 + .5) * .9 : 0
+  dibujarCara(hablando, cierra, giro / .62)
+  const orb = Math.sin(tt * .26) * .42
+  cam.position.set(Math.sin(orb) * 8.2, .30 + Math.sin(tt * .33) * .10, Math.cos(orb) * 8.2)
+  cam.lookAt(0, .02, 0)
+  ren.render(esc, cam)
+}
+
+if (q.get('play')) {
+  const cero = performance.now()
+  const bucle = () => { dibujar((performance.now() - cero) / 1000); requestAnimationFrame(bucle) }
+  bucle()
+} else {
+  dibujar(t)
+}
+document.title = 'vexter3d t=' + t.toFixed(2)
+</script>
