@@ -146,6 +146,21 @@ const JSON_LD = {
 
   <section class="hero">
     <div class="hero__texto">
+      <!-- El robot va PRIMERO: lo que se ve al entrar, sin scrollear, tiene que
+           decir de qué se trata. Va en esta columna y no al lado de la bandeja
+           porque en escritorio el chat se abre solo y tapa la columna derecha.
+           El pedido de turno se ANOTA y lo confirma el negocio: no decir "agendo". -->
+      <Robot
+        id="robot-hero"
+        class="hero__robot"
+        ancho={96}
+        frases={[
+          { texto: 'Hola, soy el asistente de Vexter.' },
+          { texto: 'Respondo las consultas de tu negocio, las 24 horas.' },
+          { texto: 'Cotizo, tomo pedidos de turno y guardo los datos del cliente.' },
+          { texto: 'Si querés verme trabajar, escribime en el chat.', mira: 'derecha' },
+        ]}
+      />
       <p class="sello">03:47 de un martes cualquiera</p>
       <h1 class="d hero__h1">
         <span class="mask"><span style="--d:.05s">Tu negocio</span></span>
@@ -165,17 +180,6 @@ const JSON_LD = {
       <p class="hero__nota">
         El chat de esta página es el mismo producto. No es una maqueta.
       </p>
-      <!-- El robot va en ESTA columna y no al lado de la bandeja: en escritorio
-           el chat se abre solo y tapa toda la columna derecha. -->
-      <Robot
-        id="robot-hero"
-        class="hero__robot"
-        frases={[
-          { texto: '¡Hola! Yo atiendo de noche.' },
-          { texto: 'A esta hora no contesta nadie. Yo sí.' },
-          { texto: 'Tocame y probame en el chat.', mira: 'derecha' },
-        ]}
-      />
     </div>
 
     <!-- La bandeja: consultas reales que a esa hora no contestó nadie. Va al
@@ -315,16 +319,6 @@ const JSON_LD = {
       </h2>
       <p>La única decisión es si le contesta alguien o no le contesta nadie.</p>
       <AskChip class="btn btn--claro" ask="Quiero una llamada">Coordinar una llamada</AskChip>
-      <!-- Vuelve la noche y vuelve el robot: sigue trabajando. -->
-      <Robot
-        id="robot-pie"
-        class="pie__robot"
-        ancho={96}
-        frases={[
-          { texto: 'Acá sigo. A las 3:47 también.' },
-          { texto: '¿Te quedó una duda? Tocame.', mira: 'derecha' },
-        ]}
-      />
     </div>
 
     <div class="pie__legal">
@@ -507,8 +501,7 @@ const JSON_LD = {
     padding: 20px 0 0;
     border-top: 1px solid var(--line);
   }
-  .hero__robot { margin-top: 34px; }
-  .pie__robot { margin-top: 44px; }
+  .hero__robot { margin-bottom: 22px; }
 
   .cola__cab {
     display: flex;
@@ -804,7 +797,7 @@ const JSON_LD = {
       padding: 70px var(--pad) 130px;
     }
     .cola { margin-top: 0; padding-top: 22px; }
-    .hero__robot { --ancho: 150px !important; }
+    .hero__robot { --ancho: 128px !important; margin-bottom: 30px; }
     .cola__lista { height: 300px; }
     @keyframes subir {
       from { transform: translateY(300px); }

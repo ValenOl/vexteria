@@ -10,8 +10,9 @@
  * Vive en el sitio y NO en site-kit a proposito: el kit lo comparten las demos,
  * que son negocios de clientes, y el robot es marca de Vexter.
  *
- * TODO en CSS, sin JavaScript (decision A2): entra con rebote, saluda, habla
- * mientras cambian las frases del globo y mira hacia donde apunta cada frase.
+ * TODO en CSS, sin JavaScript (decision A2): entra desde el costado, saluda,
+ * pega un saltito cada tanto, habla mientras cambian las frases del globo y
+ * mira hacia donde apunta cada frase.
  * Es un boton: tocarlo abre el chat, con el mismo `data-vexter-open` que usa
  * AskChip y que el widget escucha en toda la pagina.
  *
@@ -181,12 +182,14 @@ const u = (nombre: string) => `${nombre}-${id}`
     font: inherit;
     text-align: left;
     cursor: pointer;
-    /* entra despues del titular, con rebote */
-    animation: robotEntra .75s cubic-bezier(.2, 1.35, .35, 1) .45s both;
+    /* entra desde el costado, se pasa un poco y vuelve, como si llegara caminando */
+    animation: robotEntra .9s cubic-bezier(.2, 1, .35, 1) .15s both;
   }
   @keyframes robotEntra {
-    from { opacity: 0; transform: translateY(24px) scale(.7); }
-    to { opacity: 1; transform: none; }
+    0% { opacity: 0; transform: translateX(-70px) rotate(-14deg) scale(.8); }
+    55% { opacity: 1; transform: translateX(8px) rotate(5deg) scale(1.03); }
+    80% { transform: translateX(-3px) rotate(-2deg); }
+    100% { opacity: 1; transform: none; }
   }
 
   .robot__cuerpo {
@@ -195,6 +198,16 @@ const u = (nombre: string) => `${nombre}-${id}`
     width: var(--ancho);
     aspect-ratio: 280 / 350;
     transition: transform .25s cubic-bezier(.2, 1.3, .3, 1);
+    /* cada tanto pega un saltito para que el ojo lo encuentre. Va con
+       `translate` y no con `transform`, que es del hover: no se pisan. */
+    animation: robotSalta 6.5s cubic-bezier(.45, 0, .55, 1) 3s infinite;
+  }
+  @keyframes robotSalta {
+    0%, 82%, 100% { translate: 0 0; }
+    87% { translate: 0 -22px; }
+    92% { translate: 0 0; }
+    95% { translate: 0 -7px; }
+    98% { translate: 0 0; }
   }
   .robot:hover .robot__cuerpo { transform: translateY(-4px) rotate(-3deg); }
   .robot:focus-visible { outline: 2px solid var(--acento, #4f46e5); outline-offset: 6px; border-radius: 14px; }
