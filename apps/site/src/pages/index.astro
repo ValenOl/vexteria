@@ -20,6 +20,8 @@
 import Head from '@vexteria/site-kit/Head.astro'
 import ChatWidget from '@vexteria/site-kit/ChatWidget.astro'
 import AskChip from '@vexteria/site-kit/AskChip.astro'
+/** El ayudante, el mismo robot de los videos. Tocarlo abre el chat. */
+import Robot from '../components/Robot.astro'
 /**
  * Vercel Web Analytics. Va SOLO acá, no en site-kit: las demos son negocios
  * ficticios y no se miden. Sin esto no había forma de saber si un anuncio traía
@@ -163,6 +165,17 @@ const JSON_LD = {
       <p class="hero__nota">
         El chat de esta página es el mismo producto. No es una maqueta.
       </p>
+      <!-- El robot va en ESTA columna y no al lado de la bandeja: en escritorio
+           el chat se abre solo y tapa toda la columna derecha. -->
+      <Robot
+        id="robot-hero"
+        class="hero__robot"
+        frases={[
+          { texto: '¡Hola! Yo atiendo de noche.' },
+          { texto: 'A esta hora no contesta nadie. Yo sí.' },
+          { texto: 'Tocame y probame en el chat.', mira: 'derecha' },
+        ]}
+      />
     </div>
 
     <!-- La bandeja: consultas reales que a esa hora no contestó nadie. Va al
@@ -302,6 +315,16 @@ const JSON_LD = {
       </h2>
       <p>La única decisión es si le contesta alguien o no le contesta nadie.</p>
       <AskChip class="btn btn--claro" ask="Quiero una llamada">Coordinar una llamada</AskChip>
+      <!-- Vuelve la noche y vuelve el robot: sigue trabajando. -->
+      <Robot
+        id="robot-pie"
+        class="pie__robot"
+        ancho={96}
+        frases={[
+          { texto: 'Acá sigo. A las 3:47 también.' },
+          { texto: '¿Te quedó una duda? Tocame.', mira: 'derecha' },
+        ]}
+      />
     </div>
 
     <div class="pie__legal">
@@ -484,6 +507,9 @@ const JSON_LD = {
     padding: 20px 0 0;
     border-top: 1px solid var(--line);
   }
+  .hero__robot { margin-top: 34px; }
+  .pie__robot { margin-top: 44px; }
+
   .cola__cab {
     display: flex;
     align-items: center;
@@ -778,6 +804,7 @@ const JSON_LD = {
       padding: 70px var(--pad) 130px;
     }
     .cola { margin-top: 0; padding-top: 22px; }
+    .hero__robot { --ancho: 150px !important; }
     .cola__lista { height: 300px; }
     @keyframes subir {
       from { transform: translateY(300px); }
