@@ -10,6 +10,18 @@
  * Uso:
  *   node render.mjs --html=el-turno.html --f=story --dur=12 --fps=15
  *   node render.mjs --html=el-turno.html --f=feed
+ *   node render.mjs --html=verdadero-o-inventado.html --f=tiktok --q=ep=monopoly
+ *
+ * DURACION: si la pieza declara <script id="duracion" type="application/json">
+ * con los segundos, se usa esa y no hace falta --dur. Es para las piezas cuyos
+ * textos duran lo que tardan en leerse: la duracion la decide el texto.
+ *
+ * `--q=` se pega a la URL de cada cuadro: sirve para las plantillas que sacan
+ * varios videos de un mismo HTML. El nombre del mp4 lo incluye.
+ *
+ * SONIDO: si la pieza declara un <script id="sonidos" type="application/json">
+ * con [{ t, tipo }], se lee una vez con --dump-dom, se sintetiza con
+ * sonido.mjs y se mete en el mp4. Sin ese script, el video sale mudo como antes.
  *
  * Y el modo foto, para las piezas quietas (la tarjeta de compartir): un solo
  * cuadro, sin ffmpeg, a donde le digas.
@@ -26,6 +38,7 @@ import { mkdirSync, rmSync, existsSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import os from 'node:os'
+import { sintetizar } from './sonido.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const CHROME = '/mnt/c/Program Files/Google/Chrome/Application/chrome.exe'
@@ -38,17 +51,23 @@ const arg = (n, d) => {
 
 const html = arg('html', 'el-turno.html')
 const formato = arg('f', 'story')
-const dur = Number(arg('dur', 12))
+/** Si la pieza declara su duracion, manda la pieza (ver mas abajo). */
+const durPedida = arg('dur')
 /* 30 reales. Con 15 los fundidos y los desplazamientos se ven a tirones:
    una animacion de 0,6s queda en 9 cuadros y el ojo lo nota. */
 const fps = Number(arg('fps', 30))
 /** Cuantos Chrome a la vez. Mas de 6 no acelera y empieza a tirar timeouts. */
 const paralelo = Number(arg('jobs', 4))
+/** Parametros extra para la URL de cada cuadro, ej. `ep=monopoly`. */
+const extra = arg('q', '')
 
-/** ancho x alto de cada formato. `tarjeta` es la unica que no es video. */
-const MEDIDA = { story: [1080, 1920], feed: [1080, 1350], tarjeta: [1200, 630] }
-/** Las piezas quietas salen en un solo cuadro y no pasan por ffmpeg. */
-const QUIETAS = new Set(['tarjeta'])
+/** ancho x alto de cada formato. `tarjeta` es la unica que no es video.
+ *  `tiktok` mide lo mismo que `story`: lo que cambia son los margenes que tapa
+ *  la interfaz (334 px abajo, 140 a la derecha), y eso lo resuelve cada pieza. */
+const MEDIDA = { story: [1080, 1920], feed: [1080, 1350], tiktok: [1080, 1920], tarjeta: [1200, 630], perfil: [1080, 1080] }
+/** Las piezas quietas salen en un solo cuadro y no pasan por ffmpeg.
+ *  `perfil` es la foto de perfil de las redes: cuadrada, la recortan en circulo. */
+const QUIETAS = new Set(['tarjeta', 'perfil'])
 
 if (!MEDIDA[formato]) {
   throw new Error(`formato invalido: ${formato} (${Object.keys(MEDIDA).join(' | ')})`)
@@ -59,7 +78,6 @@ if (!QUIETAS.has(formato) && !existsSync(FFMPEG)) {
 }
 
 const [ancho, alto] = MEDIDA[formato]
-const total = Math.round(dur * fps)
 const frames = join(AQUI, '.frames', formato)
 const salida = join(AQUI, 'salida')
 
@@ -80,6 +98,30 @@ const aWin = (p) => execSync(`wslpath -w ${JSON.stringify(p)}`).toString().trim(
 
 const urlBase = aFileUrl(resolve(AQUI, html))
 
+/* La pieza se lee UNA vez antes de capturar, con --dump-dom, porque su JS arma
+   dos cosas que dependen del episodio: la lista de sonidos y la duracion. */
+let dom = ''
+let dur = Number(durPedida ?? 12)
+if (!QUIETAS.has(formato)) {
+  dom = execFileSync(
+    CHROME,
+    ['--headless=new', '--disable-gpu', '--virtual-time-budget=5000',
+     `--user-data-dir=${aWin(join(os.tmpdir(), 'vexter-chrome-dom'))}`,
+     '--dump-dom', `${urlBase}?t=0&f=${formato}${extra ? '&' + extra : ''}`],
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60000 },
+  )
+  const d = dom.match(/<script id="duracion" type="application\/json">([\s\S]*?)<\/script>/)
+  if (d) {
+    const propia = Number(d[1])
+    // Un --dur distinto cortaria textos antes de que se lean: mejor frenar.
+    if (durPedida !== undefined && Math.abs(Number(durPedida) - propia) > .001) {
+      throw new Error(`la pieza dura ${propia} s y pediste --dur=${durPedida}: saca --dur, la pieza ya sabe cuanto dura`)
+    }
+    dur = propia
+  }
+}
+const total = Math.round(dur * fps)
+
 function capturar(i, destino = join(frames, `f-${String(i).padStart(4, '0')}.png`)) {
   const t = (i / fps).toFixed(4)
   return correr(
@@ -95,7 +137,7 @@ function capturar(i, destino = join(frames, `f-${String(i).padStart(4, '0')}.png
       `--user-data-dir=${aWin(join(os.tmpdir(), `vexter-chrome-${i % paralelo}`))}`,
       `--window-size=${ancho},${alto}`,
       `--screenshot=${aWin(destino)}`,
-      `${urlBase}?t=${t}&f=${formato}`,
+      `${urlBase}?t=${t}&f=${formato}${extra ? '&' + extra : ''}`,
     ],
     { stdio: 'ignore', timeout: 60000 },
   )
@@ -111,8 +153,8 @@ if (QUIETAS.has(formato)) {
   await capturar(0, destino)
   const kb = (statSync(destino).size / 1024).toFixed(1)
   console.log(`Listo: ${destino} · ${kb} KB`)
-  // WhatsApp no muestra la preview si la imagen pesa de mas.
-  if (Number(kb) > 300) console.warn('OJO: pasa los 300 KB. Achicala antes de subirla.')
+  // WhatsApp no muestra la preview del link si la imagen pesa de mas.
+  if (formato === 'tarjeta' && Number(kb) > 300) console.warn('OJO: pasa los 300 KB. Achicala antes de subirla.')
   process.exit(0)
 }
 
@@ -131,13 +173,31 @@ for (let i = 0; i < total; i += paralelo) {
 }
 console.log('')
 
-const mp4 = join(salida, `${html.replace(/\.html$/, '')}-${formato}-1080x${alto}.mp4`)
+const sufijo = extra ? '-' + extra.replace(/[^a-z0-9]+/gi, '-') : ''
+const mp4 = join(salida, `${html.replace(/\.html$/, '')}${sufijo}-${formato}-1080x${alto}.mp4`)
+
+/* El sonido: la pieza lo declara (en el DOM que se leyo al principio), aca se
+   sintetiza. */
+const audio = []
+{
+  const m = dom.match(/<script id="sonidos" type="application\/json">([\s\S]*?)<\/script>/)
+  if (m) {
+    const wav = join(frames, 'audio.wav')
+    const cues = JSON.parse(m[1])
+    sintetizar(cues, dur, wav)
+    audio.push('-i', wav, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '160k')
+    console.log(`Sonido: ${cues.length} efectos`)
+  }
+}
+
 execFileSync(
   FFMPEG,
   [
     '-y', '-v', 'error',
     '-framerate', String(fps),
     '-i', join(frames, 'f-%04d.png'),
+    ...audio,
+    '-t', String(dur),
     '-c:v', 'libx264', '-crf', '19', '-preset', 'slow',
     '-pix_fmt', 'yuv420p',
     // El mismo fps con el que se capturo. Poner uno mas alto aca solo duplica

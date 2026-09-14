@@ -68,13 +68,59 @@ ignorados por git.
 - Las rutas que recibe Chrome son **de Windows** (`C:\...`), las de ffmpeg son
   de WSL. `render.mjs` traduce con `wslpath`.
 
-## Los dos formatos
+## Los formatos
 
 | | Medida | Para |
 |---|---|---|
 | `story` | 1080x1920 | Stories y reels |
 | `feed`  | 1080x1350 | Publicación en el feed |
+| `tiktok` | 1080x1920 | TikTok. Mide lo mismo que `story`, pero la interfaz tapa **334 px abajo y 140 a la derecha**: todo lo importante va entre x 60..940 e y 150..1586 |
 | `tarjeta` | 1200x630 | Foto quieta: el og:image del sitio |
+| `perfil` | 1080x1080 | Foto quieta: la foto de perfil de las redes, que la recortan en círculo |
+
+### Plantillas con `--q=`
+
+Una pieza puede sacar varios videos de un mismo HTML. `--q=` se pega a la URL
+de cada cuadro y al nombre del mp4:
+
+```bash
+node render.mjs --html=verdadero-o-inventado.html --f=tiktok --jobs=3 --q=ep=dulce
+```
+
+Las plantillas de TikTok son dos, y en esta etapa son **contenido general**: no
+hablan de Vexter, el robot solo conduce.
+
+| Plantilla | Serie | Episodios (`?ep=`) |
+|---|---|---|
+| `verdadero-o-inventado.html` | ¿Verdadero o inventado? | monopoly, carrito, amazon, blackfriday, dulce |
+| `quiz.html` | ¿Cuántas sabés? (3 preguntas por video) | cultura |
+
+```bash
+node render.mjs --html=quiz.html --f=tiktok --jobs=4 --q=ep=cultura
+```
+
+La foto de perfil sale de `perfil-robot.html`, con fondo azul o noche:
+
+```bash
+node render.mjs --html=perfil-robot.html --f=perfil --q=fondo=azul --out=salida/perfil-azul.png
+```
+
+Sin `--dur`: la plantilla declara `<script id="duracion" type="application/json">`
+con los segundos que dura ese episodio, y `render.mjs` usa esa. Si le pasás un
+`--dur` distinto, frena con error en vez de cortar textos.
+
+### Sonido
+
+Si la pieza declara `<script id="sonidos" type="application/json">` con una
+lista `[{ "t": 7.0, "tipo": "tic" }]`, `render.mjs` la lee con `--dump-dom`,
+sintetiza el audio con `sonido.mjs` y lo mete en el mp4. **No hay un solo
+archivo de audio**: todo sale de senos y ruido con semilla fija, así el mismo
+comando da el mismo sonido dentro de un año y no depende de ninguna licencia.
+Sin ese script el video sale mudo, como las piezas de antes.
+
+Tipos: `tic`, `tac`, `pop`, `ding`, `buzz`, `hmm`, `sello`, `whoosh`,
+`redoble` y `bips` (la voz del robot mientras habla). Los dos últimos y
+`whoosh` aceptan `dur`.
 
 **No se recorta el story para hacer el feed.** Se re-renderiza: el contenido
 queda del mismo tamaño y lo que se comprime es el aire. Recortar borra
@@ -118,6 +164,23 @@ Las trampas, todas verificadas:
   en 92px.
 - Antes de esto no habia `og:image`, asi que Meta escaneaba la pagina y elegia
   sola: salia la foto de `valentin.webp`, borrosa, en cada mensaje frio.
+
+## Regla de lectura
+
+**Todo texto tiene que poder leerse entero antes de irse, y antes de que le
+aparezca otro encima.** Vale para todas las piezas, las que vengan también.
+
+La cuenta es **1 segundo + 15 letras por segundo**, contado desde que aparece
+la última palabra (si el texto entra palabra por palabra), y **nunca menos de
+2,5 segundos**. Si el video queda largo, se corta texto, no tiempo.
+
+Por qué: el piloto de TikTok (Monopoly, 2026-09-13) iba a unas 30 letras por
+segundo. El remate y el cierre duraban 1,65 s cada uno, y la explicación tenía
+el remate encima al segundo y medio. No se alcanzaba a leer. Pasado a esta
+regla, el mismo episodio va de 18 a ~38 s.
+
+`verdadero-o-inventado.html` la aplica sola con su escaleta (`ESC` y `lee()`):
+los tiempos salen del largo de cada texto, no están escritos a mano.
 
 ## Regla de contenido
 

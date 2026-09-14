@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Vexter · foto de perfil</title>
+<!--
+  LA FOTO DE PERFIL: el ayudante, quieto, para TikTok, Instagram y WhatsApp.
+  Pieza quieta, como tarjeta.html: un solo cuadro, sin ?t=.
+
+    node render.mjs --html=perfil-robot.html --f=perfil --q=fondo=azul --out=salida/perfil-azul.png
+    node render.mjs --html=perfil-robot.html --f=perfil --q=fondo=noche --out=salida/perfil-noche.png
+    perfil-robot.html?fondo=azul&previa=1     como se ve recortada en circulo
+
+  Las redes la recortan en CIRCULO y la muestran de 40 a 110 px. Por eso:
+  - la cabeza manda (ojos y sonrisa son lo que se reconoce en chiquito) y el
+    cuerpo se va por abajo del circulo a proposito;
+  - nada importante fuera del 80 % central: el circulo se come las esquinas;
+  - sin texto: a 40 px no se lee, y el nombre ya lo pone la red al lado.
+
+  El dibujo es el de Robot.astro / ayudante.html, sin tocar la geometria.
+-->
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0 }
+  :root{ --luz:#6FE9FF }
+  html, body{ width:1080px; height:1080px; overflow:hidden }
+  #escena{ position:relative; width:1080px; height:1080px; overflow:hidden }
+
+  /* azul: la serie de TikTok */
+  .azul{ background:
+      radial-gradient(52% 52% at 50% 44%, #5A6DFF 0%, transparent 72%),
+      linear-gradient(180deg, #2C43FF 0%, #1B2BD2 100%) }
+  .azul .rayos{ background: repeating-conic-gradient(#FFFFFF14 0deg 9deg, transparent 9deg 22.5deg) }
+  /* noche: el sitio, con el halo del color de los ojos */
+  .noche{ background:
+      radial-gradient(46% 46% at 50% 44%, #1D5E78 0%, transparent 70%),
+      linear-gradient(180deg, #11131C 0%, #07080D 100%) }
+  .noche .rayos{ background: repeating-conic-gradient(#6FE9FF0D 0deg 9deg, transparent 9deg 22.5deg) }
+
+  .rayos{ position:absolute; left:50%; top:44%; width:1800px; height:1800px;
+    margin:-900px 0 0 -900px; border-radius:50%;
+    -webkit-mask-image: radial-gradient(closest-side, #000 15%, transparent 68%);
+            mask-image: radial-gradient(closest-side, #000 15%, transparent 68%) }
+
+  /* el robot: la cabeza centrada un poco arriba del medio, el cuerpo se va por abajo */
+  .robot{ position:absolute; left:50%; top:118px; width:800px; margin-left:-400px;
+    rotate:-4deg; transform-origin:50% 40% }
+  .robot svg{ display:block; width:100%; height:auto; overflow:visible }
+
+  /* la previa: tapa lo que el circulo recorta, solo para revisar */
+  .circulo{ position:absolute; inset:0; pointer-events:none;
+    background: radial-gradient(circle at 50% 50%, transparent 539px, #ff00ffcc 540px) }
+</style>
+
+<body>
+<div id="escena">
+  <div class="rayos"></div>
+  <div class="robot">
+    <svg viewBox="0 0 280 350" aria-hidden="true">
+      <defs>
+        <linearGradient id="piel" x1="0" y1="0" x2=".22" y2="1">
+          <stop offset="0%" stop-color="#FFFFFF"/><stop offset="58%" stop-color="#FFFFFF"/>
+          <stop offset="100%" stop-color="#CFD9E6"/>
+        </linearGradient>
+        <linearGradient id="visor" x1="0" y1="0" x2=".3" y2="1">
+          <stop offset="0%" stop-color="#1A212B"/><stop offset="100%" stop-color="#0A0F16"/>
+        </linearGradient>
+        <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="4.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="sombra" x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity=".35"/>
+        </filter>
+      </defs>
+      <g filter="url(#sombra)">
+        <rect x="62" y="196" width="25" height="64" rx="12.5" fill="url(#piel)" transform="rotate(6 74.5 202)"/>
+        <rect x="193" y="196" width="25" height="64" rx="12.5" fill="url(#piel)" transform="rotate(-6 205.5 202)"/>
+        <path d="M140 166 c 30 0 47 11 49 34 l 5 58 c 3 25 -21 38 -54 38 s -57 -13 -54 -38 l 5 -58 c 2 -23 19 -34 49 -34 z" fill="url(#piel)"/>
+        <rect x="123" y="226" width="34" height="7" rx="3.5" fill="#6FE9FF" fill-opacity=".6"/>
+        <rect x="44" y="8" width="192" height="176" rx="58" fill="url(#piel)"/>
+      </g>
+      <path d="M102 10 h 76" fill="none" stroke="#FFFFFF" stroke-opacity=".95" stroke-width="3"/>
+      <rect x="62" y="30" width="156" height="128" rx="46" fill="url(#visor)"/>
+      <g filter="url(#glow)">
+        <circle cx="112" cy="86" r="21" fill="var(--luz)"/><circle cx="105" cy="79" r="6.5" fill="#FFFFFF" fill-opacity=".92"/>
+        <circle cx="168" cy="86" r="21" fill="var(--luz)"/><circle cx="161" cy="79" r="6.5" fill="#FFFFFF" fill-opacity=".92"/>
+        <path d="M103 124 q 37 26 74 0" fill="none" stroke="var(--luz)" stroke-width="11" stroke-linecap="round"/>
+      </g>
+      <path d="M76 50 q 14 -14 38 -16 l 0 9 q -20 2 -31 14 z" fill="#FFFFFF" fill-opacity=".06"/>
+    </svg>
+  </div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search)
+  const escena = document.getElementById('escena')
+  escena.className = q.get('fondo') === 'noche' ? 'noche' : 'azul'
+  if (q.get('previa')) escena.insertAdjacentHTML('beforeend', '<div class="circulo"></div>')
+</script>
