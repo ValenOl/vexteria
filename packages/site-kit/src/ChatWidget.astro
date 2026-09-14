@@ -8,6 +8,8 @@
  *
  * `open="desktop"` abre el panel una vez por sesión solo en pantallas anchas.
  * En celular taparía toda la página del cliente, por eso nunca es el default.
+ * `open="scroll"` es igual, pero espera a que se baje una pantalla: así el
+ * panel no tapa el hero.
  */
 import { CORE_URL } from './core.ts'
 
@@ -16,8 +18,9 @@ interface Props {
   tenant: string
   /** Burbuja que cuelga sobre el botón. Sin esto, el chat pasa desapercibido. */
   teaser?: string
-  /** `"desktop"` abre una vez por sesión en ≥900px. `"true"` siempre. */
-  open?: 'desktop' | 'true'
+  /** `"desktop"` abre una vez por sesión en ≥900px; `"scroll"` lo mismo, al
+   *  bajar una pantalla. `"true"` siempre. */
+  open?: 'desktop' | 'scroll' | 'true'
 }
 
 const { tenant, teaser, open } = Astro.props

@@ -24,8 +24,9 @@ interface BootConfig {
   /** Texto de la burbuja-anzuelo que cuelga sobre el botón. `null` = sin anzuelo. */
   teaser: string | null
   /** `"true"` abre siempre al cargar; `"desktop"` solo en pantallas ≥900px;
-   *  `null` no abre nunca. En los dos primeros, una vez por sesión. */
-  autoOpen: 'true' | 'desktop' | null
+   *  `"scroll"` en ≥900px pero recién cuando se bajó una pantalla, para no
+   *  tapar lo primero que se ve; `null` no abre nunca. Una vez por sesión. */
+  autoOpen: 'true' | 'desktop' | 'scroll' | null
 }
 
 /**
@@ -50,7 +51,8 @@ function readBootConfig(): BootConfig | null {
   const apiBase = el.dataset.api ?? new URL(el.src, location.href).origin
 
   const rawOpen = el.dataset.open
-  const autoOpen = rawOpen === 'true' || rawOpen === 'desktop' ? rawOpen : null
+  const autoOpen =
+    rawOpen === 'true' || rawOpen === 'desktop' || rawOpen === 'scroll' ? rawOpen : null
 
   return { tenant, apiBase, teaser: el.dataset.teaser ?? null, autoOpen }
 }
@@ -429,20 +431,45 @@ class VexterChat {
   }
 
   /**
-   * Abre el panel solo una vez por sesión, y —si se pidió `desktop`— solo en
-   * pantallas anchas: en un celular taparía toda la web del cliente.
+   * Abre el panel solo una vez por sesión, y —si se pidió `desktop` o
+   * `scroll`— solo en pantallas anchas: en un celular taparía toda la web del
+   * cliente.
+   *
+   * `scroll` espera a que se baje una pantalla: el panel mide 380px pegado a la
+   * derecha y, abierto de entrada, tapa entera la columna derecha del hero. Si
+   * la persona ya abrió el chat a mano, no se le vuelve a abrir.
    */
   private maybeAutoOpen(): void {
     const mode = this.boot.autoOpen
     if (!mode) return
-    if (mode === 'desktop' && window.innerWidth < 900) return
+    if (mode !== 'true' && window.innerWidth < 900) return
+    const key = `vexter:autoopen:${this.boot.tenant}`
     try {
-      if (sessionStorage.getItem(`vexter:autoopen:${this.boot.tenant}`) === 'done') return
-      sessionStorage.setItem(`vexter:autoopen:${this.boot.tenant}`, 'done')
+      if (sessionStorage.getItem(key) === 'done') return
     } catch {
       /* sin storage: se abre igual, una vez por carga */
     }
-    window.setTimeout(() => this.toggle(true), 1400)
+    const abrir = () => {
+      try {
+        sessionStorage.setItem(key, 'done')
+      } catch {
+        /* no pasa nada */
+      }
+      if (!this.aperturaAvisada) this.toggle(true)
+    }
+
+    if (mode !== 'scroll') {
+      window.setTimeout(abrir, 1400)
+      return
+    }
+    const onScroll = () => {
+      if (window.scrollY < window.innerHeight) return
+      window.removeEventListener('scroll', onScroll)
+      abrir()
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    // Si recargó ya scrolleado, no hace falta esperar a que se mueva.
+    onScroll()
   }
 
   /**

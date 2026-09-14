@@ -156,7 +156,8 @@ const JSON_LD = {
     <div class="hero__texto">
       <!-- El robot va PRIMERO: lo que se ve al entrar, sin scrollear, tiene que
            decir de qué se trata. Va en esta columna y no al lado de la bandeja
-           porque en escritorio el chat se abre solo y tapa la columna derecha.
+           porque en escritorio el chat abierto tapa la columna derecha (por eso
+           también se abre solo recién al scrollear, `open="scroll"`).
            El pedido de turno se ANOTA y lo confirma el negocio: no decir "agendo". -->
       <Robot
         id="robot-hero"
@@ -353,7 +354,7 @@ const JSON_LD = {
   <ChatWidget
     tenant={TENANT}
     teaser="Contame de qué es tu negocio y te digo si esto te sirve."
-    open="desktop"
+    open="scroll"
   />
 </body>
 </html>

@@ -432,7 +432,7 @@ no configura nada más. Se puede forzar con `data-api`.
 
 **Atributos opcionales (decisión F, `docs/decisiones.md` — darle al chat protagonismo en la web):**
 - `data-teaser="texto"` — burbuja-anzuelo colgada sobre el botón; se descarta por sesión.
-- `data-open="desktop"` — abre el panel una vez por sesión (solo en ≥900px; en celular taparía la página). `data-open="true"` lo abre siempre.
+- `data-open="desktop"` — abre el panel una vez por sesión (solo en ≥900px; en celular taparía la página). `data-open="scroll"` igual, pero recién cuando se bajó una pantalla (lo usa vexter.com.ar para no tapar el hero). `data-open="true"` lo abre siempre.
 - **API para la página:** `window.VexterChat.ask('...')` / `.open()` / `.close()` /
   `.reset()`, y cualquier botón con `[data-vexter-ask="pregunta"]` o
   `[data-vexter-open]` maneja el widget. Es lo que permite poner preguntas
