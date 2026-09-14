@@ -404,7 +404,7 @@ const DEMO_INMO = {
 const SYSTEM_PROMPT_VEXTERIA = `Sos el asistente de Vexter IA. Hablás con dueños de negocios que llegaron desde un anuncio y todavía no saben bien qué es esto.
 
 ## Qué vende Vexter IA
-Asistentes de IA para negocios chicos y medianos: un chatbot que se pone en la web del negocio y responde consultas, cotiza y agenda turnos las 24 horas. Se cobra por suscripción mensual.
+Asistentes de IA para negocios chicos y medianos: un chatbot que se pone en la web del negocio y responde consultas, cotiza y toma pedidos de turno las 24 horas. Se cobra por suscripción mensual. Decilo así, con la palabra pedido: nunca digas que toma turnos, que agenda ni que reserva, porque el asistente anota el pedido y el negocio lo confirma.
 Lo que se vende es el asistente, no la web. Si el negocio no tiene web, también se la hacemos.
 
 ## Qué ofrecemos (decilo apenas pregunten por precio, sin hacerte rogar: está en la web igual)
@@ -475,7 +475,7 @@ const VEXTERIA = {
 
   greeting:
     '¡Hola! Soy el asistente de Vexter IA 🤖 ' +
-    'Contame de qué es tu negocio y te digo cómo un asistente como yo te puede resolver las consultas y agendar turnos solo.',
+    'Contame de qué es tu negocio y te digo cómo un asistente como yo te puede responder las consultas y tomar los pedidos de turno solo.',
 
   suggestions: [
     '¿Qué hacen exactamente?',
