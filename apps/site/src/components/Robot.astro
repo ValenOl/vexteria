@@ -13,8 +13,17 @@
  * TODO en CSS, sin JavaScript (decision A2): entra desde el costado, saluda,
  * pega un saltito cada tanto, habla mientras cambian las frases del globo y
  * mira hacia donde apunta cada frase.
- * Es un boton: tocarlo abre el chat, con el mismo `data-vexter-open` que usa
- * AskChip y que el widget escucha en toda la pagina.
+ *
+ * Dos usos:
+ * - Con `frases`: el del hero. Globo con frases que rotan, y tocarlo abre el
+ *   chat con el mismo `data-vexter-open` que usa AskChip.
+ * - Sin `frases` y con `href`: el de cada demo en "La prueba". No agrega texto:
+ *   "dice" la frase que ya esta al lado (mueve la boca una vez por vuelta y la
+ *   mira), lleva el disfraz de su rubro y tocarlo abre esa demo.
+ *
+ * Los disfraces (`accesorio`) van ENCIMA del dibujo y no tocan la geometria:
+ * cofia y dientito (consultorio), vincha y mancuerna (gimnasio), corbata y
+ * llave con llavero de casita (inmobiliaria).
  *
  * La linea de tiempo (que frase, cuando habla, adonde mira) depende de cuantas
  * frases tenga, asi que ese CSS se genera aca abajo, uno por instancia.
@@ -22,27 +31,52 @@
 interface Frase {
   texto: string
   /** Adonde mira mientras dice la frase. */
-  mira?: 'abajo' | 'derecha' | 'arriba'
+  mira?: 'abajo' | 'derecha' | 'arriba' | 'izquierda'
 }
 interface Props {
   /** Unico en la pagina: sufija los id del svg y nombra las animaciones. */
   id: string
-  frases: Frase[]
+  /** Sin frases no hay globo: el robot "dice" el texto que tiene al lado. */
+  frases?: Frase[]
   /** Ancho del robot en px. El globo se acomoda al costado. */
   ancho?: number
-  /** Si saluda al arrancar cada vuelta de frases. */
+  /** Si saluda al arrancar cada vuelta. */
   saluda?: boolean
+  /** Si pega el saltito cada tanto. Con varios robots juntos, mejor que no. */
+  salta?: boolean
+  /** El disfraz del rubro. */
+  accesorio?: 'odonto' | 'gym' | 'inmo'
+  /** Color del disfraz: el mismo de la demo. */
+  tono?: string
+  /** Sin frases: adonde mira mientras "habla". */
+  mira?: Frase['mira']
+  /** Si esta, el robot es un link (a la demo) y no abre el chat. */
+  href?: string
   class?: string
 }
 
-const { id, frases, ancho = 140, saluda = true, class: className } = Astro.props
+const {
+  id,
+  frases = [],
+  ancho = 140,
+  saluda = true,
+  salta = true,
+  accesorio,
+  tono = '#4f46e5',
+  mira,
+  href,
+  class: className,
+} = Astro.props
 
 /* ── La linea de tiempo ──────────────────────────────────────────────────── */
 const POR_FRASE = 5 // segundos que dura cada frase en el globo
+const SIN_FRASES = 7 // la vuelta del robot que no tiene globo
 const INICIO = 1.1 // espera a que termine la entrada
-const ciclo = frases.length * POR_FRASE
+const ciclo = frases.length ? frases.length * POR_FRASE : SIN_FRASES
+/* sin frases, un solo tramo: habla una vez por vuelta y mira el texto de al lado */
+const tramos: Frase[] = frases.length ? frases : [{ texto: '', mira }]
 const pct = (s: number) => `${Math.min(100, Math.max(0, (s / ciclo) * 100)).toFixed(3)}%`
-const MIRA = { abajo: '0px, 7px', derecha: '8px, 1px', arriba: '0px, -7px' }
+const MIRA = { abajo: '0px, 7px', derecha: '8px, 1px', arriba: '0px, -7px', izquierda: '-8px, 1px' }
 
 let css = ''
 
@@ -57,10 +91,10 @@ frases.forEach((_, i) => {
   .${id} .frase-${i}{animation:${id}-f${i} ${ciclo}s ${INICIO}s infinite both}`
 })
 
-/* la boca habla el primer segundo y medio de cada frase */
+/* la boca habla el primer segundo y medio de cada tramo */
 {
   const stops: string[] = ['0%{opacity:0}']
-  frases.forEach((_, i) => {
+  tramos.forEach((_, i) => {
     const a = i * POR_FRASE
     stops.push(`${pct(a + 0.08)}{opacity:0}`, `${pct(a + 0.14)},${pct(a + 1.5)}{opacity:1}`, `${pct(a + 1.56)}{opacity:0}`)
   })
@@ -72,12 +106,12 @@ frases.forEach((_, i) => {
   .${id} .boca-quieta{animation:${id}-calla ${ciclo}s ${INICIO}s infinite both}`
 }
 
-/* la mirada va hacia donde apunta cada frase */
+/* la mirada va hacia donde apunta cada tramo */
 {
   const stops: string[] = ['0%{translate:0px 0px}']
-  frases.forEach((f, i) => {
+  tramos.forEach((f, i) => {
     const a = i * POR_FRASE
-    const b = (i + 1) * POR_FRASE
+    const b = frases.length ? (i + 1) * POR_FRASE : ciclo
     const destino = f.mira ? MIRA[f.mira] : '0px, 0px'
     stops.push(`${pct(a + 0.3)},${pct(b - 0.5)}{translate:${destino.replace(',', '')}}`)
   })
@@ -97,15 +131,36 @@ if (saluda) {
   .${id} .saluda{animation:${id}-saludo ${ciclo}s ${INICIO}s infinite both}`
 }
 
+/* el gimnasio: a mitad de vuelta, lejos del saludo, levanta la mancuerna con
+   el otro brazo tres veces. Positivo = hacia afuera, igual que en los videos. */
+if (accesorio === 'gym') {
+  const m = ciclo / 2
+  css += `@keyframes ${id}-levanta{
+    0%,${pct(m)}{rotate:0deg}
+    ${pct(m + 0.4)}{rotate:118deg} ${pct(m + 0.8)}{rotate:98deg}
+    ${pct(m + 1.2)}{rotate:118deg} ${pct(m + 1.6)}{rotate:98deg}
+    ${pct(m + 2.0)}{rotate:118deg}
+    ${pct(m + 2.6)},100%{rotate:0deg}}
+  .${id} .levanta{animation:${id}-levanta ${ciclo}s ${INICIO}s infinite both}`
+}
+
 const u = (nombre: string) => `${nombre}-${id}`
+
+/* un boton que abre el chat, o un link a la demo. El link duplica el que ya
+   esta en la fila, asi que sale del orden de tabulacion y de los lectores de
+   pantalla: el link accesible sigue siendo el de texto. */
+const Tag = href ? 'a' : 'button'
+/* `as const`: sin eso TypeScript ensancha 'true' y 'button' a string, y
+   astro check rechaza aria-hidden y type (solo aceptan esos valores exactos). */
+const atributos = href
+  ? ({ href, target: '_blank', rel: 'noopener', tabindex: -1, 'aria-hidden': 'true' } as const)
+  : ({ type: 'button', 'data-vexter-open': '', 'aria-label': 'Abrir el chat con el asistente' } as const)
 ---
 
-<button
-  type="button"
-  class:list={['robot', id, className]}
+<Tag
+  class:list={['robot', id, className, { 'robot--quieto': !salta }]}
   style={`--ancho:${ancho}px`}
-  data-vexter-open=""
-  aria-label="Abrir el chat con el asistente"
+  {...atributos}
 >
   <span class="robot__cuerpo" aria-hidden="true">
     <svg viewBox="0 0 280 350">
@@ -129,12 +184,35 @@ const u = (nombre: string) => `${nombre}-${id}`
         <filter id={u('blur')} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="8" />
         </filter>
+        {accesorio === 'gym' && (
+          <clipPath id={u('casco')}><rect x="44" y="8" width="192" height="176" rx="58" /></clipPath>
+        )}
       </defs>
 
       <ellipse class="sombra" cx="140" cy="318" rx="74" ry="13" fill={`url(#${u('sombra')})`} filter={`url(#${u('blur')})`} />
 
       <g class="todo">
-        <rect class="brazo izq" x="62" y="196" width="25" height="64" rx="12.5" fill={`url(#${u('piel')})`} />
+        <!-- el brazo izquierdo lleva la mancuerna o la llave -->
+        <g class:list={['brazo-izq', { levanta: accesorio === 'gym' }]}>
+          <rect class="brazo izq" x="62" y="196" width="25" height="64" rx="12.5" fill={`url(#${u('piel')})`} />
+          {accesorio === 'gym' && (
+            <g>
+              <rect x="52" y="254" width="45" height="8" rx="3" fill="#3a3f4b" />
+              <rect x="44" y="243" width="12" height="30" rx="4" fill={tono} />
+              <rect x="93" y="243" width="12" height="30" rx="4" fill={tono} />
+            </g>
+          )}
+          {accesorio === 'inmo' && (
+            <g class="gira">
+              <path d="M67 265 L59 262" stroke="#E9B949" stroke-width="2.5" />
+              <path d="M49 268 l9 -8 l9 8 v10 h-18 z" fill={tono} />
+              <circle cx="74" cy="266" r="7" fill="none" stroke="#E9B949" stroke-width="4" />
+              <rect x="72" y="272" width="4.5" height="22" rx="2" fill="#E9B949" />
+              <rect x="76" y="284" width="6" height="3.5" fill="#E9B949" />
+              <rect x="76" y="290" width="4" height="3.5" fill="#E9B949" />
+            </g>
+          )}
+        </g>
         <g class="saluda">
           <rect class="brazo der" x="193" y="196" width="25" height="64" rx="12.5" fill={`url(#${u('piel')})`} />
         </g>
@@ -145,9 +223,32 @@ const u = (nombre: string) => `${nombre}-${id}`
         />
         <rect x="123" y="226" width="34" height="7" rx="3.5" fill="#6FE9FF" fill-opacity=".6" />
 
+        {accesorio === 'odonto' && (
+          <g>
+            <path
+              d="M131 244 c0-6 5-8 9-6 c4-2 9 0 9 6 c0 6-2 9-3 14 c-1 4-3 4-4 0 l-2-5 l-2 5 c-1 4-3 4-4 0 c-1-5-3-8-3-14 z"
+              fill="#fff" stroke={tono} stroke-width="3" stroke-linejoin="round"
+            />
+            <path class="brillo" d="M156 240 l2.5 -6 l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5 -6 l-6 -2.5 z" fill={tono} />
+          </g>
+        )}
+        {accesorio === 'inmo' && (
+          <g>
+            <path d="M135 193 h10 l7 40 l-12 13 l-12 -13 z" fill={tono} />
+            <path d="M132 184 h16 l-3 10 h-10 z" fill={tono} />
+          </g>
+        )}
+
         <g class="cabeza">
           <rect x="44" y="8" width="192" height="176" rx="58" fill={`url(#${u('piel')})`} />
           <path d="M102 10 h 76" fill="none" stroke="#FFFFFF" stroke-opacity=".95" stroke-width="3" />
+          {accesorio === 'gym' && (
+            <g>
+              <rect x="40" y="13" width="200" height="14" fill={tono} clip-path={`url(#${u('casco')})`} />
+              <path d="M206 17 l22 -10 l-2 12 z" fill={tono} />
+              <path d="M206 23 l20 8 l-10 4 z" fill={tono} />
+            </g>
+          )}
           <rect x="62" y="30" width="156" height="128" rx="46" fill={`url(#${u('visor')})`} />
 
           <g class="mirada"><g class="mira"><g filter={`url(#${u('glow')})`}>
@@ -158,15 +259,28 @@ const u = (nombre: string) => `${nombre}-${id}`
           </g></g></g>
 
           <path d="M76 50 q 14 -14 38 -16 l 0 9 q -20 2 -31 14 z" fill="#FFFFFF" fill-opacity=".06" />
+
+          <!-- la cofia: arriba del visor, sin taparlo. El comentario va AFUERA
+               de la expresion: adentro, Astro tira "Unexpected token". -->
+          {accesorio === 'odonto' && (
+            <g>
+              <path d="M50 34 C54 -12 226 -12 230 34 C196 23 84 23 50 34 Z" fill={tono} />
+              <circle cx="104" cy="12" r="3.2" fill="#fff" fill-opacity=".55" />
+              <circle cx="140" cy="6" r="3.2" fill="#fff" fill-opacity=".55" />
+              <circle cx="176" cy="12" r="3.2" fill="#fff" fill-opacity=".55" />
+            </g>
+          )}
         </g>
       </g>
     </svg>
   </span>
 
-  <span class="robot__globo">
-    {frases.map((f, i) => <span class={`frase frase-${i}`}>{f.texto}</span>)}
-  </span>
-</button>
+  {frases.length > 0 && (
+    <span class="robot__globo">
+      {frases.map((f, i) => <span class={`frase frase-${i}`}>{f.texto}</span>)}
+    </span>
+  )}
+</Tag>
 
 <style is:inline set:html={css}></style>
 
@@ -181,6 +295,7 @@ const u = (nombre: string) => `${nombre}-${id}`
     color: inherit;
     font: inherit;
     text-align: left;
+    text-decoration: none;
     cursor: pointer;
     /* entra desde el costado, se pasa un poco y vuelve, como si llegara caminando */
     animation: robotEntra .9s cubic-bezier(.2, 1, .35, 1) .15s both;
@@ -202,6 +317,8 @@ const u = (nombre: string) => `${nombre}-${id}`
        `translate` y no con `transform`, que es del hover: no se pisan. */
     animation: robotSalta 6.5s cubic-bezier(.45, 0, .55, 1) 3s infinite;
   }
+  /* con varios robots en la misma pantalla, que no salten todos */
+  .robot--quieto .robot__cuerpo { animation: none; }
   @keyframes robotSalta {
     0%, 82%, 100% { translate: 0 0; }
     87% { translate: 0 -22px; }
@@ -260,6 +377,7 @@ const u = (nombre: string) => `${nombre}-${id}`
   @keyframes robotBrazoD { 0%, 100% { rotate: 4deg; } 50% { rotate: -4deg; } }
   /* el saludo gira desde el hombro: el origen va en coordenadas del dibujo */
   .saluda { transform-box: view-box; transform-origin: 205.5px 202px; }
+  .levanta { transform-box: view-box; transform-origin: 74.5px 202px; }
   .sombra { transform-box: fill-box; transform-origin: 50% 50%; animation: robotSombra 3.4s cubic-bezier(.45,0,.55,1) infinite; }
   @keyframes robotSombra { 0%, 100% { scale: 1 1; opacity: .45; } 50% { scale: .84 1; opacity: .26; } }
   .ojo { transform-box: fill-box; transform-origin: 50% 50%; animation: robotParpadea 4.1s linear infinite; }
@@ -277,6 +395,17 @@ const u = (nombre: string) => `${nombre}-${id}`
   /* Astro no renombra los @keyframes: el CSS generado arriba lo encuentra por este nombre */
   @keyframes robotMandibula { 0%, 100% { scale: 1 .16; } 45% { scale: .96 1; } }
 
+  /* ── Los gestos de los disfraces ── */
+  /* la llave cuelga del anillo y se hamaca */
+  .gira { transform-box: view-box; transform-origin: 74px 266px; animation: robotLlave 3.2s cubic-bezier(.45,0,.55,1) infinite; }
+  @keyframes robotLlave { 0%, 100% { rotate: -18deg; } 50% { rotate: 22deg; } }
+  /* el dientito brilla cada tanto */
+  .brillo { transform-box: fill-box; transform-origin: 50% 50%; animation: robotBrillo 2.6s ease-in-out infinite; }
+  @keyframes robotBrillo {
+    0%, 60%, 100% { scale: 0; opacity: 0; }
+    75% { scale: 1; opacity: 1; }
+  }
+
   /* Sin movimiento: quieto, callado y con la primera frase a la vista. Los
      !important le ganan a las animaciones, que dejan su ultimo cuadro. */
   @media (prefers-reduced-motion: reduce) {
@@ -284,5 +413,6 @@ const u = (nombre: string) => `${nombre}-${id}`
     .frase:first-child { opacity: 1 !important; transform: none !important; }
     .boca-habla { opacity: 0 !important; }
     .boca-quieta { opacity: 1 !important; }
+    .brillo { opacity: 0 !important; }
   }
 </style>
