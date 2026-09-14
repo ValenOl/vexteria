@@ -24,7 +24,7 @@ const DEMO_ODONTO = {
 
   greeting:
     '¡Hola! Soy el asistente del Consultorio Del Valle 🦷 ' +
-    'Puedo contarte sobre tratamientos, precios y obras sociales, o agendarte un turno. ¿En qué te ayudo?',
+    'Puedo contarte sobre tratamientos, precios y obras sociales, o tomar tu pedido de turno. ¿En qué te ayudo?',
 
   // Las sugerencias bajan muchísimo la fricción del primer mensaje: la
   // persona no tiene que pensar qué escribir, solo hace click.
@@ -221,7 +221,7 @@ const DEMO_GYM = {
 
   greeting:
     '¡Hola! Soy el asistente de Gimnasio Forma 💪 ' +
-    'Contame cuántas veces por semana podés venir y te digo qué plan te conviene. También agendo tu clase de prueba gratis.',
+    'Contame cuántas veces por semana podés venir y te digo qué plan te conviene. También tomo tu pedido para la clase de prueba gratis.',
 
   // Apuntan a la capacidad que queremos mostrar: que RECOMIENDE, no que liste.
   suggestions: [
