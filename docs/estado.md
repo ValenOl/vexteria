@@ -11,8 +11,8 @@
 
 ## 🌅 ARRANCÁ ACÁ — próxima sesión
 
-> Estado al **2026-09-08**. **No queda nada técnico bloqueando. Lo que falta es
-> comercial: esperar respuestas.**
+> Estado al **2026-09-14**. **No queda nada técnico bloqueando.** Lo abierto es
+> comercial (leer el cierre del anuncio) y de contenido (TikTok).
 >
 > **En producción**
 > - Core: `https://vexteria-core.vercel.app` (`/health`, `/chat.js`, `/v1/chat`, `/admin`)
@@ -21,6 +21,28 @@
 > - `https://vexteria-demo-inmo.vercel.app` · tenant `demo-inmo-norte`
 > - **`https://vexter.com.ar`** · tenant `vexteria` — el sitio propio, con el bot
 >   que califica leads y los guarda.
+>
+> **Lo que se sumó del 12 al 14 de septiembre**
+> - **El robot de Vexter en vexter.com.ar**, en producción: uno arriba de todo en
+>   el hero (entra caminando, saluda, frases que rotan, abre el chat) y uno
+>   disfrazado por demo en "La prueba" (cofia, vincha, corbata), que abre la
+>   demo. Todo CSS, sin JS. `apps/site/src/components/Robot.astro`.
+> - **Los saludos del gimnasio y el consultorio ya no prometen agendar** (decisión W).
+>   Verificado en vivo con `GET /v1/config/<slug>`.
+> - **TikTok, fase 1 = contenido general** (decisión V): series "¿Verdadero o
+>   inventado?" y el quiz "¿Cuántas sabés?", con sonido sintetizado y la
+>   **regla de lectura** (decisión U). Entregas en `Escritorio/Redes/TikTok`.
+>   Subido: Monopoly. Listos: dulce de leche y quiz de cultura general.
+> - Commit `e7a216b` (la fábrica) está en `main` **sin push, a propósito**: solo
+>   toca `tools/`, sube con el próximo push.
+>
+> **Pendientes**
+> - Leer en el panel las charlas del anuncio de Instagram, que terminó el 14/9.
+> - Decidir el copy que todavía dice "agenda": saludo del tenant `vexteria`
+>   (`packages/db/src/seed.ts:478`) y titular / meta de `apps/site/src/pages/index.astro`.
+> - En escritorio el chat se abre solo y tapa la columna derecha del sitio (la
+>   bandeja del hero y las frases de "La prueba").
+> - Próximos episodios de TikTok: carrito, amazon, y blackfriday en noviembre.
 >
 > **Lo que se sumó el 07 y 08 de septiembre**
 > - **El asistente TOMA PEDIDOS DE TURNO** y le avisa al dueño por mail. Probado
@@ -34,8 +56,8 @@
 >
 > **Estado comercial**
 > - **20 mensajes fríos mandados** por WhatsApp (7 el 07, 13 el 08). **2 respuestas.**
-> - **Primer anuncio de Instagram corriendo** desde el 07, USD ~$1.561 ARS/día,
->   hasta el 14 de septiembre.
+> - **Primer anuncio de Instagram**: corrió del 07 al 14 de septiembre, USD
+>   ~$1.561 ARS/día. Falta leer el resultado final en el panel.
 
 ### 0. ⛔ DEPLOY: el push SÍ deploya, y deploya los 5 proyectos
 
