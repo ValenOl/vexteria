@@ -15,3 +15,7 @@ atribución; lo único prohibido es redistribuir el archivo suelto).
 | `soundreality-f1-151254.mp3` | F1 pasando | pixabay.com/sound-effects/ · id 151254 · autor soundreality (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-14 |
 | `u_dn8ylcpe3v-f1_radio_sound-293747.mp3` | Bip de radio de F1 | pixabay.com/sound-effects/ · id 293747 · autor u_dn8ylcpe3v (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-14 |
 | `universfield-cinematic-impact-boom-03-294435.mp3` | Impacto grave (boom) | pixabay.com/sound-effects/ · id 294435 · autor universfield (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-14 |
+| `breakzstudios-epic-trailer-logo-reveal-333642.mp3` | Cierre de marca (logo reveal) | pixabay.com/sound-effects/ · id 333642 · autor breakzstudios (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-17 |
+| `lordsonny-cinematic-whoosh-reverse-161307.mp3` | Barrido de transición (whoosh reverso) | pixabay.com/sound-effects/ · id 161307 · autor lordsonny (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-17 |
+| `soundreality-deep-drone-588746.mp3` | Base ambiente grave (drone) | pixabay.com/sound-effects/ · id 588746 · autor soundreality (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-17 |
+| `soundreality-notification-good-427346.mp3` | Notificación suave de interfaz | pixabay.com/sound-effects/ · id 427346 · autor soundreality (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-17 |
