@@ -40,7 +40,7 @@ contradicen entre secciones; y §10 duplica `CLAUDE.md`.
 - [x] **T3** Mover lo perecedero de §3 y §4 (historia de Vertex, privacidad,
   medición de thinking, palancas de costo) a `docs/estado.md` o fusionarlo con lo
   que ya existe ahí; en `AGENTS.md` queda la regla y un puntero.
-- [ ] **T4** Reemplazar el cuerpo de §10 por un puntero a `CLAUDE.md`,
+- [x] **T4** Reemplazar el cuerpo de §10 por un puntero a `CLAUDE.md`,
   conservando la regla de numeración congelada. Actualizar la tabla de `CLAUDE.md`
   si aparece `docs/marketing.md`.
 
@@ -48,4 +48,5 @@ contradicen entre secciones; y §10 duplica `CLAUDE.md`.
 
 - T1: `e6d7bcf` docs: corregir datos viejos de AGENTS.md (§1, §3, §4, §6) · headings iguales: sí · `AGENTS.md`, `odd/tasks/ordenar-agents.md`
 - T2: `db54566` docs: mover el playbook de marketing de AGENTS.md a docs/marketing.md · headings iguales: sí · `AGENTS.md`, `docs/marketing.md`, `odd/tasks/ordenar-agents.md`
-- T3: (pendiente sha) docs: mover lo perecedero de §3/§4 a docs/estado.md · headings iguales: sí · `AGENTS.md`, `docs/estado.md`, `odd/tasks/ordenar-agents.md`
+- T3: `f6122a3` docs: mover historia de Vertex, privacidad y palancas de costo a docs/estado.md · headings iguales: sí · `AGENTS.md`, `docs/estado.md`, `odd/tasks/ordenar-agents.md`
+- T4: (pendiente sha) docs: reemplazar §10 de AGENTS.md por puntero a CLAUDE.md · headings iguales: sí · `AGENTS.md`, `CLAUDE.md`, `odd/tasks/ordenar-agents.md`. Nota: se verificó con `git grep` que solo 25 archivos de código citan §N (el 26to, `tools/video-factory/servicio.html`, usa "§ 01" decorativo, sin relación con AGENTS.md); se corrigió el número en AGENTS.md §10 y CLAUDE.md. También se corrigió "45 comentarios" a "esos comentarios" en CLAUDE.md por no poder verificar ese conteo.

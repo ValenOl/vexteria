@@ -428,56 +428,19 @@ con cada campaña y no es una regla permanente.
 
 ## 10. Protocolo de trabajo — CÓMO MANTENER ESTO ACTUALIZADO
 
-Tres capas, cada una con su función. **No se solapan.**
+Cómo se trabaja en el repo (entorno, verificación antes de commitear, convención
+de commits y cuándo usar SDD) vive en `CLAUDE.md`. El estado del código vive en
+`docs/estado.md`. Las decisiones, en `docs/decisiones.md`. El playbook de
+marketing, en `docs/marketing.md`. La memoria entre sesiones vive en Engram
+(`mem_save`), y se guarda de inmediato, sin que lo pidan.
 
-| Capa | Qué guarda | Cuándo se escribe |
-|---|---|---|
-| **AGENTS.md** (este archivo) | Lo **permanente**: qué es el negocio, el stack, la economía, las guardas, el marketing | Solo cuando cambia una regla, no cuando cambia el estado |
-| **`docs/estado.md`** | Lo **perecedero**: qué hay en producción, el roadmap tildado, el detalle del código y los gotchas | En cada sesión que mueva el estado |
-| **`docs/decisiones.md`** | El **registro de decisiones**, por fecha y por letra | Cada vez que se decide algo con un porqué |
-| **`CLAUDE.md`** | **Cómo se trabaja acá**: entorno, verificación antes de commitear, convención de commits | Cuando cambia una trampa del entorno o un comando |
-| **Engram** (`mem_save`) | La **memoria entre sesiones**: bugs, descubrimientos, el porqué de las cosas | Inmediatamente, sin que lo pidan |
-| **SDD** | El **detalle de cambios grandes**: proposal → spec → design → tasks | Solo para lo que cumple el criterio de abajo |
-
-### Cuándo usar SDD (y cuándo no)
-
-> **Criterio:** ¿el cambio toca el contrato del core, lleva más de un día, o revertirlo dolería?
-> **Sí** → SDD. **No** → hacelo y registralo.
-
-| Trabajo | SDD |
-|---|---|
-| Core multi-tenant (schema, contrato de API, sistema de tools) | ✅ Sí |
-| Rate limiting y guardas de seguridad (§5) | ✅ Sí |
-| Integración de tool calling con Google Calendar | ✅ Sí |
-| Landing nueva, copy, contenido de IG, prompt de una demo | ❌ No |
-| Bugfix o ajuste chico | ❌ No |
-
-*Un proceso abandonado es peor que no tener proceso. SDD para lo caro, velocidad para lo barato.*
-
-### Reglas de actualización — qué se anota en cada archivo
-
-Al cerrar cualquier sesión de trabajo:
-
-1. **Tildar** lo que se completó en el roadmap → `docs/estado.md`
-2. **Actualizar «🌅 ARRANCÁ ACÁ»** y el detalle del código → `docs/estado.md`
-3. **Agregar fila** si se tomó una decisión nueva → `docs/decisiones.md`
-4. **Actualizar §3** de este archivo si se definió algo del stack
-5. **Verificar §4** de este archivo si hay cambios de precio de la API — y recordar la alerta del 2027-01-01
-6. **Actualizar la fecha y el estado** en el encabezado de `docs/estado.md`
-7. Guardar en engram lo que sea descubrimiento, bug o decisión con su **porqué**
-
-**Numeración congelada:** 26 archivos de código citan secciones de este archivo
+**Numeración congelada:** 25 archivos de código citan secciones de este archivo
 por número (`§3`, `§4`, `§5`, `§7`) y decisiones por letra. **No se renumera, no
 se reordena y no se renombra nada**, ni siquiera para dejarlo más prolijo. Por eso
 §8, §9 y §11 siguen acá como muñón apuntando al archivo nuevo.
 
 **Regla de oro:** si alguien lee este archivo más `docs/estado.md`, tiene que poder
 retomar el proyecto sin preguntar nada.
-
-### Convenciones de código
-- Commits convencionales (`feat:`, `fix:`, `docs:`, `refactor:`). Sin atribución de IA.
-- `npm run build` verde antes de cualquier commit.
-- Secretos en variables de entorno. Nunca en el repo. Nunca en el frontend.
 
 ---
 

@@ -7,15 +7,16 @@
 
 | Archivo | Qué guarda | Cada cuánto cambia |
 |---|---|---|
-| `AGENTS.md` | Negocio y producto: qué es esto, arquitectura innegociable, stack, el pedido de turno, economía unitaria, guardas de seguridad, rubros, marketing, protocolo de trabajo | Poco. Solo cuando cambia una regla |
+| `AGENTS.md` | Negocio y producto: qué es esto, arquitectura innegociable, stack, el pedido de turno, economía unitaria, guardas de seguridad, rubros, reglas de marketing (§7), protocolo de trabajo | Poco. Solo cuando cambia una regla |
 | `docs/estado.md` | Estado del código: qué hay en producción, roadmap, detalle del core / widget / demos, gotchas, historial de despliegue | Todas las semanas |
 | `docs/decisiones.md` | El registro de decisiones, por fecha y por letra | Cada decisión nueva |
+| `docs/marketing.md` | El playbook de marketing: perfil de Instagram, calendario de publicaciones, publicidad paga | Con cada campaña |
 | `CLAUDE.md` (este) | Entorno, verificación, commits | Cuando cambia una trampa o un comando |
 
-**La numeración de `AGENTS.md` está congelada.** 26 archivos de código citan
+**La numeración de `AGENTS.md` está congelada.** 25 archivos de código citan
 secciones por número (`§3` el stack, `§4` la economía, `§5` las guardas, `§7` el
 marketing) y decisiones por letra (`decisión G`, `decisión A1`). Renumerar,
-reordenar o renombrar rompe 45 comentarios de golpe: no se hace. Por eso §8, §9 y
+reordenar o renombrar rompe esos comentarios de golpe: no se hace. Por eso §8, §9 y
 §11 siguen figurando en `AGENTS.md` como muñón que apunta al archivo nuevo.
 
 Las dos secciones que más se citan desde el código:
