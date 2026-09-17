@@ -2,6 +2,7 @@ import { Composition } from 'remotion'
 import { Prueba } from './Prueba'
 import { DUR_FILM, Film } from './Film'
 import { DUR_FICHA, Ficha } from './Ficha'
+import { DUR_TRIO, Trio } from './Trio'
 
 export const Root = () => (
   <>
@@ -13,6 +14,8 @@ export const Root = () => (
     <Composition id="film-story" component={Film} durationInFrames={DUR_FILM * 30} fps={30} width={1080} height={1920}
       defaultProps={{ conSonido: false }} />
     {/* Ficha tecnica: que hace el asistente. Muda, para el feed. */}
+    {/* Tres negocios, tres asistentes: las 3 demos reales. Muda. */}
+    <Composition id="trio" component={Trio} durationInFrames={Math.round(DUR_TRIO * 30)} fps={30} width={1080} height={1350} />
     <Composition id="ficha" component={Ficha} durationInFrames={Math.round(DUR_FICHA * 30)} fps={30} width={1080} height={1350} />
   </>
 )
