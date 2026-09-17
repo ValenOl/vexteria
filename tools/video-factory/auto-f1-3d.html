@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Vexter · auto F1 3D</title>
+<!--
+  EL AUTO DE F1 EN 3D. Prototipo del modelo, para aprobar antes de usarlo en
+  una pieza.
+
+    auto-f1-3d.html?vista=34&t=0        tres cuartos
+    auto-f1-3d.html?vista=giro&t=3.5    girando en el estudio (determinista)
+    auto-f1-3d.html?vista=arriba | frente | perfil
+    auto-f1-3d.html?vista=giro&play=1   mirarlo en vivo
+
+  OJO: los modulos de three.js no cargan por file://. Se sirve con
+  `python3 -m http.server` desde tools/video-factory.
+
+  Pedido por Valentin el 2026-09-14 ("asi como hicimos el 3D del robot,
+  hagamos el auto") despues de ver la story 2D de Gran premio: "lo veo todo muy
+  de mala calidad". Sin logos, igual que la 2D: azul y rosa, bandera argentina.
+
+  ── Como se modela sin Blender ──────────────────────────────────────────────
+  Medidas reales de un F1 2026 en metros: 5,0 de largo, 1,9 de ancho, ruedas de
+  0,72 de diametro. La carroceria NO son cajas: es un LOFT, secciones
+  transversales superelipticas a lo largo del auto que se cosen en una
+  superficie suave (asi se modelan los autos de verdad). Los alerones son
+  perfiles de ala extruidos, los neumaticos se tornean con su perfil redondeado
+  (LatheGeometry) y el halo es un tubo sobre una curva.
+
+  ── Lo que lo aleja del juguete ─────────────────────────────────────────────
+  Pintura con barniz (clearcoat) que refleja un estudio (RoomEnvironment),
+  fibra de carbono mate en fondo, suspension y alerones, sombra suave real y
+  mapeo de tonos ACES.
+-->
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0 }
+  html, body{ background:#0A0B0E }
+  #escena{ position:relative; width:1080px; height:1920px; overflow:hidden }
+  body.feed #escena{ height:1350px }
+  canvas{ position:absolute; inset:0; width:100%; height:100% }
+</style>
+<body>
+<div id="escena"></div>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script type="module">
+import * as T from 'three'
+import { RoomEnvironment } from './vendor/environments/RoomEnvironment.js'
+import { crearAuto } from './modelos/auto-f1.js'
+
+const q = new URLSearchParams(location.search)
+const t0 = parseFloat(q.get('t') || 0)
+const F = q.get('f') || 'feed'
+const vista = q.get('vista') || 'giro'
+const AN = 1080, AL = F === 'feed' ? 1350 : 1920
+if (F === 'feed') document.body.classList.add('feed')
+
+/* ── Render ─────────────────────────────────────────────────────────────── */
+const ren = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+ren.setSize(AN, AL)
+ren.setPixelRatio(1)
+ren.toneMapping = T.ACESFilmicToneMapping
+/* .85 y no 1.05: con mas, el piso salia blanco y la pintura parecia cromo */
+ren.toneMappingExposure = .85
+ren.outputColorSpace = T.SRGBColorSpace
+ren.shadowMap.enabled = true
+ren.shadowMap.type = T.PCFSoftShadowMap
+document.getElementById('escena').appendChild(ren.domElement)
+
+const esc = new T.Scene()
+const cam = new T.PerspectiveCamera(30, AN / AL, .1, 200)
+esc.environment = new T.PMREMGenerator(ren).fromScene(new RoomEnvironment(), .04).texture
+esc.environmentIntensity = .55
+/* niebla del color del fondo: se come la linea dura donde el piso toca el fondo */
+esc.fog = new T.Fog(0x14171D, 13, 32)
+
+/* fondo de estudio: degrade oscuro con un halo de luz detras del auto */
+;(function () {
+  const c = document.createElement('canvas'); c.width = 540; c.height = 675
+  const x = c.getContext('2d')
+  const g = x.createLinearGradient(0, 0, 0, 675)
+  g.addColorStop(0, '#0C0E13'); g.addColorStop(.55, '#191C23'); g.addColorStop(1, '#14171D')
+  x.fillStyle = g; x.fillRect(0, 0, 540, 675)
+  const h = x.createRadialGradient(270, 380, 20, 270, 380, 360)
+  h.addColorStop(0, '#3A4A66AA'); h.addColorStop(1, '#3A4A6600')
+  x.fillStyle = h; x.fillRect(0, 0, 540, 675)
+  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace
+  esc.background = tex
+})()
+
+/* ── El auto: el modelo vive en modelos/auto-f1.js, el mismo que usan las piezas ── */
+const { auto, rodar } = crearAuto(T)
+esc.add(auto)
+
+/* ── Piso y luz de estudio ──────────────────────────────────────────────── */
+/* el circulo de luz debajo del auto era el reflejo del estudio en el piso */
+const piso = new T.Mesh(new T.PlaneGeometry(60, 60), new T.MeshStandardMaterial({ color: 0x0C0D11, roughness: .7, metalness: 0, envMapIntensity: .15 }))
+piso.rotation.x = -Math.PI / 2
+piso.receiveShadow = true
+esc.add(piso)
+
+esc.add(new T.HemisphereLight(0xDCE8FF, 0x0C0D11, .16))
+const clave = new T.DirectionalLight(0xFFFFFF, 2.6)
+clave.position.set(3.5, 7, 4.5)
+clave.castShadow = true
+clave.shadow.mapSize.set(2048, 2048)
+clave.shadow.bias = -.0008
+clave.shadow.radius = 4
+Object.assign(clave.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 })
+const contra = new T.DirectionalLight(0x9FC6FF, 1.6); contra.position.set(-5, 3, -4)
+const relleno = new T.DirectionalLight(0xFFE2F0, .6); relleno.position.set(-2, 2, 5)
+esc.add(clave, contra, relleno)
+
+/* ── Camara por vista ───────────────────────────────────────────────────── */
+function dibujar(t) {
+  rodar(t * 3 * .36)
+  const mira = new T.Vector3(0, .42, 0)
+  cam.up.set(0, 1, 0)
+  if (vista === 'arriba') {
+    cam.up.set(1, 0, 0)
+    cam.position.set(0, 16, 0)
+  } else if (vista === 'frente') {
+    cam.position.set(9, .7, 0)
+  } else if (vista === 'perfil') {
+    cam.position.set(0, .65, 14.5)
+  } else {
+    const ang = vista === '34' ? .72 : .72 + t * .45
+    const D = 11.5
+    cam.position.set(Math.cos(ang) * D, 2.1, Math.sin(ang) * D)
+  }
+  cam.lookAt(mira)
+  ren.render(esc, cam)
+}
+
+if (q.get('play')) {
+  const cero = performance.now()
+  const bucle = () => { dibujar((performance.now() - cero) / 1000); requestAnimationFrame(bucle) }
+  bucle()
+} else {
+  dibujar(t0)
+}
+document.title = 'auto f1 t=' + t0.toFixed(2)
+</script>

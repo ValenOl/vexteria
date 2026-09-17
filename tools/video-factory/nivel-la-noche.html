@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Vexter · Nivel: la noche</title>
+<!--
+  VEXTER BOT · NIVEL: LA NOCHE. Story y feed, a 30 fps, con sonido.
+
+    node render.mjs --html=nivel-la-noche.html --f=story --jobs=4
+    node render.mjs --html=nivel-la-noche.html --f=feed  --jobs=4
+    nivel-la-noche.html?play=1&f=feed    mirarlo en vivo (sin sonido)
+    nivel-la-noche.html?t=12&f=story     un instante exacto
+
+  Guion aprobado por Valentin el 2026-09-14. Nace de un pedido suyo: "siento que
+  todo es igual, el diseño, los fondos, las preguntas". Las piezas anteriores
+  cambiaban la paleta pero no el formato (fondo plano, subtitulo con
+  resaltador, burbujas de preguntas). Esta cambia el GENERO: es un videojuego
+  de plataformas. Tu negocio cierra y el juego empieza.
+
+  ── El mundo es pixel, el robot no ──────────────────────────────────────────
+  La ciudad, el piso, las monedas y el buzon se dibujan en un <canvas> de 270 px
+  de ancho escalado x4 con `image-rendering: pixelated`: cada pixel del juego
+  mide 4 px reales y no hay antialias. El robot NO se pixela: es el de
+  `ayudante-en-accion.html`, identico, con sus tres reglas. Lo que le gusta a
+  Valentin es ESE robot.
+
+  ── Todo sale de t ──────────────────────────────────────────────────────────
+  Como en el resto de la fabrica: el scroll, las monedas, los saltos y el reloj
+  del HUD se calculan desde t, asi el mismo ?t= da el mismo cuadro. Las monedas
+  estan fijas en el MUNDO (se mueven con el scroll) y cada una se pone justo
+  donde va a estar la cabeza del robot en el punto mas alto de su salto.
+
+  ── Regla de lectura y de contenido ─────────────────────────────────────────
+  Cada cartel dura lo que tarda en leerse (1 s + 15 letras/s, minimo 2,5 s) y
+  la duracion total sale de ahi (#duracion). "PEDIDO ANOTADO" y "LOS CONFIRMAS
+  VOS": el bot no reserva. Los numeros de la pantalla final son de juego, no
+  una metrica. Sin precio. Los carteles van en mayuscula SIN tilde a proposito:
+  Press Start 2P no trae Á ni Ó, por eso dicen "CERO INVENTOS" y "CONFIRMA EL
+  NEGOCIO" y no "NO INVENTÓ" ni "LOS CONFIRMÁS VOS".
+
+  ── Sonido ──────────────────────────────────────────────────────────────────
+  Efectos de juego sintetizados por sonido.mjs (#sonidos): moneda, trampa,
+  sobre, redoble y la cuenta del CONTINUE. Ni un archivo de audio.
+-->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">
+
+<style id="css-ayudante">
+/* ══ EL AYUDANTE ══ Copiado tal cual de ayudante-en-accion.html. ══ */
+.ayu{
+  --ayu-t: var(--t, 0s);
+  --piel-a:#FFFFFF; --piel-b:#CFD9E6;
+  --visor-a:#1A212B; --visor-b:#0A0F16;
+  --luz:#6FE9FF;
+  position:relative; display:block; width:260px; aspect-ratio:280/350;
+}
+.ayu svg{ position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+.ayu .todo{
+  transform-origin:50% 78%;
+  animation: ayuFlota 3.4s cubic-bezier(.45,0,.55,1) infinite paused,
+             ayuLadea 5.7s cubic-bezier(.45,0,.55,1) infinite paused;
+  animation-delay: calc(-1 * var(--ayu-t)), calc(-1 * var(--ayu-t));
+}
+@keyframes ayuFlota{ 0%,100%{ translate:0 0 } 50%{ translate:0 -12px } }
+@keyframes ayuLadea{ 0%,100%{ rotate:-2.2deg } 50%{ rotate:2.2deg } }
+.ayu .cabeza{
+  transform-box:fill-box; transform-origin:50% 92%;
+  animation: ayuCabeza 5.7s cubic-bezier(.45,0,.55,1) infinite paused;
+  animation-delay: calc(-.28s - var(--ayu-t));
+}
+@keyframes ayuCabeza{ 0%,100%{ rotate:2deg } 50%{ rotate:-2deg } }
+.ayu .brazo{
+  transform-box:fill-box; transform-origin:50% 8%;
+  animation: ayuBrazo 3.4s cubic-bezier(.45,0,.55,1) infinite paused;
+  animation-delay: calc(-.34s - var(--ayu-t));
+}
+@keyframes ayuBrazo{ 0%,100%{ rotate:-4deg } 50%{ rotate:4deg } }
+.ayu .brazo.der{ animation-name: ayuBrazoD }
+@keyframes ayuBrazoD{ 0%,100%{ rotate:4deg } 50%{ rotate:-4deg } }
+.ayu .sombra{
+  transform-box:fill-box; transform-origin:50% 50%;
+  animation: ayuSombra 3.4s cubic-bezier(.45,0,.55,1) infinite paused;
+  animation-delay: calc(-1 * var(--ayu-t));
+}
+@keyframes ayuSombra{ 0%,100%{ scale:1 1; opacity:.45 } 50%{ scale:.84 1; opacity:.26 } }
+.ayu .ojo{
+  transform-box:fill-box; transform-origin:50% 50%;
+  animation: ayuParpadea 4.1s linear infinite paused;
+  animation-delay: calc(-1 * var(--ayu-t));
+}
+@keyframes ayuParpadea{
+  0%,88%,100%{ scale:1 1 }
+  90.5%      { scale:1 .10 }
+  93%        { scale:1 1 }
+  95%        { scale:1 .10 }
+  97%        { scale:1 1 }
+}
+.ayu .mirada{
+  animation: ayuMira 7.3s cubic-bezier(.5,0,.5,1) infinite paused;
+  animation-delay: calc(-1 * var(--ayu-t));
+}
+@keyframes ayuMira{
+  0%,100%{ translate:0 0 }
+  22%    { translate:6px -2px }
+  55%    { translate:-6px 2px }
+  78%    { translate:2px 3px }
+}
+.ayu .boca-habla{ opacity:0; transform-box:fill-box; transform-origin:50% 6% }
+.ayu.habla .boca-quieta{ opacity:0 }
+.ayu.habla .boca-habla{
+  opacity:1;
+  animation: ayuHabla .27s cubic-bezier(.4,0,.6,1) infinite paused;
+  animation-delay: calc(-1 * var(--ayu-t));
+}
+@keyframes ayuHabla{ 0%,100%{ scale:1 .16 } 45%{ scale:.96 1 } }
+.ayu.habla .cabeza{
+  animation: ayuCabeza 5.7s cubic-bezier(.45,0,.55,1) infinite paused,
+             ayuCabecea .52s cubic-bezier(.4,0,.6,1) infinite paused;
+  animation-delay: calc(-.28s - var(--ayu-t)), calc(-1 * var(--ayu-t));
+}
+@keyframes ayuCabecea{ 0%,100%{ translate:0 -1.5px } 50%{ translate:0 1.5px } }
+.ayu.abierta .boca-quieta{ opacity:0 }
+.ayu.abierta .boca-habla{ opacity:1 }
+</style>
+
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0 }
+  :root{ --t:0s; --oro:#FFD23F; --rosa:#FF4D6D; --tinta:#120E2E; --verde:#5CFF8F }
+  html, body{ width:1080px; height:1920px; overflow:hidden; background:#0B0920 }
+  body.feed, body.feed html{ height:1350px }
+  #escena{ position:relative; width:1080px; height:1920px; overflow:hidden;
+    font-family:'Press Start 2P', ui-monospace, monospace; color:#fff }
+  body.feed #escena{ height:1350px }
+
+  /* el mundo: 270 px de canvas, cada pixel del juego mide 4 */
+  #mundo{ position:absolute; left:0; top:0; width:1080px; image-rendering:pixelated }
+  #negro{ position:absolute; inset:0; background:#000; opacity:0 }
+  .robot{ position:absolute; transform-origin:50% 90% }
+
+  /* borde negro de 4 px en pasos, como los textos de los juegos de 16 bits */
+  .px{ text-shadow: 4px 0 #000, -4px 0 #000, 0 4px #000, 0 -4px #000,
+       4px 4px #000, -4px 4px #000, 4px -4px #000, -4px -4px #000, 0 8px #000, 4px 8px #000 }
+
+  /* ── HUD ── */
+  .hud{ position:absolute; left:56px; right:56px; top:var(--hud-top); display:flex;
+    justify-content:space-between; align-items:center; font-size:var(--hud-font); line-height:1 }
+  .hud .vidas{ display:flex; gap:10px }
+  .hud .vidas svg{ width:calc(var(--hud-font) * 1.15); height:auto; shape-rendering:crispEdges }
+  .hud b{ color:var(--oro); font-weight:400 }
+
+  /* ── Pantalla de titulo ── */
+  .logo{ position:absolute; left:0; right:0; text-align:center; top:var(--logo-top);
+    font-size:var(--logo-font); line-height:1.15; color:var(--oro); letter-spacing:.02em;
+    text-shadow: 6px 6px 0 var(--rosa), 12px 12px 0 #2A1F45, 4px 0 #000, -4px 0 #000, 0 -4px #000 }
+  .logo small{ display:block; font-size:.36em; color:#fff; margin-top:26px; letter-spacing:.08em; text-shadow:none }
+  .gancho{ position:absolute; left:40px; right:40px; text-align:center; top:var(--gancho-top);
+    font-size:var(--gancho-font); line-height:1.6; color:#fff }
+  .press{ position:absolute; left:0; right:0; text-align:center; top:var(--press-top);
+    font-size:calc(var(--gancho-font) * .8); color:var(--oro) }
+  .cartel{ position:absolute; font-size:26px; padding:10px 14px 8px; background:#D7263D; color:#fff;
+    border:4px solid #000; transform:translateX(-50%) rotate(-4deg); white-space:nowrap }
+
+  /* ── Carteles de puntaje ── */
+  .pop{ position:absolute; left:0; right:0; text-align:center; font-size:var(--pop-font);
+    line-height:1.3; color:var(--oro); white-space:nowrap }
+  .pop.chico{ font-size:calc(var(--pop-font) * .8); color:#fff }
+  .pop.grande{ font-size:calc(var(--pop-font) * 1.3) }
+  .pop.verde{ color:var(--verde) }
+  .etiqueta{ position:absolute; font-size:calc(var(--pop-font) * .85); color:#fff; background:#5C0A1A;
+    border:4px solid #000; padding:10px 12px 6px; transform:translateX(-50%); white-space:nowrap }
+
+  /* ── Nivel completado ── */
+  .panel{ position:absolute; left:64px; right:64px; top:var(--panel-top); padding:44px 40px 40px;
+    background:#120E2EE8; font-size:var(--panel-font); line-height:1;
+    box-shadow: 0 0 0 6px #fff, 0 0 0 12px #000, 12px 12px 0 12px #000 }
+  .panel p{ margin:0 0 calc(var(--panel-font) * 1.1) }
+  .panel p:last-child{ margin:0 }
+  .panel .tit{ text-align:center; color:var(--oro); font-size:calc(var(--panel-font) * 1.2);
+    margin-bottom:calc(var(--panel-font) * 1.5) }
+  .panel .lin{ display:flex; justify-content:space-between; gap:20px }
+  .panel .lin b{ color:var(--oro); font-weight:400 }
+  .panel .ok{ color:var(--verde); display:flex; align-items:center; justify-content:center; gap:18px }
+  .panel .ok svg{ width:calc(var(--panel-font) * 1.1); shape-rendering:crispEdges }
+
+  /* ── Continue ── */
+  .cont{ position:absolute; left:0; right:0; text-align:center; top:var(--cont-top);
+    font-size:var(--cont-font); color:#fff }
+  .num{ position:absolute; left:0; right:0; text-align:center; top:var(--num-top);
+    font-size:calc(var(--cont-font) * 2.6); color:var(--oro) }
+  .url{ position:absolute; left:0; right:0; margin:0 auto; width:max-content; top:var(--url-top);
+    font-size:var(--url-font); color:#fff; padding-bottom:18px;
+    background:linear-gradient(var(--oro), var(--oro)) 0 100% / calc(var(--hl, 0) * 100%) 8px no-repeat }
+</style>
+
+<body>
+<div id="escena">
+  <canvas id="mundo"></canvas>
+  <div id="negro"></div>
+</div>
+
+<script>
+/* ══ EL DIBUJO ═══════════════════════════════════════════════════════════
+   Copiado tal cual de ayudante-en-accion.html. */
+let nSvg = 0
+const DIBUJO = () => { const u = 'a' + (++nSvg); return `
+<svg viewBox="0 0 280 350" aria-hidden="true">
+  <defs>
+    <linearGradient id="ayu-piel" x1="0" y1="0" x2=".22" y2="1">
+      <stop offset="0%"   stop-color="var(--piel-a)"/>
+      <stop offset="58%"  stop-color="var(--piel-a)"/>
+      <stop offset="100%" stop-color="var(--piel-b)"/>
+    </linearGradient>
+    <linearGradient id="ayu-visor" x1="0" y1="0" x2=".3" y2="1">
+      <stop offset="0%"   stop-color="var(--visor-a)"/>
+      <stop offset="100%" stop-color="var(--visor-b)"/>
+    </linearGradient>
+    <radialGradient id="ayu-sombra">
+      <stop offset="0%"   stop-color="#000000" stop-opacity=".85"/>
+      <stop offset="58%"  stop-color="#000000" stop-opacity=".40"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="ayu-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="ayu-blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+
+  <ellipse class="sombra" cx="140" cy="318" rx="74" ry="13"
+           fill="url(#ayu-sombra)" filter="url(#ayu-blur)"/>
+
+  <g class="todo">
+    <g class="libreta" opacity="0">
+      <g class="hoja">
+        <rect x="238" y="178" width="96" height="118" rx="10" fill="#FFF8DA" stroke="#0E1030" stroke-width="4"/>
+        <rect x="238" y="178" width="96" height="20" rx="9" fill="#FF6B57" stroke="#0E1030" stroke-width="4"/>
+        <path class="lin" d="M252 222 h66" stroke="#0E1030" stroke-width="5" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+        <path class="lin" d="M252 242 h66" stroke="#0E1030" stroke-width="5" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+        <path class="lin" d="M252 262 h66" stroke="#0E1030" stroke-width="5" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+        <path class="lin" d="M252 282 h40" stroke="#0E1030" stroke-width="5" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+      </g>
+      <g class="sobre-svg" opacity="0">
+        <rect x="240" y="205" width="92" height="64" rx="8" fill="#FFFFFF" stroke="#0E1030" stroke-width="4"/>
+        <path d="M244 211 l42 30 l42 -30" fill="none" stroke="#0E1030" stroke-width="4" stroke-linejoin="round"/>
+      </g>
+    </g>
+
+    <g class="brazo-js izq">
+      <rect class="brazo izq" x="62"  y="196" width="25" height="64" rx="12.5" fill="url(#ayu-piel)"/>
+    </g>
+    <g class="brazo-js der">
+      <rect class="brazo der" x="193" y="196" width="25" height="64" rx="12.5" fill="url(#ayu-piel)"/>
+      <g class="lapiz" opacity="0">
+        <rect x="200" y="238" width="11" height="50" rx="3" fill="#FFC53D" stroke="#0E1030" stroke-width="2.5"/>
+        <path d="M200 288 h11 l-5.5 12 z" fill="#F2D2A9" stroke="#0E1030" stroke-width="2.5" stroke-linejoin="round"/>
+      </g>
+    </g>
+
+    <path d="M140 166
+             c 30 0 47 11 49 34
+             l 5 58
+             c 3 25 -21 38 -54 38
+             s -57 -13 -54 -38
+             l 5 -58
+             c 2 -23 19 -34 49 -34 z"
+          fill="url(#ayu-piel)"/>
+    <rect x="123" y="226" width="34" height="7" rx="3.5" fill="var(--luz)" fill-opacity=".6"/>
+
+    <g class="cabeza-js">
+    <g class="cabeza">
+      <rect x="44" y="8" width="192" height="176" rx="58" fill="url(#ayu-piel)"/>
+      <path d="M102 10 h 76" fill="none" stroke="#FFFFFF" stroke-opacity=".95" stroke-width="3"/>
+      <rect x="62" y="30" width="156" height="128" rx="46" fill="url(#ayu-visor)"/>
+
+      <g class="mirada"><g class="mira-js"><g filter="url(#ayu-glow)">
+        <g class="ojos-n">
+          <g class="ojo"><circle cx="112" cy="86" r="21" fill="var(--luz)"/>
+            <circle cx="105" cy="79" r="6.5" fill="#FFFFFF" fill-opacity=".92"/></g>
+          <g class="ojo"><circle cx="168" cy="86" r="21" fill="var(--luz)"/>
+            <circle cx="161" cy="79" r="6.5" fill="#FFFFFF" fill-opacity=".92"/></g>
+        </g>
+        <g class="ojos-feliz" opacity="0" fill="none" stroke="var(--luz)" stroke-width="11" stroke-linecap="round">
+          <path d="M92 94 q20 -26 40 0"/><path d="M148 94 q20 -26 40 0"/>
+        </g>
+        <g class="ojos-sorpresa" opacity="0">
+          <g class="ojo"><circle cx="112" cy="84" r="25" fill="var(--luz)"/>
+            <circle cx="104" cy="76" r="7.5" fill="#FFFFFF" fill-opacity=".92"/></g>
+          <g class="ojo"><circle cx="168" cy="84" r="25" fill="var(--luz)"/>
+            <circle cx="160" cy="76" r="7.5" fill="#FFFFFF" fill-opacity=".92"/></g>
+        </g>
+        <g class="ojos-guino" opacity="0">
+          <circle cx="112" cy="86" r="21" fill="var(--luz)"/>
+          <circle cx="105" cy="79" r="6.5" fill="#FFFFFF" fill-opacity=".92"/>
+          <path d="M148 90 q20 -22 40 0" fill="none" stroke="var(--luz)" stroke-width="11" stroke-linecap="round"/>
+        </g>
+
+        <path class="boca-quieta" d="M103 124 q 37 26 74 0" fill="none"
+              stroke="var(--luz)" stroke-width="11" stroke-linecap="round"/>
+        <path class="boca-habla" d="M103 118 h74 a37 34 0 0 1 -74 0 z" fill="var(--luz)"/>
+        <g class="puntos" opacity="0" fill="var(--luz)">
+          <circle cx="113" cy="126" r="8"/><circle cx="140" cy="126" r="8"/><circle cx="167" cy="126" r="8"/>
+        </g>
+      </g></g></g>
+
+      <path d="M76 50 q 14 -14 38 -16 l 0 9 q -20 2 -31 14 z"
+            fill="#FFFFFF" fill-opacity=".06"/>
+    </g>
+    </g>
+  </g>
+</svg>`.replace(/ayu-(piel|visor|sombra|glow|blur)/g, (m) => m + '-' + u) }
+
+/* ══ Utilidades ══════════════════════════════════════════════════════════ */
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+const lerp = (a, b, p) => a + (b - a) * p
+const E = {
+  lin: (p) => p,
+  io: (p) => (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2),
+  out: (p) => 1 - Math.pow(1 - p, 3),
+  in: (p) => p * p * p,
+  back: (p) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2) },
+}
+const prog = (t, a, b, e = 'io') => E[e](clamp((t - a) / (b - a)))
+const onda = (t, f, fase = 0) => Math.sin(2 * Math.PI * f * t + fase)
+function K(t, keys) {
+  if (t <= keys[0][0]) return keys[0][1]
+  for (let i = 1; i < keys.length; i++) {
+    const [t1, v1, e] = keys[i], [t0, v0] = keys[i - 1]
+    if (t <= t1) return lerp(v0, v1, E[e || 'io'](clamp((t - t0) / (t1 - t0 || 1))))
+  }
+  return keys[keys.length - 1][1]
+}
+function mezcla(a, b, p) {
+  const h = (c, i) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16)
+  return '#' + [0, 1, 2].map((i) => Math.round(lerp(h(a, i), h(b, i), clamp(p))).toString(16).padStart(2, '0')).join('')
+}
+function semilla(s) { return () => ((s = (s * 16807) % 2147483647) / 2147483647) }
+
+/* Regla de lectura: 1 s + 15 letras por segundo, minimo 2,5 s */
+const leeJunto = (...s) => Math.max(2.5, 1 + s.join(' ').trim().length / 15)
+const ENTRA = .45, SALE = .3
+
+/* ══ Formato ═════════════════════════════════════════════════════════════ */
+const q = new URLSearchParams(location.search)
+const F = (q.get('f') || 'story') === 'feed' ? 'feed' : 'story'
+if (F === 'feed') document.body.classList.add('feed')
+const ALTO = F === 'feed' ? 1350 : 1920
+/* story: 200 px arriba y 250 abajo los tapa Instagram */
+const L = F === 'feed'
+  /* el CONTINUE va bien arriba: la cabeza del robot llega hasta ~y 1200 (story) y ~850 (feed) */
+  ? { hudTop: 40, hudFont: 28, logoTop: 250, logoFont: 76, ganchoTop: 470, ganchoFont: 34, pressTop: 640,
+      suelo: 1176, W: 290, popFont: 38, panelTop: 190, panelFont: 30, contTop: 270, contFont: 64, numTop: 380, urlTop: 680, urlFont: 50 }
+  : { hudTop: 226, hudFont: 36, logoTop: 470, logoFont: 88, ganchoTop: 720, ganchoFont: 40, pressTop: 900,
+      suelo: 1580, W: 340, popFont: 46, panelTop: 560, panelFont: 36, contTop: 540, contFont: 76, numTop: 670, urlTop: 1010, urlFont: 56 }
+const ES = document.getElementById('escena')
+for (const [k, v] of Object.entries({ 'hud-top': L.hudTop, 'hud-font': L.hudFont, 'logo-top': L.logoTop,
+  'logo-font': L.logoFont, 'gancho-top': L.ganchoTop, 'gancho-font': L.ganchoFont, 'press-top': L.pressTop,
+  'pop-font': L.popFont, 'panel-top': L.panelTop, 'panel-font': L.panelFont, 'cont-top': L.contTop,
+  'cont-font': L.contFont, 'num-top': L.numTop, 'url-top': L.urlTop, 'url-font': L.urlFont }))
+  ES.style.setProperty('--' + k, v + 'px')
+
+function nodo(cls, html = '', estilo = {}) {
+  const e = document.createElement('div')
+  e.className = cls
+  e.innerHTML = html
+  Object.assign(e.style, estilo)
+  ES.appendChild(e)
+  return e
+}
+
+/* ══ LA ESCALETA ═════════════════════════════════════════════════════════
+   Cada escena dura lo que hay que leer en ella. */
+const TXT = {
+  gancho1: 'Tu negocio cierra.', gancho2: 'El juego empieza.',
+  /* Press Start 2P no trae mayusculas con tilde ("INVENTÓ" salia con una o
+     minuscula rara): los carteles en mayuscula se escriben sin tilde posible */
+  cerrado: 'CERRADO', combo: '¡COMBO x3!', inventar: 'INVENTAR', noInvento: '+100 CERO INVENTOS',
+  pedido: '+1 PEDIDO ANOTADO', nivel: '¡NIVEL COMPLETADO!', consultas: 'CONSULTAS', pedidos: 'PEDIDOS ANOTADOS',
+  confirmas: 'CONFIRMA EL NEGOCIO', cont: 'CONTINUE?', url: 'vexter.com.ar',
+}
+const ESC = [
+  { id: 'titulo', dur: Math.max(4.2, .3 + leeJunto(TXT.gancho1, TXT.gancho2) + .5) },
+  { id: 'monedas', dur: 3.0, saltos: [1.3, 2.3] },
+  { id: 'combo', dur: .85 + leeJunto(TXT.combo) + SALE, saltos: [.8] },
+  { id: 'trampa', dur: 3.0 + leeJunto(TXT.noInvento) + SALE },
+  { id: 'pedido', dur: 4.2 },
+  { id: 'nivel', dur: 1.95 + ENTRA + leeJunto(TXT.nivel, TXT.consultas, '047', TXT.pedidos, '3', TXT.confirmas) + SALE },
+  { id: 'continue', dur: .3 + ENTRA + leeJunto(TXT.cont, TXT.url) + .6 },
+]
+{
+  let t = 0
+  for (const e of ESC) { e.dur = Math.round(e.dur * 100) / 100; e.ini = t; e.fin = t + e.dur; t = e.fin }
+}
+const S = Object.fromEntries(ESC.map((e) => [e.id, e]))
+const DUR = Math.round(ESC[ESC.length - 1].fin * 10) / 10
+
+/* ══ El mundo pixel ══════════════════════════════════════════════════════ */
+const PX = 4, CW = 270, CH = Math.ceil(ALTO / PX)
+const cv = document.getElementById('mundo')
+cv.width = CW
+cv.height = CH
+cv.style.height = CH * PX + 'px'
+const g = cv.getContext('2d')
+const GY = Math.round(L.suelo / PX)
+const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h) }
+
+/* el scroll: arranca al terminar el titulo y frena para el pedido */
+function scrollX(t) {
+  const a = S.monedas.ini, b = S.pedido.ini, r = .5, v = 45
+  if (t <= a) return 0
+  if (t < a + r) return v * (t - a) ** 2 / (2 * r)
+  const b1 = v * r / 2
+  if (t <= b) return b1 + v * (t - a - r)
+  const b2 = b1 + v * (b - a - r)
+  if (t < b + r) { const u = t - b; return b2 + v * (u - u * u / (2 * r)) }
+  return b2 + v * r / 2
+}
+/* el amanecer, de 0 a 1, al empezar la pantalla de nivel */
+const sol = (t) => prog(t, S.nivel.ini, S.nivel.ini + .9)
+
+function capa(seed, ancho, hMin, hMax, wMin, wMax) {
+  const r = semilla(seed), bs = []
+  let x = 0
+  while (x < ancho) {
+    const w = Math.floor(wMin + r() * (wMax - wMin)), h = Math.floor(hMin + r() * (hMax - hMin))
+    const ven = []
+    for (let yy = 5; yy < h - 5; yy += 6) for (let xx = 3; xx < w - 3; xx += 5) if (r() < .36) ven.push([xx, yy])
+    bs.push({ x, w, h, ven })
+    x += w + Math.floor(r() * 5)
+  }
+  return { bs, ancho: x }
+}
+const LEJOS = capa(3, 700, GY * .28, GY * .6, 16, 36)
+const CERCA = capa(9, 620, GY * .16, GY * .36, 22, 44)
+const ESTRELLAS = (() => { const r = semilla(21); return Array.from({ length: 60 }, () => [Math.floor(r() * CW), Math.floor(r() * GY * .62), Math.floor(r() * 3)]) })()
+
+function dibujarCapa(C, par, t, cuerpo, ventana) {
+  const off = ((scrollX(t) * par) % C.ancho + C.ancho) % C.ancho
+  for (const k of [0, 1]) for (const b of C.bs) {
+    const bx = Math.round(b.x - off + k * C.ancho)
+    if (bx > CW || bx + b.w < 0) continue
+    rect(bx, GY - b.h, b.w, b.h, cuerpo)
+    for (const [xx, yy] of b.ven) rect(bx + xx, GY - b.h + yy, 2, 3, ventana)
+  }
+}
+
+/* sprites: cada letra es un pixel. "o" oro, "d" oscuro, "b" brillo */
+const MONEDA = [
+  '...ddddd...',
+  '..dooooood.',
+  '.doobbooood',
+  'doobdddoood',
+  'doooooddood',
+  'dooooddoood',
+  'doooddooood',
+  'doooooooood',
+  '.dooodoood.',
+  '..doooood..',
+  '...ddddd...',
+]
+const MONEDA_ROJA = MONEDA.map((f, i) => i === 3 ? 'doobodoood.' : i === 4 ? 'dooooddood.' : i === 5 ? 'doooodoood.' : i === 6 ? 'doooodoood.' : i === 8 ? '.dooodoood.' : f)
+function sprite(filas, x, y, esc, pal) {
+  filas.forEach((f, j) => [...f].forEach((c, i) => { if (pal[c]) rect(x + i * esc, y + j * esc, esc, esc, pal[c]) }))
+}
+const PAL_ORO = { o: '#FFD23F', d: '#7A4A00', b: '#FFF6C2' }
+const PAL_ROJA = { o: '#FF4D6D', d: '#4A0616', b: '#FFD1DA' }
+
+function dibujarMundo(t) {
+  const s = sol(t)
+  /* cielo en bandas con dither en cada borde */
+  const bandas = 9, alto = GY / bandas
+  for (let i = 0; i < bandas; i++) {
+    const p = i / (bandas - 1)
+    const c = mezcla(mezcla('#0B0920', '#3A2A6E', p), mezcla('#5B4BA8', '#FFB36B', p), s)
+    const y = Math.floor(i * alto)
+    rect(0, y, CW, Math.ceil(alto) + 1, c)
+    if (i > 0) {
+      const prev = mezcla(mezcla('#0B0920', '#3A2A6E', (i - 1) / (bandas - 1)), mezcla('#5B4BA8', '#FFB36B', (i - 1) / (bandas - 1)), s)
+      g.fillStyle = prev
+      for (let x = 0; x < CW; x += 2) g.fillRect(x, y, 1, 1)
+      for (let x = 1; x < CW; x += 4) g.fillRect(x, y + 1, 1, 1)
+    }
+  }
+  /* estrellas que titilan, y se van con el sol */
+  if (s < 1) for (const [x, y, f] of ESTRELLAS) {
+    if ((Math.floor(t * 3) + f) % 3 === 0) continue
+    g.globalAlpha = 1 - s
+    rect(x, y, 1, 1, '#FFF6E5')
+    g.globalAlpha = 1
+  }
+  /* la luna baja, el sol sube */
+  const luna = [206, 40 + 40 * s]
+  g.globalAlpha = 1 - s
+  for (let y = -9; y <= 9; y++) for (let x = -9; x <= 9; x++) if (x * x + y * y <= 81) rect(luna[0] + x, luna[1] + y, 1, 1, x * x + y * y > 60 ? '#E9D9A0' : '#FFF3C4')
+  rect(luna[0] - 3, luna[1] - 2, 2, 2, '#E9D9A0'); rect(luna[0] + 3, luna[1] + 3, 3, 2, '#E9D9A0')
+  g.globalAlpha = 1
+  if (s > 0) {
+    const sy = GY - 10 - 70 * s
+    for (let y = -13; y <= 13; y++) for (let x = -13; x <= 13; x++) if (x * x + y * y <= 169) rect(70 + x, sy + y, 1, 1, '#FFDD57')
+  }
+
+  dibujarCapa(LEJOS, .3, t, mezcla('#221A4D', '#8A6FB0', s), mezcla('#C9A94A', '#B9A4D6', s))
+  dibujarCapa(CERCA, .6, t, mezcla('#150F33', '#5A4A86', s), mezcla('#FFD35A', '#8F7BB8', s))
+
+  const sx = scrollX(t)
+  /* el negocio del titulo, con la persiana que baja */
+  const nx = Math.round(18 - sx)
+  if (nx > -130) {
+    rect(nx, GY - 80, 112, 80, '#3D3570')
+    for (let i = 0; i < 112; i += 8) rect(nx + i, GY - 86, 8, 10, i % 16 ? '#F4EFE6' : '#E84A5F')
+    rect(nx + 12, GY - 62, 88, 62, '#FFD35A')
+    rect(nx + 22, GY - 50, 18, 50, '#E0B54A')
+    const baja = prog(t, .8, 2.4, 'in')
+    const h = Math.round(62 * baja)
+    for (let y = 0; y < h; y += 3) rect(nx + 12, GY - 62 + y, 88, 2, y % 6 ? '#7C829C' : '#9AA0B8')
+    rect(nx + 12, GY - 62 + h, 88, 2, '#4B5068')
+  }
+  /* el buzon, donde cae el pedido */
+  const bzx = Math.round(BUZON_MUNDO - sx)
+  if (bzx < CW + 30 && bzx > -40) {
+    rect(bzx + 9, GY - 24, 4, 24, '#5C4A33')
+    rect(bzx, GY - 38, 22, 16, '#2F6FDE')
+    rect(bzx, GY - 38, 22, 3, '#6FA0FF')
+    rect(bzx + 2, GY - 31, 18, 2, '#1C3F8A')
+    const bandera = prog(t, S.pedido.ini + 3.8, S.pedido.ini + 4.0, 'back')
+    rect(bzx + 22, GY - 34 - 10 * bandera, 3, 12, '#5C4A33')
+    rect(bzx + 25, GY - 34 - 10 * bandera, 8, 5, '#E84A5F')
+  }
+
+  /* el piso: vereda y ladrillos que corren */
+  const off = Math.floor(sx) % 16
+  rect(0, GY, CW, CH - GY, mezcla('#2A1F45', '#6B4E8C', s))
+  rect(0, GY, CW, 4, mezcla('#8E7CC3', '#E8C9A0', s))
+  rect(0, GY, CW, 1, mezcla('#B8A7EC', '#FFF0D0', s))
+  for (let fila = 0, y = GY + 5; y < CH; fila++, y += 9)
+    for (let x = -32; x < CW + 16; x += 16) rect(x - off + (fila % 2 ? 8 : 0), y, 15, 8, mezcla('#4B3877', '#A57BA8', s))
+
+  /* las monedas, fijas en el mundo */
+  for (const m of MONEDAS) {
+    if (t < S.monedas.ini || t > m.tc + .35) continue
+    const x = (m.wx - sx) * PX, y = m.y
+    if (t < m.tc) {
+      const aparece = prog(t, S.monedas.ini, S.monedas.ini + .25, 'back')
+      const bote = 3 * Math.sin(2 * Math.PI * 1.5 * t + m.wx)
+      const esc = Math.max(1, Math.round(2 * aparece))
+      sprite(MONEDA, x / PX - 5.5 * esc, (y + bote * PX) / PX - 5.5 * esc, esc, PAL_ORO)
+    } else {
+      const p = (t - m.tc) / .35
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]])
+        rect(x / PX + dx * 18 * p, y / PX + dy * 18 * p, 2, 2, p < .5 ? '#FFF6C2' : '#FFD23F')
+    }
+  }
+  /* la moneda roja de la trampa: cae y viene rodando */
+  const tr = t - S.trampa.ini
+  const rj = monedaRoja(tr)
+  /* a escala 3: a escala 2, como las de oro, la trampa pasaba desapercibida */
+  if (rj) sprite(MONEDA_ROJA, rj[0] / PX - 16.5, rj[1] / PX - 16.5, 3, PAL_ROJA)
+}
+
+/* ══ El robot ════════════════════════════════════════════════════════════ */
+const R = { el: nodo('robot ayu') }
+R.el.innerHTML = DIBUJO()
+const $ = (sel) => R.el.querySelector(sel)
+Object.assign(R, {
+  bL: $('.brazo-js.izq'), bR: $('.brazo-js.der'), cab: $('.cabeza-js'), mira: $('.mira-js'),
+  ojosN: $('.ojos-n'), ojosF: $('.ojos-feliz'), ojosS: $('.ojos-sorpresa'), ojosG: $('.ojos-guino'),
+  bocaQ: $('.boca-quieta'), puntos: $('.puntos'), dots: [...R.el.querySelectorAll('.puntos circle')],
+  lib: $('.libreta'), hoja: $('.hoja'), sobre: $('.sobre-svg'), lapiz: $('.lapiz'),
+  lin: [...R.el.querySelectorAll('.lin')],
+})
+const H = L.W * 1.25
+/* el pie del dibujo (la sombra) queda a .41 de alto por debajo del centro */
+const CY = L.suelo - H * .41 + 6
+const CX = { izq: 330, centro: 540, titulo: 760 }
+
+function poseBase() {
+  return { cx: 540, cy: CY, W: L.W, dx: 0, dy: 0, rot: 0, sx: 1, sy: 1,
+    armL: 0, armR: 0, cab: 0, mx: 0, my: 0, ojos: 'n', boca: 'auto', habla: false,
+    lib: 0, libS: 0, hoja: 1, sobre: 0, lin: [0, 0, 0, 0], lapiz: 0 }
+}
+function svgAPantalla(P, x, y) {
+  const s = P.W / 280, h = P.W * 1.25
+  const left = P.cx - P.W / 2, top = P.cy - h / 2
+  const ox = P.cx, oy = top + h * .9
+  let dx = (left + x * s - ox) * P.sx, dy = (top + y * s - oy) * P.sy
+  const r = P.rot * Math.PI / 180
+  return [ox + dx * Math.cos(r) - dy * Math.sin(r) + P.dx, oy + dx * Math.sin(r) + dy * Math.cos(r) + P.dy]
+}
+function aplicarRobot(P, t) {
+  const h = P.W * 1.25
+  Object.assign(R.el.style, { width: P.W + 'px', left: P.cx - P.W / 2 + 'px', top: P.cy - h / 2 + 'px',
+    transform: `translate(${P.dx}px,${P.dy}px) rotate(${P.rot}deg) scale(${P.sx},${P.sy})` })
+  R.bL.setAttribute('transform', `rotate(${P.armL} 74.5 202)`)
+  R.bR.setAttribute('transform', `rotate(${P.armR} 205.5 202)`)
+  R.cab.setAttribute('transform', `rotate(${P.cab} 140 176)`)
+  R.mira.setAttribute('transform', `translate(${P.mx} ${P.my})`)
+  R.ojosN.setAttribute('opacity', P.ojos === 'n' ? 1 : 0)
+  R.ojosF.setAttribute('opacity', P.ojos === 'feliz' ? 1 : 0)
+  R.ojosS.setAttribute('opacity', P.ojos === 'sorpresa' ? 1 : 0)
+  R.ojosG.setAttribute('opacity', P.ojos === 'guino' ? 1 : 0)
+  const puntos = P.boca === 'puntos'
+  R.el.classList.toggle('habla', P.habla && P.boca === 'auto')
+  R.el.classList.toggle('abierta', P.boca === 'abierta')
+  R.bocaQ.style.opacity = puntos ? 0 : ''
+  R.puntos.setAttribute('opacity', puntos ? 1 : 0)
+  R.lib.setAttribute('opacity', P.lib)
+  R.lib.setAttribute('transform', `translate(286 237) scale(${Math.max(.001, P.libS)}) translate(-286 -237)`)
+  R.hoja.setAttribute('transform', `translate(0 237) scale(1 ${Math.max(.001, P.hoja)}) translate(0 -237)`)
+  R.sobre.setAttribute('opacity', P.sobre > 0 ? 1 : 0)
+  R.sobre.setAttribute('transform', `translate(286 237) scale(${Math.max(.001, P.sobre)}) translate(-286 -237)`)
+  R.lin.forEach((l, i) => l.setAttribute('stroke-dashoffset', 1 - P.lin[i]))
+  R.lapiz.setAttribute('opacity', P.lapiz)
+}
+
+/* ══ Monedas, buzon y trampa, en coordenadas del mundo ═══════════════════ */
+const SALTO = F === 'feed' ? 150 : 180
+/* la cabeza del robot en el punto mas alto del salto: ahi va la moneda */
+const Y_ATRAPA = CY - H / 2 - SALTO + 20
+const MONEDAS = []
+for (const id of ['monedas', 'combo']) for (const o of S[id].saltos) {
+  const tc = S[id].ini + o
+  const cuantas = id === 'combo' ? 3 : 1
+  for (let k = 0; k < cuantas; k++)
+    MONEDAS.push({ tc, wx: scrollX(tc) + CX.izq / PX, y: Y_ATRAPA - k * 96 })
+}
+const BUZON_MUNDO = scrollX(S.pedido.ini + 9) + 222
+/** la roja cae a la derecha y rueda hasta pasar por abajo del robot */
+function monedaRoja(o) {
+  if (o < .2 || o > 3.2) return null
+  const piso = L.suelo - 66
+  if (o < .8) return [720, lerp(-80, piso, E.in(clamp((o - .2) / .6)))]
+  return [720 - 300 * (o - .8), piso - 30 * Math.abs(Math.sin(Math.PI * 3 * (o - .8))) * (1 - clamp((o - .8) / .6))]
+}
+const T_PASA = .8 + (720 - CX.izq) / 300
+
+/* ══ LOS GESTOS ══════════════════════════════════════════════════════════ */
+function saludo(o, E_, P, t) {
+  const env = 1 - prog(o, E_.dur - .6, E_.dur - .15)
+  P.armR = lerp(0, -124 + 16 * onda(t, 2.1), env)
+  P.rot = 2.5 * onda(t, 1.05) * env
+  P.ojos = o < 1.0 ? 'feliz' : 'n'
+  P.habla = o > .15 && o < 1.65
+}
+/** corre en el lugar (el mundo se mueve) y salta a buscar cada moneda */
+function corre(o, E_, P, t, saltos, brazosArriba = true) {
+  const paso = 2.6
+  P.dy -= 10 * Math.abs(Math.sin(Math.PI * paso * t))
+  P.armL = 18 * Math.sin(Math.PI * paso * t)
+  P.armR = P.armL
+  P.rot = 2.5 * Math.sin(Math.PI * paso * t)
+  for (const tc of saltos) {
+    const jp = clamp((o - (tc - .4)) / .8)
+    if (jp > 0 && jp < 1) {
+      const a = Math.sin(Math.PI * jp)
+      P.dy -= SALTO * a
+      P.armL = brazosArriba ? 125 * a : -30 * a
+      P.armR = brazosArriba ? -125 * a : 30 * a
+      P.rot = 0
+      P.ojos = jp < .5 ? 'sorpresa' : 'feliz'
+      P.boca = jp < .45 ? 'abierta' : 'auto'
+    } else if (o > tc + .4 && o < tc + 1.1) P.ojos = 'feliz'
+  }
+}
+function trampa(o, E_, P, t) {
+  corre(o, E_, P, t, [T_PASA], false)
+  if (o > .2 && o < T_PASA - .4) { P.ojos = 'sorpresa'; P.mx = 10; P.my = 6 }
+  const niega = prog(o, T_PASA + .45, T_PASA + .6) * (1 - prog(o, T_PASA + 1.5, T_PASA + 1.7))
+  if (niega > 0) {
+    P.cab = 7 * onda(t, 2.8) * niega
+    P.armL = 40 * niega
+    P.armR = -40 * niega
+    P.rot = 0
+  }
+  P.habla = o > T_PASA + .7 && o < T_PASA + 1.5
+}
+function pedido(o, E_, P, t) {
+  P.ojos = o < .45 ? 'n' : o < .95 ? 'sorpresa' : 'feliz'
+  P.boca = o > .45 && o < .8 ? 'abierta' : 'auto'
+  P.habla = o > .8 && o < 1.3
+  P.mx = K(o, [[0, 0], [.5, 6], [.9, 10], [3.0, 10], [3.3, 0]])
+  P.my = K(o, [[0, 0], [.5, -8], [1.0, 5], [3.0, 5], [3.3, 0]])
+  P.lib = o > .75 && o < 3.12 ? 1 : 0
+  P.libS = prog(o, .75, 1.15, 'back')
+  P.lapiz = o > .95 && o < 2.5 ? 1 : 0
+  P.lin = [0, 1, 2, 3].map((i) => prog(o, 1.05 + i * .34, 1.35 + i * .34))
+  P.hoja = 1 - prog(o, 2.45, 2.62, 'in')
+  P.sobre = prog(o, 2.58, 2.8, 'back')
+  if (o < 2.45) {
+    const escribe = -60 + 6 * onda(t, 6) + K(o, [[1.0, -8], [2.4, 8]])
+    P.armR = lerp(0, escribe, prog(o, .7, 1.0, 'out'))
+  } else {
+    P.armR = K(o, [[2.45, -60], [2.8, -60], [3.0, 15, 'out'], [3.14, -150, 'in'], [3.5, -45, 'out'], [4.1, 0]])
+  }
+  P.rot = K(o, [[2.8, 0], [3.0, -5, 'out'], [3.14, 6, 'in'], [3.6, 0, 'out']])
+  if (o >= 3.12 && o < 3.8) {
+    const p = prog(o, 3.12, 3.8, 'io')
+    const [x0, y0] = svgAPantalla(P, 286, 237)
+    const x1 = (BUZON_MUNDO - scrollX(t) + 11) * PX, y1 = (GY - 32) * PX
+    const w = 92 * P.W / 280
+    const x = lerp(x0, x1, p), y = lerp(y0, y1, p) - 220 * Math.sin(Math.PI * p)
+    vuelo.style.opacity = 1 - prog(o, 3.66, 3.8, 'lin')
+    vuelo.style.width = w + 'px'
+    vuelo.style.transform = `translate(${x - w / 2}px,${y - w * .35}px) rotate(${-20 + 380 * p}deg) scale(${1 - .45 * p})`
+  }
+  if (o > 3.8) P.ojos = 'feliz'
+}
+function celebra(o, E_, P, t) {
+  P.ojos = 'feliz'
+  const hops = o > .6 && o < E_.ultima
+  if (hops) P.dy -= 40 * Math.abs(Math.sin(Math.PI * 1.8 * (o - .6)))
+  const g_ = o - E_.ultima
+  if (g_ > 0) {
+    const env = prog(g_, .05, .35) * (1 - prog(g_, 1.4, 1.7))
+    P.armL = env * (122 + 16 * onda(t, 3.2))
+    P.ojos = g_ > 1.0 ? 'guino' : 'feliz'
+    P.habla = g_ > .1 && g_ < .9
+  } else {
+    P.armL = 50 * Math.abs(Math.sin(Math.PI * 1.8 * (o - .6))) * (hops ? 1 : 0)
+    P.armR = -P.armL
+  }
+}
+
+/* ══ Lo que va encima del mundo ══════════════════════════════════════════ */
+const SOBRE = '<svg viewBox="0 0 92 64"><rect x="2" y="2" width="88" height="60" rx="8" fill="#fff" stroke="#0E1030" stroke-width="4"/><path d="M6 8 l40 29 l40 -29" fill="none" stroke="#0E1030" stroke-width="4" stroke-linejoin="round"/></svg>'
+const vuelo = nodo('vuelo', SOBRE, { position: 'absolute', left: 0, top: 0, opacity: 0 })
+const CORAZON = '<svg viewBox="0 0 7 6"><path fill="#000" d="M1 0h2v1h1V0h2v1h1v3H6v1H5v1H2V5H1V4H0V1h1z"/><path fill="#FF4D6D" d="M1 1h2v1h1V1h2v2H5v1H4v1H3V4H2V3H1z"/><path fill="#FFB3C1" d="M1 1h1v1H1z"/></svg>'
+const hud = nodo('hud px', `<span class="vidas">${CORAZON.repeat(3)}</span><span>${TXT.consultas} <b class="cnt">000</b></span><span class="reloj">21:30</span>`)
+const hudCnt = hud.querySelector('.cnt'), hudReloj = hud.querySelector('.reloj')
+
+const logo = nodo('logo', `VEXTER BOT<small>NIVEL 1 · LA NOCHE</small>`)
+const gancho = nodo('gancho px', `${TXT.gancho1}<br>${TXT.gancho2}`)
+const press = nodo('press px', 'PRESS START')
+const cartel = nodo('cartel', TXT.cerrado)
+
+const POPS = [
+  ...S.monedas.saltos.map((o) => ({ el: nodo('pop chico px', '+1'), a: S.monedas.ini + o, b: S.monedas.ini + o + .9 })),
+  { el: nodo('pop grande px', TXT.combo), a: S.combo.ini + .85, b: S.combo.fin - .05 },
+  { el: nodo('pop px', TXT.noInvento), a: S.trampa.ini + 3.0, b: S.trampa.fin - .05 },
+  { el: nodo('pop verde px', TXT.pedido), a: S.pedido.ini + .9, b: S.pedido.ini + .9 + leeJunto(TXT.pedido) + .2 },
+]
+const etiqueta = nodo('etiqueta', TXT.inventar)
+
+const CHECK = '<svg viewBox="0 0 8 7"><path fill="#5CFF8F" d="M7 0h1v2H7v1H6v1H5v1H4v1H3v1H2V6H1V5H0V3h1v1h1v1h1V4h1V3h1V2h1V1h1z"/></svg>'
+const panel = nodo('panel px', `<p class="tit">${TXT.nivel}</p>
+  <p class="lin"><span>${TXT.consultas}</span><b class="cnt2">000</b></p>
+  <p class="lin"><span>${TXT.pedidos}</span><b>3</b></p>
+  <p class="ok">${CHECK}${TXT.confirmas}</p>`)
+const lineas = [...panel.querySelectorAll('p')]
+const cnt2 = panel.querySelector('.cnt2')
+S.nivel.lineas = [.9, 1.25, 1.6, 1.95]
+S.nivel.ultima = 1.95
+
+const cont = nodo('cont px', TXT.cont)
+const num = nodo('num px', '9')
+const url = nodo('url px', TXT.url)
+
+ES.insertBefore(R.el, cont)
+/* el cartel de la trampa, por delante del robot */
+ES.insertBefore(etiqueta, cont)
+
+/* ══ Posicion entre escenas ══════════════════════════════════════════════ */
+const POS = { titulo: CX.titulo, monedas: CX.izq, combo: CX.izq, trampa: CX.izq, pedido: CX.izq, nivel: CX.centro, continue: CX.centro }
+function posicion(t, P) {
+  let x = POS[ESC[0].id]
+  for (let i = 1; i < ESC.length; i++) {
+    const e = ESC[i]
+    if (t < e.ini - .1) break
+    const destino = POS[e.id]
+    if (Math.abs(destino - x) < 1) continue
+    const k = prog(t, e.ini - .1, e.ini + .5)
+    const salto = clamp((t - (e.ini - .05)) / .55)
+    if (salto > 0 && salto < 1) P.dy -= 90 * Math.sin(Math.PI * salto)
+    x = lerp(x, destino, k)
+  }
+  P.cx = x
+}
+
+/* ══ El cuadro ═══════════════════════════════════════════════════════════ */
+function mostrar(el, o, a, b, entra = 'sube') {
+  if (o < a || o > b) { el.style.opacity = 0; return 0 }
+  const k = prog(o, a, a + .35, 'back')
+  const v = Math.min(clamp((o - a) / .1), 1 - prog(o, b - .2, b, 'in'))
+  el.style.opacity = v
+  if (entra === 'sube') el.style.transform = `translateY(${(1 - k) * 40}px)`
+  if (entra === 'escala') el.style.transform = `scale(${.6 + .4 * k})`
+  return k
+}
+const reloj = (t) => {
+  const m = K(t, [[S.monedas.ini, 21 * 60 + 30, 'lin'], [S.trampa.ini, 26 * 60 + 50, 'lin'], [S.trampa.ini + .3, 27 * 60 + 12, 'lin'],
+    [S.pedido.ini, 27 * 60 + 36, 'lin'], [S.pedido.fin, 27 * 60 + 40, 'lin'], [S.nivel.ini + .9, 32 * 60, 'lin']])
+  const mm = Math.floor(m)
+  return String(Math.floor(mm / 60) % 24).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0')
+}
+
+function frame(t) {
+  document.documentElement.style.setProperty('--t', t + 's')
+  dibujarMundo(t)
+  const P = poseBase()
+  posicion(t, P)
+  let e = ESC[ESC.length - 1]
+  for (const x of ESC) if (t >= x.ini && t < x.fin) { e = x; break }
+  const o = t - e.ini
+  if (e.id === 'titulo' || e.id === 'continue') saludo(o, e, P, t)
+  if (e.id === 'monedas' || e.id === 'combo') corre(o, e, P, t, e.saltos)
+  if (e.id === 'trampa') trampa(o, e, P, t)
+  if (e.id === 'pedido') pedido(o, e, P, t)
+  if (e.id === 'nivel') celebra(o, e, P, t)
+  if (e.id !== 'pedido') vuelo.style.opacity = 0
+
+  /* titulo: en el cuadro 0 ya esta todo escrito */
+  const fueraTit = prog(t, S.titulo.fin - .3, S.titulo.fin)
+  for (const el of [logo, gancho]) { el.style.opacity = 1 - fueraTit; el.style.transform = `translateY(${-60 * fueraTit}px)` }
+  press.style.opacity = t < S.titulo.fin - .3 && Math.floor(t * 2.5) % 2 === 0 ? 1 : 0
+  const cx = (18 + 56 - scrollX(t)) * PX
+  cartel.style.opacity = t > 2.45 && cx > -150 ? clamp((t - 2.45) / .1) : 0
+  cartel.style.left = cx + 'px'
+  cartel.style.top = (GY - 40) * PX + 'px'
+  cartel.style.transform = `translateX(-50%) rotate(-4deg) scale(${1 + .5 * (1 - prog(t, 2.45, 2.7, 'back'))})`
+
+  /* HUD */
+  const hudV = t < S.monedas.ini ? 0 : t < S.continue.ini ? 1 : 1 - prog(t, S.continue.ini, S.continue.ini + .3)
+  hud.style.opacity = hudV
+  hud.style.transform = `translateY(${-70 * (1 - prog(t, S.monedas.ini, S.monedas.ini + .35, 'back'))}px)`
+  const atrapadas = MONEDAS.filter((m) => t >= m.tc).length
+  const cuenta = t < S.nivel.ini + 1.25 ? atrapadas : Math.round(lerp(atrapadas, 47, prog(t, S.nivel.ini + 1.25, S.nivel.ini + 2.3, 'out')))
+  hudCnt.textContent = String(cuenta).padStart(3, '0')
+  hudReloj.textContent = reloj(t)
+
+  /* carteles de puntaje, arriba de la cabeza */
+  const yPop = CY - H / 2 - SALTO - (F === 'feed' ? 150 : 200)
+  for (const p of POPS) {
+    p.el.style.top = yPop + 'px'
+    mostrar(p.el, t, p.a, p.b, 'escala')
+    if (t >= p.a && t <= p.b) p.el.style.transform += ` translateY(${-30 * prog(t, p.a, p.b, 'out')}px)`
+  }
+  /* el cartel va arriba de la cabeza y por delante del robot: cuando la moneda
+     le pasaba por abajo, quedaba detras y se leia "VENTAR". Y dura 2,5 s:
+     antes se iba al pasar, a los 1,8 */
+  const oT = t - S.trampa.ini
+  const rj = monedaRoja(oT)
+  if (rj && oT < T_PASA + .95) {
+    /* en el aire, el robot pasa por detras del cartel: se atenua para verle la cara */
+    const aire = Math.sin(Math.PI * clamp((oT - (T_PASA - .4)) / .8))
+    etiqueta.style.opacity = Math.min(clamp((oT - .2) / .1), 1 - prog(oT, T_PASA + .75, T_PASA + .95, 'lin')) * (1 - .7 * aire)
+    /* ni fuera de la pantalla por la izquierda ni encima del HUD mientras cae */
+    etiqueta.style.left = Math.max(rj[0], F === 'feed' ? 175 : 215) + 'px'
+    const y = Math.min(rj[1] - (F === 'feed' ? 150 : 180), CY - H / 2 - (F === 'feed' ? 90 : 110))
+    etiqueta.style.top = Math.max(y, L.hudTop + L.hudFont * 3) + 'px'
+  } else etiqueta.style.opacity = 0
+
+  /* nivel completado */
+  const on = mostrar(panel, t, S.nivel.ini + .6, S.nivel.fin - .05, 'escala')
+  lineas.forEach((l, i) => { l.style.opacity = t > S.nivel.ini + S.nivel.lineas[i] ? 1 : 0 })
+  cnt2.textContent = String(cuenta).padStart(3, '0')
+
+  /* continue */
+  const oc = t - S.continue.ini
+  document.getElementById('negro').style.opacity = t < S.continue.ini ? 0 : .88 * prog(oc, 0, .3)
+  mostrar(cont, oc, .3, 99, 'escala')
+  mostrar(num, oc, .3, 99, 'escala')
+  num.textContent = String(Math.max(7, 9 - Math.floor(Math.max(0, oc - .3) / .9)))
+  mostrar(url, oc, .45, 99)
+  url.style.setProperty('--hl', prog(oc, .9, 1.3, 'out'))
+
+  aplicarRobot(P, t)
+}
+
+/* ══ Sonido y duracion, para render.mjs ══════════════════════════════════
+   Primero el id y despues el type: render.mjs busca los tags con una regex
+   que exige ese orden (al reves no los encuentra y no avisa). */
+{
+  const son = [{ t: .15, tipo: 'bips', dur: 1.4 }]
+  for (const m of MONEDAS) if (!son.some((s) => s.t === m.tc)) son.push({ t: m.tc, tipo: 'pop' })
+  son.push({ t: S.combo.ini + .85, tipo: 'ding' })
+  son.push({ t: S.trampa.ini + .25, tipo: 'buzz' })
+  son.push({ t: S.trampa.ini + 3.0, tipo: 'ding' })
+  son.push({ t: S.pedido.ini + .9, tipo: 'ding' })
+  son.push({ t: S.pedido.ini + 3.12, tipo: 'whoosh', dur: .5 })
+  son.push({ t: S.pedido.ini + 3.8, tipo: 'pop' })
+  son.push({ t: S.nivel.ini + .3, tipo: 'redoble', dur: .9 })
+  for (const l of S.nivel.lineas) son.push({ t: S.nivel.ini + l, tipo: 'tic' })
+  son.push({ t: S.nivel.ini + S.nivel.ultima + .1, tipo: 'ding' })
+  for (let k = 0; k < 3; k++) son.push({ t: S.continue.ini + .3 + k * .9, tipo: 'tac' })
+  son.sort((a, b) => a.t - b.t)
+  const tag = document.createElement('script')
+  tag.id = 'sonidos'
+  tag.type = 'application/json'
+  tag.textContent = JSON.stringify(son)
+  document.body.appendChild(tag)
+
+  const d = document.createElement('script')
+  d.id = 'duracion'
+  d.type = 'application/json'
+  d.textContent = JSON.stringify(DUR)
+  document.body.appendChild(d)
+}
+
+const T = parseFloat(q.get('t') || 0)
+if (q.get('play')) {
+  const t0 = performance.now()
+  const vuelta = () => { frame(((performance.now() - t0) / 1000) % DUR); requestAnimationFrame(vuelta) }
+  vuelta()
+} else {
+  frame(T)
+}
+</script>
