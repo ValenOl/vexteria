@@ -35,7 +35,7 @@ contradicen entre secciones; y §10 duplica `CLAUDE.md`.
 
 - [x] **T1** Corregir datos viejos en `AGENTS.md` (encabezado, modelo, §3 estructura
   y Calendar, §4 números de costo, §6 "agenda", dominio, widget, `npm`).
-- [ ] **T2** Mover el playbook de marketing de §7 a `docs/marketing.md`; en §7 quedan
+- [x] **T2** Mover el playbook de marketing de §7 a `docs/marketing.md`; en §7 quedan
   honestidad y principio de confianza + puntero.
 - [ ] **T3** Mover lo perecedero de §3 y §4 (historia de Vertex, privacidad,
   medición de thinking, palancas de costo) a `docs/estado.md` o fusionarlo con lo
@@ -46,4 +46,5 @@ contradicen entre secciones; y §10 duplica `CLAUDE.md`.
 
 ## Progreso y evidencia
 
-- T1: (pendiente sha, se completa tras el commit) docs: corregir datos viejos de AGENTS.md · headings iguales: sí · `AGENTS.md`, `odd/tasks/ordenar-agents.md`
+- T1: `e6d7bcf` docs: corregir datos viejos de AGENTS.md (§1, §3, §4, §6) · headings iguales: sí · `AGENTS.md`, `odd/tasks/ordenar-agents.md`
+- T2: (pendiente sha) docs: mover el playbook de marketing a docs/marketing.md · headings iguales: sí · `AGENTS.md`, `docs/marketing.md`, `odd/tasks/ordenar-agents.md`
