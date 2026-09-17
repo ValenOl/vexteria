@@ -136,61 +136,15 @@ usage_daily      → tenant_id, fecha, conversaciones, tokens, costo
 
 ### Cuentas y límites — por qué Vertex AI y no la Gemini API (AI Studio)
 
-Las dos APIs sirven los mismos modelos Gemini pero con **facturación distinta**:
+Se usa **Vertex AI**, no la Gemini API de AI Studio (decisión D): en Argentina
+AI Studio exige prepago con tarjeta antes de tocar hasta los créditos gratis;
+Vertex los consume directo. La historia completa (qué pasó, la tabla de
+diferencias, los créditos disponibles) y la nota de privacidad de Vertex están
+en `docs/estado.md`.
 
-| | Gemini API (AI Studio) | **Vertex AI** ← se usa esta |
-|---|---|---|
-| Endpoint | `generativelanguage.googleapis.com` | `aiplatform.googleapis.com` |
-| Auth | API key | Service account / ADC |
-| En Argentina | **Exige comprar prepago con tarjeta** antes de usar NADA, incluso los créditos gratis | Los créditos del Developer Program se consumen directo, sin tarjeta |
-| Free tier | ~15 RPM, se agota a los ~20 requests si el billing no propagó | Cuotas de Vertex, más holgadas; crédito real disponible |
-
-**Qué pasó (2026-09-02):** con la Gemini API el bot tiraba `free_tier` aunque
-la cuenta de facturación estaba "pagada". Crear una key en `proyecto-vexteria`
-(con billing) cambió el error a `prepayment credits are depleted`: AI Studio en
-prepago **no toca los $10/mes de crédito hasta que cargues saldo con tarjeta**.
-El informe de facturación mostró que el mismo crédito **sí** cubría Vertex AI
-($0.88 gastados, $0.88 bonificados). De ahí la migración.
-
-**Créditos disponibles:** $10/mes (Google Developer Program / AI Pro) + un
-remanente de ~$9. A ~$0.0044/conversación con `gemini-2.5-flash`, cubren miles
-de conversaciones de demo. En Vertex se consumen sin fricción.
-
-> **Privacidad de Vertex AI — verificado 2026-09-03.**
->
-> Lo que dicen los términos vigentes de Google Cloud:
-> - **Entrenamiento:** Google no usa los prompts ni las respuestas de Vertex AI
->   para entrenar ni afinar sus modelos. Es una cláusula contractual. (Distinto
->   del tier gratuito de la Gemini API de AI Studio.)
-> - **Monitoreo de abuso:** por defecto Google guarda prompts y respuestas hasta
->   30 días, solo para detectar abuso, en la misma región del proyecto
->   (`us-central1`). No se usan para entrenar. Se puede pedir el opt-out con un
->   formulario y entonces no guarda nada.
->
-> **Qué significa para el negocio, sin dramatizar:**
-> - El bot NO tiene que decir nada de esto en la conversación. Ningún chatbot lo
->   hace y no hace falta.
-> - La web del cliente ya está en Vercel (servidores en EE.UU.), así que el dato
->   ya salía del país antes del bot. El consultorio que usa Gmail, WhatsApp y
->   Mercado Pago ya tiene los datos de sus pacientes en el exterior. El chatbot
->   no agrega una categoría nueva de riesgo.
-> - Lo estándar: la política de privacidad de la web (link en el pie) dice en
->   genérico "tratamos datos con proveedores tecnológicos, algunos fuera de la
->   Argentina". Es el mismo texto que ya necesita cualquier web con formulario
->   de contacto o analytics.
-> - Ley 25.326: la transferencia a EE.UU. se cubre con consentimiento (aceptar
->   la política) más las cláusulas contractuales tipo de la AAIP. Google Cloud
->   ya entrega el DPA que cubre el lado del proveedor.
->
-> **Antes del cliente 1 que paga:**
-> - Que un abogado de datos arme UNA plantilla de política de privacidad. Sirve
->   para todos los clientes. No bloquea las demos ni el arranque.
-> - Definir cuánto tiempo se retienen los mensajes en la base propia (Neon,
->   tabla `messages`) y ponerlo en esa plantilla.
-> - Opcional, para blindar: presentar el opt-out de abuse logging de Google.
-> - Como argumento de venta: "el proveedor de IA no usa los datos para entrenar
->   nada y te firmamos el anexo de datos". Es mejor que lo que ofrece el 90% de
->   las herramientas que el cliente ya usa.
+**Pendiente antes del cliente 1 que paga:** que un abogado de datos arme una
+plantilla de política de privacidad, y definir cuánto tiempo se retienen los
+mensajes en `messages` (Neon). Detalle en `docs/estado.md`.
 
 ## 3b. El pedido de turno
 
@@ -264,9 +218,7 @@ binario estático: `sudo apt install` no corre desde acá, pide tty).
 
 ### Modelo en uso: `gemini-2.5-flash-lite` (default) → `gemini-2.5-flash` (fallback)
 
-Al pasar a **Vertex AI** se recuperó `gemini-2.5-flash` y su lite: el
-`"no longer available to new users"` era una restricción de **AI Studio**, no de
-Vertex. Resultado: mismos modelos, **5x más baratos** que la familia 3.x.
+Con Vertex AI los dos modelos están disponibles y son **5x más baratos** que la familia 3.x (detalle de por qué en `docs/estado.md`).
 
 ### Precios de API (Vertex AI, tier estándar, verificados 2026-09-02)
 
@@ -278,22 +230,13 @@ Vertex. Resultado: mismos modelos, **5x más baratos** que la familia 3.x.
 Son los únicos dos disponibles en `proyecto-vexteria` / `us-central1` (ver el
 gotcha de disponibilidad en `docs/estado.md`).
 
-### 💡 Thinking tokens — el hallazgo que cambió los números
+### 💡 Thinking tokens — la regla
 
-Gemini 2.5 Flash razona antes de responder, y **esos tokens se cobran como
-salida** ($2.50/1M, el lado caro). Un bot de FAQ no los necesita: la respuesta
-ya está en el system prompt. Se apaga con `thinkingConfig: { thinkingBudget: 0 }`
-en `providerOptions.vertex` (ver `apps/core/src/routes/chat.ts`). El lite ya
-viene con el razonamiento apagado de fábrica.
-
-**Medido en producción, misma pregunta y misma calidad de respuesta:**
-
-| | tokens_in | tokens_out | costo |
-|---|---|---|---|
-| Sin configurar | 794 | **568** | $0.005451 |
-| `thinkingLevel: 'minimal'` | 794 | **72** | **$0.001731** |
-
-**–68% de costo por mensaje.** Aplicado en `apps/core/src/routes/chat.ts` vía `providerOptions`.
+Gemini 2.5 Flash razona antes de responder, y esos tokens se cobran como
+salida, el lado caro. El thinking se apaga con `thinkingBudget: 0` en
+`apps/core/src/routes/chat.ts` porque un bot de FAQ no lo necesita: la
+respuesta ya está en el system prompt. La medición que lo probó (–68% de
+costo por mensaje) está en `docs/estado.md`.
 
 ### Costo real por conversación (calculado con precios de lista, no medido)
 
@@ -310,37 +253,12 @@ Una conversación de ~6 turnos, con los precios de la tabla de arriba:
 
 Los **USD 10 de crédito de Google alcanzan para ≈3.300 conversaciones** de demo.
 
-### 🔜 Palancas de costo pendientes
+### 🔜 Palancas de costo
 
-**Medición (2026-09-03, `logTokenBreakdown` en `apps/core/src/lib/token-report.ts`,
-tenant `demo-odonto-delvalle`, contra prod):**
-
-| Turno | Input — antes del recorte | Input — después (commit `2fd2dc3`) | cacheRead |
-|---|---|---|---|
-| 1 (sin historial) | 794 | **702** (–12%) | 0 |
-| 3 | 841 | 774 | 0 |
-| 4 | ~900 | 825 | 0 |
-
-1. **Context caching — NO está disponible hoy.** El system prompt de la demo son
-   ~786 tokens y el mínimo para cachear en 2.5 es ~1.024 (Flash) o 2.048 según qué
-   doc; para `flash-lite` Google ni lo documenta. El `cacheRead` fue **0 en las 5
-   requests**: el cache implícito no engancha porque el prefijo no llega al piso.
-   - Se **habilita solo con el upgrade a RAG** (plan Pro): ahí el prompt cruza el
-     piso. Y es justo cuando hace falta (Pro = 2.000 conv/mes). El caching y el
-     plan Pro van juntos, no antes.
-   - Falta: mirar `implicitHitPct` sobre tráfico real (no requests seguidas como
-     el test) una semana, y recién ahí decidir explícito vs implícito.
-2. ~~Recortar el system prompt + el wrapper~~ ✅ **hecho 2026-09-03** (commit
-   `2fd2dc3`). La guarda de `prompt.ts` pasó de ~242 a ~205 tok y absorbió la
-   regla "de a uno" que estaba repetida en los 3 tenants. Los prompts de tenant:
-   odonto ~544→~476, gym ~896→~740, inmo ~1.378→~1.171 tok. Ahorro del prompt
-   fijo + guarda por mensaje: odonto –13%, gym –17%, inmo –15%. Verificado con
-   `pnpm probar:prompt` (los 5 casos, con la guarda vía la opción `wrapAs` nueva):
-   el guard aguanta, inmo no alucina, gym recomienda con números. Re-seed
-   aplicado. **Efecto lateral**: inmo trimeado (~1.376 tok con guarda) sigue
-   arriba del piso de caching, así que ese tenant sí podría cachear.
-3. **Evaluar el modelo** cuando toque migrar (ver el aviso de retiro de `-lite` en
-   §"Modelo en uso"): para FAQs de un consultorio no hace falta el grande.
+**Context caching todavía no engancha**: el system prompt de las demos no
+cruza el piso mínimo de Gemini 2.5 para cachear. Recién enganchará con el
+prompt más grande del upgrade a RAG. El detalle de la medición y el resto de
+las palancas evaluadas están en `docs/estado.md`.
 
 ### Precios de venta (LATAM, punto de partida)
 
