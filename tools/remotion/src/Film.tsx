@@ -49,10 +49,19 @@ const Titular = ({ t, ini, fin, texto, tam, peso, color, delay = 0 }: {
   )
 }
 
-export const Film = () => {
+/* El film sale en dos formatos. La story no es el feed recortado: se
+   re-encuadra (mas aire arriba y abajo) y respeta la zona segura de
+   Instagram, 200 px arriba y 250 abajo. Y va muda: las stories se miran
+   sin sonido. */
+export const Film = ({ conSonido = true }: { conSonido?: boolean }) => {
   const frame = useCurrentFrame()
-  const { fps } = useVideoConfig()
+  const { fps, height } = useVideoConfig()
   const t = frame / fps
+  const story = height > 1500
+  /* medidas que cambian entre formatos */
+  const L = story
+    ? { titular: 262, bordeIni: 760, bordeFin: 600, cierre: 1180, robotY: 1320, robotCierreY: 640, zoom: 1.3 }
+    : { titular: 118, bordeIni: 470, bordeFin: 330, cierre: 790, robotY: 760, robotCierreY: 330, zoom: 1 }
 
   /* ── camara y celular ── */
   const enciende = tramo(t, 3.3, 4.6, io)
@@ -64,10 +73,10 @@ export const Film = () => {
   /* encuadre: se fija el BORDE DE ARRIBA del celular y la escala; el resto se
      corta abajo del cuadro, como en un film de producto. La conversacion vive
      en el tercio de arriba de la pantalla, asi que eso es lo que se ve grande. */
-  const escala = interpolate(alFrente, [0, 1], [.95, 1.3]) + .32 * acerca - .2 * seVa
-  const borde = interpolate(alFrente, [0, 1], [470, 330]) - 30 * acerca
+  const escala = (interpolate(alFrente, [0, 1], [.95, 1.3]) + .32 * acerca - .2 * seVa) * L.zoom
+  const borde = interpolate(alFrente, [0, 1], [L.bordeIni, L.bordeFin]) - 30 * acerca
   const posX = -1150 * seVa
-  const posY = borde + 535 * escala - 690 + 60 * (1 - tramo(t, 0, 3.3)) + 8 * Math.sin(t * 1.3)
+  const posY = borde + 535 * escala - height / 2 + 60 * (1 - tramo(t, 0, 3.3)) + 8 * Math.sin(t * 1.3)
   const brillo = interpolate(enciende, [0, 1], [.28, 1])
   const reflejo = tramo(t, 4.2, 6.2, io) * .5 + tramo(t, 12.4, 14.2, io) * .5
   const pantalla = tramo(t, 3.6, 4.4)
@@ -89,7 +98,7 @@ export const Film = () => {
 
       {/* el celular */}
       <AbsoluteFill style={{ perspective: 2200, perspectiveOrigin: '50% 45%' }}>
-        <div style={{ position: 'absolute', left: 540 - 260, top: 690 - 535, width: 520, height: 1070, transformStyle: 'preserve-3d',
+        <div style={{ position: 'absolute', left: 540 - 260, top: height / 2 - 535, width: 520, height: 1070, transformStyle: 'preserve-3d',
           transform: `translate3d(${posX}px, ${posY}px, 0) scale(${escala}) rotateX(${rotX}deg) rotateY(${rotY}deg)`,
           filter: `brightness(${brillo})` }}>
           <Celular reflejo={reflejo}>
@@ -99,7 +108,7 @@ export const Film = () => {
       </AbsoluteFill>
 
       {/* el ayudante: aparece del lado libre cuando el celular se corre */}
-      <div style={{ position: 'absolute', left: interpolate(cierre, [0, 1], [700, 540 - 170]), top: interpolate(cierre, [0, 1], [760, 330]),
+      <div style={{ position: 'absolute', left: interpolate(cierre, [0, 1], [700, 540 - 170]), top: interpolate(cierre, [0, 1], [L.robotY, L.robotCierreY]),
         width: 340, opacity: robotEntra, transform: `scale(${interpolate(cierre, [0, 1], [.85, 1])}) translateY(${(1 - robotEntra) * 80}px)`,
         filter: `drop-shadow(0 0 ${40 + 20 * Math.sin(t * 2)}px rgba(111,233,255,.35))` }}>
         <Robot ancho={340} pose={{
@@ -112,7 +121,7 @@ export const Film = () => {
 
       {/* titulares */}
       {h && (
-        <div style={{ position: 'absolute', left: 90, right: 90, top: 118 }}>
+        <div style={{ position: 'absolute', left: 90, right: 90, top: L.titular }}>
           {h.arriba && <Titular t={t} ini={h.ini} fin={h.fin} texto={h.arriba} tam={210} peso={600} color="#F5F5F7" />}
           <Titular t={t} ini={h.ini} fin={h.fin} texto={h.abajo} tam={h.arriba ? 64 : 86} peso={600}
             color={h.arriba ? 'rgba(245,245,247,.62)' : '#F5F5F7'} delay={h.arriba ? .15 : 0} />
@@ -120,7 +129,7 @@ export const Film = () => {
       )}
 
       {/* cierre de marca */}
-      <div style={{ position: 'absolute', left: 0, right: 0, top: 790, textAlign: 'center', fontFamily, opacity: cierre,
+      <div style={{ position: 'absolute', left: 0, right: 0, top: L.cierre, textAlign: 'center', fontFamily, opacity: cierre,
         transform: `translateY(${(1 - cierre) * 30}px)`, filter: `blur(${(1 - cierre) * 12}px)` }}>
         <div style={{ fontSize: 118, fontWeight: 700, letterSpacing: '-0.05em', color: '#F5F5F7' }}>Vexter</div>
         <div style={{ marginTop: 18, fontSize: 46, fontWeight: 500, letterSpacing: '-0.02em', color: 'rgba(245,245,247,.62)' }}>
@@ -132,7 +141,7 @@ export const Film = () => {
         </div>
       </div>
 
-      <Audio src={staticFile('film-sonido.wav')} />
+      {conSonido && <Audio src={staticFile('film-sonido.wav')} />}
     </AbsoluteFill>
   )
 }

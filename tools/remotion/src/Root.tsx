@@ -1,11 +1,18 @@
 import { Composition } from 'remotion'
 import { Prueba } from './Prueba'
 import { DUR_FILM, Film } from './Film'
+import { DUR_FICHA, Ficha } from './Ficha'
 
 export const Root = () => (
   <>
     {/* Pieza minima para validar el circuito: fuente, resorte y transicion. */}
     <Composition id="prueba" component={Prueba} durationInFrames={120} fps={30} width={1080} height={1350} />
-    <Composition id="film" component={Film} durationInFrames={DUR_FILM * 30} fps={30} width={1080} height={1350} />
+    <Composition id="film" component={Film} durationInFrames={DUR_FILM * 30} fps={30} width={1080} height={1350}
+      defaultProps={{ conSonido: true }} />
+    {/* La story va muda: se mira sin sonido. */}
+    <Composition id="film-story" component={Film} durationInFrames={DUR_FILM * 30} fps={30} width={1080} height={1920}
+      defaultProps={{ conSonido: false }} />
+    {/* Ficha tecnica: que hace el asistente. Muda, para el feed. */}
+    <Composition id="ficha" component={Ficha} durationInFrames={Math.round(DUR_FICHA * 30)} fps={30} width={1080} height={1350} />
   </>
 )
