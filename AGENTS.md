@@ -30,7 +30,7 @@ Arranca solo.
 > **La página web NO es el producto. Es el caballo de Troya.**
 > El producto es el asistente de IA, y se cobra por **suscripción mensual (MRR)**.
 
-**Por qué:** vender webs es negocio de proyecto — cobrás una vez y volvés a cero. El asistente es recurrente, su valor es medible en números (consultas resueltas, turnos agendados), tiene barrera de salida alta y margen >95% sobre costo de API.
+**Por qué:** vender webs es negocio de proyecto — cobrás una vez y volvés a cero. El asistente es recurrente, su valor es medible en números (consultas resueltas, pedidos de turno tomados), tiene barrera de salida alta y margen >95% sobre costo de API.
 
 **Corolario operativo:** el widget de chat debe poder venderse **solo**, a negocios que ya tienen web. Ese es el mercado más grande.
 
