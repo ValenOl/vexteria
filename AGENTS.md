@@ -1,8 +1,8 @@
 # AGENTS.md — Vexter IA
 
 > **Fuente de verdad viva del proyecto.** Todo agente (y humano) que trabaje acá lee este archivo primero y lo actualiza al terminar.
-> Última actualización: **2026-09-04** · Estado: **TODO EN PRODUCCIÓN**: core con tool calling, 3 demos y vexter.com.ar. Sin bloqueantes técnicos y sin pendientes de sitio: lo que queda es comercial.
-> https://vexter.com.ar · https://vexteria-core.vercel.app · Modelo primario: `gemini-2.5-flash-lite` (decisión E), salvo el tenant `vexteria` que usa `gemini-2.5-flash` (decisión M).
+> Última actualización: **2026-09-17** · Estado: **TODO EN PRODUCCIÓN**: core con tool calling, 3 demos y vexter.com.ar. Sin bloqueantes técnicos y sin pendientes de sitio: lo que queda es comercial.
+> https://vexter.com.ar · https://vexteria-core.vercel.app · Los 4 tenants corren `gemini-2.5-flash`. El default del env (`VEXTER_MODEL`) sigue siendo `gemini-2.5-flash-lite`, con `gemini-2.5-flash` de respaldo. Detalle en `docs/estado.md`.
 
 ## Quién lleva esto
 
@@ -23,7 +23,7 @@ Arranca solo.
 
 ## 1. Qué es esto
 
-**Vexter IA** vende **asistentes de IA para negocios chicos y medianos**: chatbots que responden consultas, cotizan y agendan turnos 24/7.
+**Vexter IA** vende **asistentes de IA para negocios chicos y medianos**: chatbots que responden consultas, cotizan y toman el pedido de turno 24/7 (ver §3b: el bot toma el pedido, el negocio lo confirma).
 
 ### La regla que define todo el negocio
 
@@ -88,10 +88,9 @@ Estas no se discuten sin una decisión explícita registrada en la sección 9.
 | ORM | **Drizzle** | Tipos que fluyen de la BD al widget. Migraciones versionadas. `tenant_id` chequeado en compilación (ver riesgo abajo). No es Prisma: se lee como SQL y se puede bajar a SQL puro. |
 | Rate limit | **Upstash Redis** + `@upstash/ratelimit` | Free tier: 500K comandos/mes, sin tarjeta. A ~2 comandos por mensaje = 250K mensajes/mes gratis. Plan B: contadores en Postgres. |
 | Sitios | **Astro** | Ver A2. |
-| Widget | **TS vanilla + Shadow DOM**, Vite en modo librería | Shadow DOM aísla el CSS: se inyecta en webs ajenas sin romperlas ni romperse. Vanilla para quedar bajo 15KB. |
+| Widget | **TS vanilla + Shadow DOM**, Vite en modo librería | Shadow DOM aísla el CSS: se inyecta en webs ajenas sin romperlas ni romperse. Vanilla para quedar bajo 15KB. **Build real al 2026-09-17: 17,6 KB, arriba del presupuesto** (`apps/widget/dist/chat.js`). |
 | Hosting | **Vercel** | Astro nativo, Hono como función, Neon + Upstash desde el Marketplace. |
 | Monorepo | **pnpm workspaces + Turborepo** | |
-| Agenda / turnos | Google Calendar (vía tool calling) | |
 
 > ⚠️ **Vercel Hobby es solo para proyectos NO comerciales.** Este proyecto factura → hace falta **Vercel Pro (~$20 USD/mes)**. Costo fijo, cubierto con 2 clientes de «El asistente».
 
@@ -104,7 +103,7 @@ vexteria/
 ├─ apps/
 │  ├─ core/          # API Hono — el cerebro multi-tenant
 │  ├─ widget/        # embebible, Vite lib mode → chat.js
-│  ├─ web/           # vexteria.com (Astro) + bot calificador
+│  ├─ site/          # vexter.com.ar (Astro) + bot calificador
 │  ├─ demo-gym/      # demo 2: Gimnasio Forma (Astro)
 │  ├─ demo-inmo/     # demo 3: Inmobiliaria Norte (Astro)
 │  └─ demo-odonto/   # demo 1: Consultorio Del Valle (Astro)
@@ -114,7 +113,8 @@ vexteria/
 │  └─ shared/        # tipos del contrato de chat
 ├─ docs/
 │  ├─ estado.md     # §11 + roadmap + "arrancá acá" — lo que cambia siempre
-│  └─ decisiones.md # §9, el registro de decisiones
+│  ├─ decisiones.md # §9, el registro de decisiones
+│  └─ marketing.md  # el playbook de §7: perfil, publicaciones, pauta
 ├─ AGENTS.md        # negocio, producto y reglas permanentes (§1–§7, §10)
 └─ CLAUDE.md        # cómo se trabaja en este repo: entorno, verificación, commits
 ```
@@ -295,25 +295,20 @@ viene con el razonamiento apagado de fábrica.
 
 **–68% de costo por mensaje.** Aplicado en `apps/core/src/routes/chat.ts` vía `providerOptions`.
 
-### Costo real por conversación (medido, no estimado)
+### Costo real por conversación (calculado con precios de lista, no medido)
 
-Con thinking en minimal, una conversación de ~6 turnos (el input crece con el historial:
-794 → 869 → 956 tokens):
+Una conversación de ~6 turnos, con los precios de la tabla de arriba:
 
 ```
-6 × (≈1.000 in × $1.50/1M  +  ≈80 out × $7.50/1M) ≈ $0.013 USD
+6 × (≈1.000 in × $0,30/1M  +  ≈80 out × $2,50/1M) ≈ USD 0,003
 ```
 
 | | Costo mensual |
 |---|---|
-| 400 conversaciones | **≈ $5.20 USD** |
-| «El asistente» ($39/mes) | margen **≈ 87%** |
+| 400 conversaciones | **≈ USD 1,20** |
+| «El asistente» ($39/mes) | margen **≈ 97%** |
 
-Los **$10 USD de crédito de Google alcanzan para ≈770 conversaciones** de demo.
-
-> ⚠️ La estimación inicial de este documento ($0.0044/conversación con 2.5 Flash) quedó
-> obsoleta: 3.6 Flash cuesta 5x más por token. El margen sigue siendo excelente, pero
-> **es 87%, no 95%.** Números medidos contra la base de datos, no calculados a ojo.
+Los **USD 10 de crédito de Google alcanzan para ≈3.300 conversaciones** de demo.
 
 ### 🔜 Palancas de costo pendientes
 
@@ -393,15 +388,15 @@ juega en la llamada.
 > cliente. El bot los cotizaba desde su propio prompt, así que la regla "NUNCA inventes otro
 > precio" no lo frenaba: no los inventaba, se los habíamos dado nosotros.
 > Cuando el RAG llegue a producción, volver a mirar el margen antes de ponerle precio:
-> 2.000 conv × $0.013 = $26 de costo, y el context caching recién engancha con el prompt
-> grande de RAG (ver §"Palancas de costo").
+> 2.000 conv × $0,003 ≈ USD 6 de costo, y el context caching recién engancha con el prompt
+> grande de RAG. Detalle en `docs/estado.md`.
 
 ### Los 3 niveles de producto
 
 1. **Informativo** — FAQs, horarios, precios. Contexto en el prompt.
 2. **Con RAG** — catálogo, PDFs, políticas. Embeddings + búsqueda vectorial.
-3. **Con acciones (tool calling)** — agenda turnos, consulta stock, deriva a WhatsApp con contexto.
-   → **Un bot que AGENDA vale 5x uno que solo responde.** Empezar por el 1, diseñar el core para el 3.
+3. **Con acciones (tool calling)** — toma el pedido de turno, consulta stock, deriva a WhatsApp con contexto.
+   → **Un bot que TOMA EL PEDIDO o DERIVA vale 5x uno que solo responde.** Empezar por el 1, diseñar el core para el 3.
 
 ## 5. 🔒 Guardas de seguridad — BLOQUEANTE
 
@@ -431,9 +426,9 @@ Las 3 demos son públicas, sin login, y con tráfico pago apuntándoles. Es deci
 
 | Slug | Rubro | Demo | Consultas típicas | Acción del bot |
 |---|---|---|---|---|
-| `demo-odonto-delvalle` | 🦷 Salud / estética | Consultorio Odontológico Del Valle | precios, obras sociales, horarios, "¿duele?" | Agendar turno |
-| `demo-gym-forma` | 🏋️ Fitness / academias | Gimnasio Forma | planes, precios, horarios de clases | Agendar clase de prueba |
-| `demo-inmo-norte` | 🏠 Inmobiliaria / hogar | Inmobiliaria Norte | zonas, disponibilidad, "¿cuánto sale?" | Agendar visita / cotización |
+| `demo-odonto-delvalle` | 🦷 Salud / estética | Consultorio Odontológico Del Valle | precios, obras sociales, horarios, "¿duele?" | Toma el pedido de turno |
+| `demo-gym-forma` | 🏋️ Fitness / academias | Gimnasio Forma | planes, precios, horarios de clases | Toma el pedido de clase de prueba |
+| `demo-inmo-norte` | 🏠 Inmobiliaria / hogar | Inmobiliaria Norte | zonas, disponibilidad, "¿cuánto sale?" | Toma el pedido de visita / cotización |
 
 ### 🎯 Cada demo prueba una CAPACIDAD distinta (decisión H, `docs/decisiones.md`)
 
@@ -443,7 +438,7 @@ argumento **se acumula**: quien ve las tres entiende que es un sistema.
 
 | Demo | Capacidad que demuestra | Por qué importa comercialmente |
 |---|---|---|
-| Consultorio | **Contesta con datos reales y agenda** | Es la base: reemplaza a la recepción |
+| Consultorio | **Contesta con datos reales y toma el pedido de turno** | Es la base: reemplaza a la recepción |
 | Gimnasio | **Razona sobre opciones y RECOMIENDA** | El bot vende, no informa. Y dice cuándo el plan caro NO conviene, que es lo que lo hace creíble |
 | Inmobiliaria | **FILTRA sobre inventario y no inventa** | Cruza varios criterios contra un catálogo. La instrucción clave no es cómo buscar: es la prohibición de inventar |
 
@@ -453,11 +448,11 @@ argumento **se acumula**: quien ve las tres entiende que es un sistema.
 - **Etiquetadas abiertamente como demo.** Ver §7, regla de honestidad.
 - Son suficientemente distintas entre sí como para validar de verdad la arquitectura multi-tenant.
 
-### 🎯 La demo más importante: vexteria.com
+### 🎯 La demo más importante: vexter.com.ar
 
-**El bot del sitio propio vende Vexter IA y agenda la reunión.**
+**El bot del sitio propio vende Vexter IA y deriva la reunión.**
 
-Flujo: anuncio → vexteria.com → el bot pregunta rubro, volumen de consultas, si ya tiene web → **califica el lead** → **agenda llamada en el Google Calendar de Valentín**.
+Flujo: anuncio → vexter.com.ar → el bot pregunta rubro, volumen de consultas, si ya tiene web → **califica el lead** → llama a `agendar_llamada`, que guarda el lead y devuelve el link de reserva de videollamada (Cal.com) y, si está configurado, el de WhatsApp.
 
 Le vendés el producto usando el producto. El cliente no lo escucha explicado: **lo vive**.
 
