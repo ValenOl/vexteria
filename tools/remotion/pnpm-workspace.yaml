@@ -1,0 +1,7 @@
+# Proyecto aparte del monorepo: tools/ no esta en el workspace de la raiz, y
+# este archivo lo hace su propia raiz. Remotion no entra en pnpm typecheck
+# ni en pnpm build del repo.
+# esbuild necesita su postinstall para bajar el binario nativo (mismo motivo
+# que en la raiz).
+allowBuilds:
+  esbuild: true

@@ -1,0 +1,5 @@
+node_modules/
+out/
+build/
+# el wav lo genera scripts/sonido-film.mjs: no se versiona
+public/*.wav
