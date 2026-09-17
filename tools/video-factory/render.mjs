@@ -34,7 +34,8 @@ import { execFile, execFileSync, execSync } from 'node:child_process'
 import { promisify } from 'node:util'
 
 const correr = promisify(execFile)
-import { mkdirSync, rmSync, existsSync, statSync } from 'node:fs'
+import { mkdirSync, rmSync, existsSync, statSync, readFileSync } from 'node:fs'
+import http from 'node:http'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import os from 'node:os'
@@ -60,6 +61,19 @@ const fps = Number(arg('fps', 30))
 const paralelo = Number(arg('jobs', 4))
 /** Parametros extra para la URL de cada cuadro, ej. `ep=monopoly`. */
 const extra = arg('q', '')
+/** Cada render tiene su propia carpeta de cuadros y su propio perfil de
+ *  Chrome, con nombre de pieza + formato + `--q`. Con nombres fijos, dos
+ *  renders a la vez se pisaban: pelean por el perfil (`LockFileEx: Función
+ *  incorrecta`, pasó el 2026-09-17) y el que arranca borra los cuadros del
+ *  otro. Las dos carpetas se crean al empezar y se borran al terminar bien. */
+const clave = `${html.replace(/\.html$/, '')}-${formato}${extra ? '-' + extra : ''}`.replace(/[^\w.-]/g, '_')
+const perfil = `vexter-chrome-${clave}`
+/** Piezas 3D (three.js). Por file:// Chrome bloquea los modulos ES y los
+ *  cuadros salen NEGROS: `--http` sirve la carpeta con un servidor local.
+ *  `--gl` cambia `--disable-gpu` por WebGL de software (SwiftShader). */
+const porHttp = process.argv.includes('--http')
+const conGl = process.argv.includes('--gl')
+const flagsGl = conGl ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-gpu']
 
 /** ancho x alto de cada formato. `tarjeta` es la unica que no es video.
  *  `tiktok` mide lo mismo que `story`: lo que cambia son los margenes que tapa
@@ -78,7 +92,16 @@ if (!QUIETAS.has(formato) && !existsSync(FFMPEG)) {
 }
 
 const [ancho, alto] = MEDIDA[formato]
-const frames = join(AQUI, '.frames', formato)
+const frames = join(AQUI, '.frames', clave)
+/* Se llama solo si el render salio bien: si falla, los cuadros quedan para
+   mirar que paso. */
+function limpiar() {
+  const dirs = [frames, join(os.tmpdir(), `${perfil}-dom`)]
+  for (let k = 0; k < paralelo; k++) dirs.push(join(os.tmpdir(), `${perfil}-${k}`))
+  for (const d of dirs) {
+    try { rmSync(d, { recursive: true, force: true }) } catch { /* Chrome puede tardar en soltarla */ }
+  }
+}
 const salida = join(AQUI, 'salida')
 
 rmSync(frames, { recursive: true, force: true })
@@ -96,20 +119,41 @@ const aFileUrl = (p) =>
 
 const aWin = (p) => execSync(`wslpath -w ${JSON.stringify(p)}`).toString().trim()
 
-const urlBase = aFileUrl(resolve(AQUI, html))
+/** Servidor estatico de tools/video-factory, solo mientras dura el render. */
+function servir(raiz) {
+  const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
+    '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary' }
+  return new Promise((ok) => {
+    const srv = http.createServer((req, res) => {
+      const ruta = join(raiz, decodeURIComponent(req.url.split('?')[0]))
+      if (!ruta.startsWith(raiz) || !existsSync(ruta) || statSync(ruta).isDirectory()) { res.writeHead(404); res.end(); return }
+      const ext = ruta.slice(ruta.lastIndexOf('.'))
+      res.writeHead(200, { 'Content-Type': TIPOS[ext] || 'application/octet-stream' })
+      res.end(readFileSync(ruta))
+    })
+    srv.listen(0, '0.0.0.0', () => { srv.unref(); ok(srv.address().port) })
+  })
+}
+
+const urlBase = porHttp
+  ? `http://localhost:${await servir(AQUI)}/${html}`
+  : aFileUrl(resolve(AQUI, html))
 
 /* La pieza se lee UNA vez antes de capturar, con --dump-dom, porque su JS arma
    dos cosas que dependen del episodio: la lista de sonidos y la duracion. */
 let dom = ''
 let dur = Number(durPedida ?? 12)
 if (!QUIETAS.has(formato)) {
-  dom = execFileSync(
+  /* ASINCRONO a proposito: con --http el servidor vive en este mismo proceso.
+     Un execFileSync bloquea el event loop, el servidor no puede contestarle a
+     Chrome, Chrome espera la pagina y Node espera a Chrome: timeout a los 60 s */
+  dom = (await promisify(execFile)(
     CHROME,
-    ['--headless=new', '--disable-gpu', '--virtual-time-budget=5000',
-     `--user-data-dir=${aWin(join(os.tmpdir(), 'vexter-chrome-dom'))}`,
+    ['--headless=new', ...flagsGl, '--virtual-time-budget=5000',
+     `--user-data-dir=${aWin(join(os.tmpdir(), `${perfil}-dom`))}`,
      '--dump-dom', `${urlBase}?t=0&f=${formato}${extra ? '&' + extra : ''}`],
-    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 60000 },
-  )
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 120000 },
+  )).stdout
   const d = dom.match(/<script id="duracion" type="application\/json">([\s\S]*?)<\/script>/)
   if (d) {
     const propia = Number(d[1])
@@ -128,13 +172,13 @@ function capturar(i, destino = join(frames, `f-${String(i).padStart(4, '0')}.png
     CHROME,
     [
       '--headless=new',
-      '--disable-gpu',
+      ...flagsGl,
       '--hide-scrollbars',
       '--force-device-scale-factor=1',
       // Sin esto el screenshot puede salir antes de que bajen las fuentes de
       // Google y el texto aparece con la tipografia de reemplazo.
       '--virtual-time-budget=5000',
-      `--user-data-dir=${aWin(join(os.tmpdir(), `vexter-chrome-${i % paralelo}`))}`,
+      `--user-data-dir=${aWin(join(os.tmpdir(), `${perfil}-${i % paralelo}`))}`,
       `--window-size=${ancho},${alto}`,
       `--screenshot=${aWin(destino)}`,
       `${urlBase}?t=${t}&f=${formato}${extra ? '&' + extra : ''}`,
@@ -155,6 +199,7 @@ if (QUIETAS.has(formato)) {
   console.log(`Listo: ${destino} · ${kb} KB`)
   // WhatsApp no muestra la preview del link si la imagen pesa de mas.
   if (formato === 'tarjeta' && Number(kb) > 300) console.warn('OJO: pasa los 300 KB. Achicala antes de subirla.')
+  limpiar()
   process.exit(0)
 }
 
@@ -208,4 +253,5 @@ execFileSync(
   { stdio: 'inherit' },
 )
 
+limpiar()
 console.log(`\nListo: ${mp4}`)

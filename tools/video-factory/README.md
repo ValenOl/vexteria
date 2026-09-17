@@ -52,8 +52,14 @@ detecta mirando el video, no leyendo los metadatos.
 A 30 fps son ~1,15 s por cuadro, o sea unos 12 minutos por formato para una
 pieza de 20 segundos. Vale la pena.
 
-Salida en `salida/`. Los cuadros intermedios quedan en `.frames/`, ambos
-ignorados por git.
+Salida en `salida/`, ignorada por git.
+
+**Se pueden correr varios renders a la vez.** Cada uno usa su propia carpeta
+de cuadros (`.frames/<pieza>-<formato>[-q]`) y su propio perfil de Chrome en
+`/tmp`, y las borra cuando termina bien. Si el render falla, quedan para mirar
+qué pasó. Antes, con nombres fijos, dos renders juntos se pisaban: Chrome
+fallaba con `LockFileEx: Función incorrecta` y el que arrancaba borraba los
+cuadros del otro.
 
 ## Requisitos, y las trampas
 
