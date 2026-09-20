@@ -119,3 +119,8 @@ Promiedos, comparando contra lo que se publicó a mano el 19/09.
   cuando queda listo y si falla. Si el aviso falla, no frena el render.
 - **Instalado en Windows el 20/09:** tarea diaria "Vexter planificador" a las
   09:00, más las seis "Vexter fútbol <liga>" que crea el planificador.
+
+- **Tablero.** `estado.mjs`: cada paso escribe en `estado.json` (agendado,
+  esperando, armando, listo, falló) y se arma `estado.html`, que se refresca
+  solo cada 30 segundos. `node estado.mjs` lo muestra también en la terminal,
+  y con `--abrir` lo abre en el navegador.

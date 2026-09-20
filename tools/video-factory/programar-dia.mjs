@@ -20,6 +20,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { agenda, hoyDDMM, LIGAS } from './datos-futbol.mjs'
 import { avisar } from './avisar.mjs'
+import { marcar } from './estado.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const simular = process.argv.includes('--simular')
@@ -54,7 +55,11 @@ for (const clave of Object.keys(LIGAS)) {
     console.warn(`  ${clave}: no pude leer Promiedos (${e.message})`)
     continue
   }
-  if (!estado.partidos.length) { console.log(`  ${clave}: hoy no juega`); continue }
+  if (!estado.partidos.length) {
+    console.log(`  ${clave}: hoy no juega`)
+    if (!simular) marcar(clave, { etapa: 'sin-partidos' })
+    continue
+  }
   const hora = estado.ultimoInicio ? masHoras(estado.ultimoInicio, 2) : enDosMinutos()
   const motivo = estado.ultimoInicio
     ? `último partido ${estado.ultimoInicio}`
@@ -63,6 +68,8 @@ for (const clave of Object.keys(LIGAS)) {
   try {
     agendar(clave, hora)
     agendadas.push(`${clave} ${hora}`)
+    if (!simular) marcar(clave, { etapa: 'agendado', hora, partidos: estado.partidos.length,
+      terminados: estado.jugados, detalle: motivo })
   } catch (e) {
     console.warn(`  ${clave}: no pude agendar la tarea (${e.message.split('\n')[0]})`)
   }
