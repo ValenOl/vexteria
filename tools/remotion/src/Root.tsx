@@ -3,6 +3,7 @@ import { Prueba } from './Prueba'
 import { DUR_FILM, Film } from './Film'
 import { DUR_FICHA, Ficha } from './Ficha'
 import { DUR_TRIO, Trio } from './Trio'
+import { DUR_ELEGI, ElegiUno } from './ElegiUno'
 
 export const Root = () => (
   <>
@@ -16,6 +17,8 @@ export const Root = () => (
     {/* Ficha tecnica: que hace el asistente. Muda, para el feed. */}
     {/* Tres negocios, tres asistentes: las 3 demos reales. Muda. */}
     <Composition id="trio" component={Trio} durationInFrames={Math.round(DUR_TRIO * 30)} fps={30} width={1080} height={1350} />
+    {/* TikTok, contenido general: el robot solo conduce. */}
+    <Composition id="elegi-uno" component={ElegiUno} durationInFrames={DUR_ELEGI * 30} fps={30} width={1080} height={1920} />
     <Composition id="ficha" component={Ficha} durationInFrames={Math.round(DUR_FICHA * 30)} fps={30} width={1080} height={1350} />
   </>
 )
