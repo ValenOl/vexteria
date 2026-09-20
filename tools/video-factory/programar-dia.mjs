@@ -31,8 +31,8 @@ const masHoras = (hhmm, horas) => {
   const t = h * 60 + m + horas * 60
   return `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
 }
-const enDosMinutos = () => {
-  const ar = new Date(Date.now() - 3 * 3600 * 1000 + 2 * 60 * 1000)
+const enMinutos = (m) => {
+  const ar = new Date(Date.now() - 3 * 3600 * 1000 + m * 60 * 1000)
   return `${String(ar.getUTCHours()).padStart(2, '0')}:${String(ar.getUTCMinutes()).padStart(2, '0')}`
 }
 
@@ -60,10 +60,16 @@ for (const clave of Object.keys(LIGAS)) {
     if (!simular) marcar(clave, { etapa: 'sin-partidos' })
     continue
   }
-  const hora = estado.ultimoInicio ? masHoras(estado.ultimoInicio, 2) : enDosMinutos()
+  /* tres casos: falta empezar alguno (dos horas después del último inicio),
+     hay alguno en juego (vuelvo en 45 minutos) o ya terminaron todos */
+  const hora = estado.ultimoInicio
+    ? masHoras(estado.ultimoInicio, 2)
+    : enMinutos(estado.enJuego.length ? 45 : 2)
   const motivo = estado.ultimoInicio
     ? `último partido ${estado.ultimoInicio}`
-    : `los ${estado.partidos.length} ya terminaron`
+    : estado.enJuego.length
+      ? `en juego: ${estado.enJuego.join(', ')}`
+      : `los ${estado.partidos.length} ya terminaron`
   console.log(`  ${clave}: ${estado.partidos.length} partidos (${motivo}) → revisión ${hora}`)
   try {
     agendar(clave, hora)

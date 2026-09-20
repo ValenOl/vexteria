@@ -21,7 +21,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { leerLiga, LIGAS } from './datos-futbol.mjs'
+import { agenda, leerLiga, LIGAS } from './datos-futbol.mjs'
 import { lineas } from './lineas-futbol.mjs'
 import { equipo } from './equipos.mjs'
 
@@ -155,6 +155,19 @@ function anotar(clave, dia) {
 if ((process.argv[1] || '').endsWith('hacer-fecha.mjs')) {
   const clave = arg('liga', 'premier')
   if (!LIGAS[clave]) throw new Error(`liga desconocida: ${clave}`)
+
+  /* Red de seguridad: aunque a este comando lo llame otro, NO se arma el
+     video si algún partido del día sigue en juego o falta jugarse. Si no,
+     queda un partido afuera (pasó el 20-09: se armó la Premier mientras
+     Fulham-Man Utd iba 73'). Con --forzar se saltea a propósito. */
+  const hoy = agenda(clave)
+  const faltan = hoy.partidos.filter((x) => x.estado !== 'Final')
+  if (faltan.length && !tiene('forzar')) {
+    const detalle = faltan.map((x) => `${x.local}-${x.visita} (${x.estado})`).join(', ')
+    console.log(`La fecha de ${clave} no terminó: ${detalle}`)
+    console.log('No hago el video para no dejar un partido afuera. Con --forzar se hace igual.')
+    process.exit(0)
+  }
 
   const fecha = armar(clave)
   if (!fecha.partidos.length) throw new Error('la fecha no tiene partidos usables')

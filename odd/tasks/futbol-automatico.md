@@ -124,3 +124,18 @@ Promiedos, comparando contra lo que se publicó a mano el 19/09.
   esperando, armando, listo, falló) y se arma `estado.html`, que se refresca
   solo cada 30 segundos. `node estado.mjs` lo muestra también en la terminal,
   y con `--abrir` lo abre en el navegador.
+
+- **Bug importante, encontrado por Valentín el 20/09 y arreglado.** El lector
+  entendía solo dos estados, "Final" y "por jugar": un partido EN JUEGO no
+  entraba en ninguno, así que el sistema creía que la fecha había terminado y
+  armaba el video de menos. Pasó con la Premier, con Fulham-Man Utd jugando.
+  - Ahora se detecta el estado "En juego" (minuto corriendo, entretiempo,
+    suspendido, penales).
+  - `hacer-fecha.mjs` NO arma el video si queda algún partido sin terminar,
+    aunque lo llame otro programa. Con `--forzar` se saltea a propósito.
+  - El planificador, si encuentra partidos en juego, vuelve a revisar en 45
+    minutos en vez de dar la fecha por cerrada.
+  - Al arreglarlo aparecieron partidos que antes no se veían: LaLiga pasó de
+    3 a 5 partidos del día, Serie A de 4 a 5 y Bundesliga de 2 a 3.
+  - El video de la Premier del 20/09 quedó incompleto; se sacó del registro
+    para que se rehaga solo cuando termine la fecha.

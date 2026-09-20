@@ -56,6 +56,10 @@ const lineasDe = (html) => html
 const DIA = /^(Lun|Mar|Mié|Mie|Jue|Vie|Sáb|Sab|Dom)\s+(\d{1,2}\/\d{1,2})$/
 const FECHA_TORNEO = /^Fecha\s+(\d+)$/
 const HORA = /^\d{1,2}:\d{2}$/
+/* un partido EN JUEGO: el minuto corriendo, el entretiempo o un corte. Sin
+   esto no entraba en ninguna categoría, el sistema creía que la fecha había
+   terminado y armaba el video de menos (pasó el 20-09 con Man Utd-Fulham). */
+const EN_JUEGO = /^(\d{1,3}'|Entretiempo|ET|Susp\.?|Penales)$/
 
 function partidosDeLiga(html) {
   const lineas = lineasDe(html)
@@ -67,12 +71,14 @@ function partidosDeLiga(html) {
     if (FECHA_TORNEO.test(l)) { fecha = Number(l.match(FECHA_TORNEO)[1]); continue }
     if (DIA.test(l)) { dia = l.match(DIA)[2]; continue }
     const jugado = l === 'Final' && lineas[i + 3] === '-'
+    const enJuego = EN_JUEGO.test(l) && lineas[i + 3] === '-'
     const porJugar = HORA.test(l) && lineas[i + 2] === '-'
-    if (!jugado && !porJugar) continue
-    if (jugado) {
+    if (!jugado && !enJuego && !porJugar) continue
+    if (jugado || enJuego) {
       const [, local, gl, , gv, visita] = lineas.slice(i, i + 6)
       if (!/^\d+$/.test(gl) || !/^\d+$/.test(gv)) continue
-      salida.push({ dia, fecha, estado: 'Final', local, visita, marcador: [+gl, +gv], juego: juegos[g++] })
+      salida.push({ dia, fecha, estado: jugado ? 'Final' : 'En juego', minuto: jugado ? null : l,
+        local, visita, marcador: [+gl, +gv], juego: juegos[g++] })
       i += 5
     } else {
       const [hora, local, , visita] = lineas.slice(i, i + 4)
@@ -178,8 +184,10 @@ export function agenda(clave, dia = hoyDDMM()) {
     clave, dia,
     partidos: hoy,
     jugados: hoy.filter((p) => p.estado === 'Final').length,
+    enJuego: hoy.filter((p) => p.estado === 'En juego').map((p) => `${p.local}-${p.visita} ${p.minuto}`),
     /* la hora de inicio del último partido del día, si queda alguno */
     ultimoInicio: hoy.filter((p) => HORA.test(p.estado)).map((p) => p.estado).sort().pop() || null,
+    /* terminó de verdad: ninguno en juego y ninguno por jugar */
     todosTerminados: hoy.length > 0 && hoy.every((p) => p.estado === 'Final'),
   }
 }
