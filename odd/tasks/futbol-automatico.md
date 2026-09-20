@@ -50,7 +50,7 @@ Promiedos, comparando contra lo que se publicó a mano el 19/09.
 - [x] **T2** Líneas automáticas: patrones (remontada, goleada, 0-0, expulsión,
   racha cortada, invicto, último que gana) que arman `stat` y `dato` desde los
   datos, y línea neutra cuando no hay patrón.
-- [ ] **T3** El globo de texto del robot en `futbol-fecha.html`, con la boca
+- [x] **T3** El globo de texto del robot en `futbol-fecha.html`, con la boca
   sincronizada.
 - [ ] **T4** `hacer-fecha.mjs --liga=<x>`: junta todo, renderiza, mezcla el
   audio y entrega el mp4 y el texto en `Redes/TikTok`.
@@ -86,3 +86,9 @@ Promiedos, comparando contra lo que se publicó a mano el 19/09.
     de la mano" (Brobbey, 5-3); la remontada dice desde cuándo perdía y en
     cuántos minutos la dio vuelta; la expulsión nombra al equipo; y el 0 a 0
     gana sobre la roja, porque es lo que define el partido.
+
+- **T3 hecho.** El globo vive arriba del robot (`#globo` en
+  `futbol-fecha.html`), con la colita apuntando a la cabeza, y aparece y se va
+  con la boca: la voz y la boca usan la misma ventana de tiempo, así que ya no
+  mueve la boca sin decir nada. El texto sale del `globo` de cada partido, y
+  si falta usa el dato duro. Probado en argentina, premier y serie A.
