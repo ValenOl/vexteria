@@ -168,6 +168,28 @@ function tabla(html, fechaTorneo) {
   return { filas, coherente }
 }
 
+/* ── La agenda del día: qué juega hoy esa liga y a qué hora ─────────────── */
+export function agenda(clave, dia = hoyDDMM()) {
+  const liga = LIGAS[clave]
+  if (!liga) throw new Error(`no conozco la liga "${clave}"`)
+  const todos = partidosDeLiga(dom(BASE + liga.ruta))
+  const hoy = todos.filter((p) => p.dia === dia)
+  return {
+    clave, dia,
+    partidos: hoy,
+    jugados: hoy.filter((p) => p.estado === 'Final').length,
+    /* la hora de inicio del último partido del día, si queda alguno */
+    ultimoInicio: hoy.filter((p) => HORA.test(p.estado)).map((p) => p.estado).sort().pop() || null,
+    todosTerminados: hoy.length > 0 && hoy.every((p) => p.estado === 'Final'),
+  }
+}
+
+/* hoy, en hora ARGENTINA (la máquina puede estar en UTC) y como dd/mm */
+export function hoyDDMM(d = new Date()) {
+  const ar = new Date(d.getTime() - 3 * 3600 * 1000)
+  return `${String(ar.getUTCDate()).padStart(2, '0')}/${String(ar.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
 /* ── Todo junto ─────────────────────────────────────────────────────────── */
 export function leerLiga(clave, { conDetalle = true } = {}) {
   const liga = LIGAS[clave]

@@ -52,9 +52,9 @@ Promiedos, comparando contra lo que se publicó a mano el 19/09.
   datos, y línea neutra cuando no hay patrón.
 - [x] **T3** El globo de texto del robot en `futbol-fecha.html`, con la boca
   sincronizada.
-- [ ] **T4** `hacer-fecha.mjs --liga=<x>`: junta todo, renderiza, mezcla el
+- [x] **T4** `hacer-fecha.mjs --liga=<x>`: junta todo, renderiza, mezcla el
   audio y entrega el mp4 y el texto en `Redes/TikTok`.
-- [ ] **T5** Programación en Windows: una tarea que consulta el fixture y
+- [x] **T5** Programación en Windows: una tarea que consulta el fixture y
   dispara T4 cuando corresponde.
 - [ ] **T6** Repaso humano: un archivo de texto por video donde Valentín puede
   cambiar una línea y re-renderizar.
@@ -92,3 +92,23 @@ Promiedos, comparando contra lo que se publicó a mano el 19/09.
   con la boca: la voz y la boca usan la misma ventana de tiempo, así que ya no
   mueve la boca sin decir nada. El texto sale del `globo` de cada partido, y
   si falta usa el dato duro. Probado en argentina, premier y serie A.
+
+- **T4 hecho.** `hacer-fecha.mjs --liga=<x>`. Corrida completa el 20/09 con la
+  Premier: salió `premier-20-09-tiktok-1080x1920.mp4` (30,4 s, 912 cuadros) y
+  su texto, sin tocar nada a mano. Baja los escudos que falten, descarta los
+  partidos con datos incompletos y anota la fecha en `publicados.json`.
+  - La pieza lee `datos-auto.js` con `?auto=1`; sin eso usa las ligas
+    cargadas a mano.
+  - Los videos automáticos salen SIN música (solo efectos): Valentín elige el
+    audio en TikTok al subir, que es lo que empuja el algoritmo.
+- **T5 hecho.** `programar-dia.mjs` (planificador, una vez por día) y
+  `verificar-y-hacer.mjs` (revisión por liga). El planificador mira los
+  partidos de hoy de las 6 ligas y agenda una revisión DOS HORAS después del
+  inicio del último; la revisión confirma que estén todos en "Final" y, si
+  falta alguno, reintenta cada 15 minutos hasta 8 veces.
+  - Se eligió así, y no "una hora después del final", porque Valentín apaga la
+    máquina al terminar la última fecha.
+  - Simulación del 20/09: premier 13:48 (ya habían terminado), bundesliga
+    16:30, seriea y ligue1 17:45, laliga 18:00, argentina 23:30.
+  - Falta instalar la tarea diaria en Windows (el comando lo imprime el
+    propio planificador).

@@ -1,0 +1,186 @@
+#!/usr/bin/env node
+/**
+ * El comando único: de Promiedos al mp4 listo para subir.
+ *
+ *   node hacer-fecha.mjs --liga=premier
+ *   node hacer-fecha.mjs --liga=argentina --forzar     # aunque ya se haya hecho
+ *   node hacer-fecha.mjs --liga=seriea --sin-render    # solo los datos
+ *
+ * Qué hace, en orden:
+ *   1. lee la última fecha jugada de esa liga (datos-futbol.mjs)
+ *   2. descarta los partidos cuyos goles no dan el marcador
+ *   3. arma las frases de cada placa (lineas-futbol.mjs)
+ *   4. escribe `datos-auto.js`, que es lo que lee la pieza
+ *   5. renderiza con sonido y deja el mp4 y el texto en Redes/TikTok
+ *   6. anota la fecha en `publicados.json` para no repetirla
+ *
+ * Lo que NO hace: publicar. La API de TikTok pide registrar una app y pasar
+ * una auditoría, y un video que se publica solo publica también los errores.
+ */
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { leerLiga, LIGAS } from './datos-futbol.mjs'
+import { lineas } from './lineas-futbol.mjs'
+import { equipo } from './equipos.mjs'
+
+const AQUI = dirname(fileURLToPath(import.meta.url))
+const ENTREGA = '/mnt/c/Users/Vivobook 14/Desktop/Redes/TikTok'
+const REGISTRO = join(AQUI, 'publicados.json')
+
+const arg = (n, d = '') => (process.argv.find((a) => a.startsWith(`--${n}=`)) || `=${d}`).split('=').slice(1).join('=')
+const tiene = (n) => process.argv.includes(`--${n}`)
+
+/* Cómo se viste el robot en cada liga.
+   SIN MÚSICA a propósito (decidido el 2026-09-20): el video sale solo con
+   los efectos, y la música se la pone Valentín en TikTok al subirlo, que es
+   lo que el algoritmo empuja. Si el video trajera su propia cama, se
+   superpondría con el sonido elegido en la app. */
+const ESTILO = {
+  premier: { vestuario: null },
+  bundesliga: { vestuario: 'aleman' },
+  laliga: { vestuario: 'espanol' },
+  seriea: { vestuario: 'italiano' },
+  argentina: { vestuario: 'argentino' },
+  ligue1: { vestuario: null },
+}
+
+const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+
+/* el nombre como se escribe en una frase (en pantalla va en mayúsculas) */
+const EN_TEXTO = {
+  premier: 'la Premier League', laliga: 'LaLiga', seriea: 'la Serie A',
+  bundesliga: 'la Bundesliga', ligue1: 'la Ligue 1', argentina: 'la Liga Profesional',
+}
+
+function golesDe(p, lado) {
+  return p.goles.filter((g) => g.equipo === lado)
+    .map((g) => `${g.quien}${g.enContra ? ' (e/c)' : ''} <i>${g.minuto}</i>`)
+}
+
+function rojasDe(p, lado) {
+  return p.rojas.filter((r) => r.equipo === lado)
+    .map((r) => `<span class="roja">${r.quien} ${r.minuto}</span>`)
+}
+
+/* ── 1 a 4: los datos para la pieza ─────────────────────────────────────── */
+export function armar(clave) {
+  const datos = leerLiga(clave)
+  const buenos = datos.partidos.filter((p) => p.coherente !== false)
+  const descartados = datos.partidos.length - buenos.length
+  const estilo = ESTILO[clave] || {}
+
+  const partidos = buenos.map((p) => {
+    const l = lineas(p)
+    const L = equipo(p.local), V = equipo(p.visita)
+    return {
+      local: { id: L.id, nombre: L.nombre, color: L.color, ini: L.ini },
+      visita: { id: V.id, nombre: V.nombre, color: V.color, ini: V.ini },
+      marcador: p.marcador,
+      golesL: [...golesDe(p, 'local'), ...rojasDe(p, 'local')],
+      golesV: [...golesDe(p, 'visita'), ...rojasDe(p, 'visita')],
+      stat: l.stat,
+      dato: l.dato,
+      globo: l.globo,
+    }
+  })
+
+  /* la tabla, solo si es coherente con la fecha */
+  const tabla = datos.tabla?.coherente
+    ? {
+        titulo: 'LA TABLA', pie: `Fecha ${datos.fecha}`,
+        filas: datos.tabla.filas.slice(0, 5).map((f) => [String(f.pos), f.equipo, String(f.pj), String(f.pts)]),
+        globo: `${datos.tabla.filas[0]?.equipo} está arriba`,
+      }
+    : null
+
+  /* lo que viene, si quedó algo por jugar */
+  const proximos = datos.proximos.length
+    ? {
+        titulo: 'LO QUE VIENE', pie: `${LIGAS[clave].nombre} · fecha ${datos.fecha}`,
+        filas: datos.proximos.slice(0, 5).map((x) => ['', `${x.local} - ${x.visita}`, '', x.estado]),
+        globo: 'Todavía falta',
+      }
+    : null
+
+  /* si falta algún escudo, se baja solo antes de renderizar */
+  const faltan = [...new Set(partidos.flatMap((p) => [p.local, p.visita]))]
+    .filter((e) => !existsSync(join(AQUI, 'escudos', `${e.id}.png`)))
+  if (faltan.length) {
+    console.log(`Bajando ${faltan.length} escudo(s): ${faltan.map((e) => e.nombre).join(', ')}`)
+    try {
+      execFileSync('node', [join(AQUI, 'bajar-escudos.mjs'), ...faltan.map((e) => `${e.id}=${e.nombre}`)],
+        { cwd: AQUI, stdio: 'inherit' })
+    } catch { console.warn('no se pudieron bajar: la placa usa el color del club') }
+  }
+
+  return {
+    clave,
+    nombre: LIGAS[clave].nombre,
+    fecha: `${DIAS[new Date().getDay()].toUpperCase()} ${datos.dia}`,
+    jornada: `FECHA ${datos.fecha}`,
+    bajada: 'Los goles, la tabla y lo que viene',
+    saludo: `Así quedó la fecha de ${LIGAS[clave].nombre}`,
+    enTexto: EN_TEXTO[clave] || LIGAS[clave].nombre,
+    vestuario: estilo.vestuario ?? null,
+    sinMusica: true,
+    partidos,
+    tabla,
+    goleadores: proximos,
+    _dia: datos.dia,
+    _descartados: descartados,
+  }
+}
+
+/* ── El texto de la publicación ─────────────────────────────────────────── */
+function textoPublicacion(f) {
+  /* el `stat` ya viene escrito como oración: no se toca (antes se pasaba a
+     minúscula y quedaba "brobbey hizo los tres") */
+  const tres = f.partidos.slice(0, 3)
+    .map((p) => `${p.local.nombre} ${p.marcador[0]}-${p.marcador[1]} ${p.visita.nombre}. ${p.stat}`)
+  return `Así quedó la fecha de ${EN_TEXTO[f.clave] || f.nombre}.\n\n${tres.join('\n')}\n\n¿Cuál te sorprendió más?`
+}
+
+/* ── El registro, para no repetir una fecha ya publicada ────────────────── */
+const registro = () => (existsSync(REGISTRO) ? JSON.parse(readFileSync(REGISTRO, 'utf8')) : {})
+const yaEsta = (clave, dia) => (registro()[clave] || []).includes(dia)
+function anotar(clave, dia) {
+  const r = registro()
+  r[clave] = [...new Set([...(r[clave] || []), dia])].slice(-20)
+  writeFileSync(REGISTRO, JSON.stringify(r, null, 2))
+}
+
+/* ── El comando ─────────────────────────────────────────────────────────── */
+if ((process.argv[1] || '').endsWith('hacer-fecha.mjs')) {
+  const clave = arg('liga', 'premier')
+  if (!LIGAS[clave]) throw new Error(`liga desconocida: ${clave}`)
+
+  const fecha = armar(clave)
+  if (!fecha.partidos.length) throw new Error('la fecha no tiene partidos usables')
+  console.log(`${fecha.nombre} · ${fecha.fecha} · ${fecha.partidos.length} partidos` +
+    (fecha._descartados ? ` (${fecha._descartados} descartados por datos incompletos)` : ''))
+  for (const p of fecha.partidos) console.log(`  ${p.local.nombre} ${p.marcador[0]}-${p.marcador[1]} ${p.visita.nombre} · ${p.globo}`)
+
+  if (yaEsta(clave, fecha._dia) && !tiene('forzar')) {
+    console.log(`\nEsta fecha (${fecha._dia}) ya se hizo. Con --forzar se rehace igual.`)
+    process.exit(0)
+  }
+
+  writeFileSync(join(AQUI, 'datos-auto.js'), `window.VEXTER_FECHA = ${JSON.stringify(fecha, null, 2)}\n`)
+  console.log('\nDatos escritos en datos-auto.js')
+  if (tiene('sin-render')) process.exit(0)
+
+  console.log('Renderizando…')
+  execFileSync('node', [join(AQUI, 'render.mjs'), '--html=futbol-fecha.html', '--f=tiktok', '--jobs=4', '--q=auto=1'],
+    { cwd: AQUI, stdio: 'inherit' })
+
+  const mp4 = join(AQUI, 'salida', 'futbol-fecha-auto-1-tiktok-1080x1920.mp4')
+  mkdirSync(ENTREGA, { recursive: true })
+  const nombreFinal = `${clave}-${fecha._dia.replace('/', '-')}-tiktok-1080x1920.mp4`
+  copyFileSync(mp4, join(ENTREGA, nombreFinal))
+  writeFileSync(join(ENTREGA, `textos-${clave}-${fecha._dia.replace('/', '-')}.txt`),
+    `${fecha.nombre} · ${fecha.fecha}\nArmado solo por hacer-fecha.mjs\n\n${textoPublicacion(fecha)}\n`)
+  anotar(clave, fecha._dia)
+  console.log(`\nListo: ${join(ENTREGA, nombreFinal)}`)
+}

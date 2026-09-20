@@ -245,6 +245,10 @@
   <div id="ticker"><div class="cinta" id="cinta"></div></div>
 </div>
 
+<!-- datos generados por hacer-fecha.mjs; si no existe, la pieza usa las
+     ligas cargadas a mano de más abajo -->
+<script src="datos-auto.js"></script>
+
 <script>
 /* ══ EL DIBUJO ═══════════════════════════════════════════════════════════
    Copiado tal cual de ayudante-en-accion.html. */
@@ -669,7 +673,8 @@ const LIGAS = {
   },
 }
 
-const LIGA = LIGAS[q.get('liga') || 'bundesliga']
+/* con ?auto=1 manda lo que dejó hacer-fecha.mjs en datos-auto.js */
+const LIGA = (q.get('auto') && window.VEXTER_FECHA) || LIGAS[q.get('liga') || 'bundesliga']
 if (!LIGA) throw new Error('no conozco esa liga')
 const PARTIDOS = LIGA.partidos
 const PANELES = [LIGA.tabla, LIGA.goleadores].filter((x) => x && x.filas)
@@ -937,7 +942,10 @@ function frame(t) {
   const propia = !!LIGA.cama
   /* la cortina arranca en 6 s del archivo: ahi tiene el golpe (7,5 s) y
      despues resuelve, justo cuando entra la primera placa */
-  const son = [
+  /* `sinMusica` (lo ponen los videos automáticos): solo efectos, porque la
+     música se elige en TikTok al subir */
+  const MUDO = !!LIGA.sinMusica
+  const son = MUDO ? [] : [
     ...(propia ? [] : [{ tipo: 'archivo', archivo: CORTINA, t: 0, desde: C.desde, dur: 3.4, sale: .8, vol: C.vol }]),
     /* con musica propia entra fuerte en la apertura, se corre abajo de las
        placas para que se escuchen los golpes, y vuelve a subir en el cierre */
@@ -955,7 +963,7 @@ function frame(t) {
     son.push({ t: FIN_PARTIDOS + i * PASO_PANEL, tipo: 'whoosh', dur: .45 })
     son.push({ t: FIN_PARTIDOS + i * PASO_PANEL + .14, tipo: 'ding' })
   }
-  if (!propia) son.push({ t: CIERRE - .1, tipo: 'archivo', archivo: CORTINA, desde: C.cierre, dur: 3.5, sale: 1.2, vol: C.vol })
+  if (!propia && !MUDO) son.push({ t: CIERRE - .1, tipo: 'archivo', archivo: CORTINA, desde: C.cierre, dur: 3.5, sale: 1.2, vol: C.vol })
   const tag = document.createElement('script')
   tag.id = 'sonidos'; tag.type = 'application/json'; tag.textContent = JSON.stringify(son)
   document.body.appendChild(tag)
