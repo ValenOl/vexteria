@@ -188,12 +188,15 @@ if ((process.argv[1] || '').endsWith('hacer-fecha.mjs')) {
   execFileSync('node', [join(AQUI, 'render.mjs'), '--html=futbol-fecha.html', '--f=tiktok', '--jobs=4', '--q=auto=1'],
     { cwd: AQUI, stdio: 'inherit' })
 
+  /* cada día su carpeta: Redes/TikTok/20-09/. Windows no acepta la barra en
+     el nombre, así que el 20/09 se guarda como 20-09. */
   const mp4 = join(AQUI, 'salida', 'futbol-fecha-auto-1-tiktok-1080x1920.mp4')
-  mkdirSync(ENTREGA, { recursive: true })
-  const nombreFinal = `${clave}-${fecha._dia.replace('/', '-')}-tiktok-1080x1920.mp4`
-  copyFileSync(mp4, join(ENTREGA, nombreFinal))
-  writeFileSync(join(ENTREGA, `textos-${clave}-${fecha._dia.replace('/', '-')}.txt`),
+  const carpeta = join(ENTREGA, fecha._dia.replace('/', '-'))
+  mkdirSync(carpeta, { recursive: true })
+  const nombreFinal = `${clave}-tiktok-1080x1920.mp4`
+  copyFileSync(mp4, join(carpeta, nombreFinal))
+  writeFileSync(join(carpeta, `textos-${clave}.txt`),
     `${fecha.nombre} · ${fecha.fecha}\nArmado solo por hacer-fecha.mjs\n\n${textoPublicacion(fecha)}\n`)
   anotar(clave, fecha._dia)
-  console.log(`\nListo: ${join(ENTREGA, nombreFinal)}`)
+  console.log(`\nListo: ${join(carpeta, nombreFinal)}`)
 }
