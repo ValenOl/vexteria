@@ -142,6 +142,28 @@ function textoPublicacion(f) {
   return `Así quedó la fecha de ${EN_TEXTO[f.clave] || f.nombre}.\n\n${tres.join('\n')}\n\n¿Cuál te sorprendió más?`
 }
 
+/* ── El archivo para que Valentín cambie una línea ──────────────────────── */
+export function hojaDeLineas(f) {
+  const bloques = f.partidos.map((p, i) => [
+    `[${i + 1}] ${p.local.nombre} ${p.marcador[0]}-${p.marcador[1]} ${p.visita.nombre}`,
+    `dato : ${p.stat}`,
+    `robot: ${p.dato.replace(/<\/?span>/g, '*')}`,
+    `globo: ${p.globo}`,
+  ].join('\n')).join('\n\n')
+  return `# ${f.nombre} · ${f.fecha}
+# Cambiá lo que quieras de estas líneas y guardá el archivo. Después corré:
+#     node rehacer.mjs --liga=${f.clave} --dia=${f._dia.replace('/', '-')}
+# y el video se rehace con tus frases (tarda lo mismo que un render normal).
+#
+# dato  = el renglón gris de la placa (el hecho)
+# robot = la frase de abajo, la que tiene la ironía. Lo que va entre *asteriscos*
+#         sale resaltado en verde.
+# globo = lo que dice el robot arriba. Cortito, que se lea de un vistazo.
+
+${bloques}
+`
+}
+
 /* ── El registro, para no repetir una fecha ya publicada ────────────────── */
 const registro = () => (existsSync(REGISTRO) ? JSON.parse(readFileSync(REGISTRO, 'utf8')) : {})
 const yaEsta = (clave, dia) => (registro()[clave] || []).includes(dia)
@@ -197,6 +219,9 @@ if ((process.argv[1] || '').endsWith('hacer-fecha.mjs')) {
   copyFileSync(mp4, join(carpeta, nombreFinal))
   writeFileSync(join(carpeta, `textos-${clave}.txt`),
     `${fecha.nombre} · ${fecha.fecha}\nArmado solo por hacer-fecha.mjs\n\n${textoPublicacion(fecha)}\n`)
+  /* la hoja editable y los datos crudos, para poder rehacerlo con otra frase */
+  writeFileSync(join(carpeta, `lineas-${clave}.txt`), hojaDeLineas(fecha))
+  writeFileSync(join(AQUI, `datos-${clave}-${fecha._dia.replace('/', '-')}.json`), JSON.stringify(fecha, null, 2))
   anotar(clave, fecha._dia)
   console.log(`\nListo: ${join(carpeta, nombreFinal)}`)
 }

@@ -56,7 +56,7 @@ Promiedos, comparando contra lo que se publicó a mano el 19/09.
   audio y entrega el mp4 y el texto en `Redes/TikTok`.
 - [x] **T5** Programación en Windows: una tarea que consulta el fixture y
   dispara T4 cuando corresponde.
-- [ ] **T6** Repaso humano: un archivo de texto por video donde Valentín puede
+- [x] **T6** Repaso humano: un archivo de texto por video donde Valentín puede
   cambiar una línea y re-renderizar.
 
 ## Progreso y evidencia
@@ -139,3 +139,10 @@ Promiedos, comparando contra lo que se publicó a mano el 19/09.
     3 a 5 partidos del día, Serie A de 4 a 5 y Bundesliga de 2 a 3.
   - El video de la Premier del 20/09 quedó incompleto; se sacó del registro
     para que se rehaga solo cuando termine la fecha.
+
+- **T6 hecho.** Junto a cada video queda `lineas-<liga>.txt`, con las tres
+  frases de cada partido en texto plano y las instrucciones arriba. Se edita,
+  se guarda y se corre `node rehacer.mjs --liga=<x> --dia=<DD-MM>`: pisa solo
+  las frases (los datos del partido siguen siendo los de Promiedos) y vuelve
+  a renderizar. Lo que va entre *asteriscos* sale resaltado.
+- **Entrega ordenada.** Cada día su carpeta: `Redes/TikTok/<DD-MM>/`.
