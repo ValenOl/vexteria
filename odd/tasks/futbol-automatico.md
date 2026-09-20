@@ -47,7 +47,7 @@ Promiedos, comparando contra lo que se publicó a mano el 19/09.
 - [x] **T1** `datos-futbol.mjs`: lee una liga de Promiedos y devuelve JSON con
   la fecha jugada (partidos, goles por equipo, expulsiones), la tabla y los
   goleadores. Incluye el fixture con horarios para saber cuándo terminó.
-- [ ] **T2** Líneas automáticas: patrones (remontada, goleada, 0-0, expulsión,
+- [x] **T2** Líneas automáticas: patrones (remontada, goleada, 0-0, expulsión,
   racha cortada, invicto, último que gana) que arman `stat` y `dato` desde los
   datos, y línea neutra cuando no hay patrón.
 - [ ] **T3** El globo de texto del robot en `futbol-fecha.html`, con la boca
@@ -75,3 +75,14 @@ Promiedos, comparando contra lo que se publicó a mano el 19/09.
     lo saltea en vez de publicar una placa con un gol de menos.
   - Pendiente menor: el número de fecha del torneo a veces sale corrido (la
     Bundesliga del 20/09 salió como fecha 4). El día siempre salió bien.
+
+- **T2 hecho.** `tools/video-factory/lineas-futbol.mjs`. Nueve patrones, en
+  orden de prioridad: goleada, remontada, gol sobre la hora, 0 a 0, expulsión,
+  tuvo la pelota y perdió, gol en contra, gol anulado y doblete. Si no aplica
+  ninguno, sale la línea neutra. Devuelve `stat`, `dato` y `globo`.
+  Probado contra las fechas reales del 19 y 20/09 (argentina y premier):
+  las 8 placas salieron con frases correctas.
+  - Corregido en la prueba: el que hace un triplete y pierde no "se lo lleva
+    de la mano" (Brobbey, 5-3); la remontada dice desde cuándo perdía y en
+    cuántos minutos la dio vuelta; la expulsión nombra al equipo; y el 0 a 0
+    gana sobre la roja, porque es lo que define el partido.
