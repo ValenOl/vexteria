@@ -1,0 +1,77 @@
+# Fábrica de fútbol automática
+
+**Objetivo:** que el video de resultados de una liga se arme solo, sin Claude y
+sin Valentín, una hora después del último partido de esa fecha, y quede listo
+en `Escritorio/Redes/TikTok` con su texto para publicar.
+
+**Por qué:** hoy cada video son 20 a 40 minutos de ida y vuelta (buscar datos,
+escribir líneas, previsualizar, renderizar, mezclar, entregar). Son 6 ligas y
+casi todos los fines de semana. Automatizado, Valentín solo revisa y sube.
+
+**Lo que NO se automatiza, decidido el 2026-09-20:** la publicación. La API de
+TikTok exige registrar una app y pasar una auditoría, y publicar sin que nadie
+mire significa que un dato mal sale igual. Valentín sube con el programador de
+TikTok.
+
+## Alcance
+
+- Ligas: Premier (`premier-league/h`), LaLiga (`laliga/bb`), Serie A
+  (`serie-a/bh`), Bundesliga (`bundesliga/cf`), Ligue 1 (`ligue-1/df`) y Liga
+  Profesional (`liga-profesional/hc`).
+- Fuente: **Promiedos** para resultados, goles, expulsiones, goleadores y
+  tabla. ESPN queda como respaldo cuando falte algo.
+- Disparo: una hora después del último partido de la fecha, calculado del
+  fixture. No a hora fija.
+- La pieza es `tools/video-factory/futbol-fecha.html`, que ya existe.
+
+## Decisiones tomadas
+
+- **El robot habla con un globo de texto.** Hoy mueve la boca sin decir nada y
+  queda raro. El globo aparece arriba, sincronizado con la boca.
+- **El dato del globo sale SIEMPRE de los datos reales** (racha, remontada,
+  expulsión, minuto, posición). Nunca un dato de color inventado: eso rompe la
+  credibilidad de toda la serie.
+- **Tabla con validación.** La de la Liga Profesional marcaba 16 partidos
+  jugados en la fecha 10 (2026-09-19). Si la tabla no es coherente con la
+  fecha, el panel no se muestra.
+- Vestuario por país; falta el de Francia (boina y bufanda).
+- Cada liga tiene su música, elegida por Valentín.
+
+## Modo TDD
+
+Apagado: no hay suite en `tools/`. Verificación por corrida real contra
+Promiedos, comparando contra lo que se publicó a mano el 19/09.
+
+## Tareas
+
+- [x] **T1** `datos-futbol.mjs`: lee una liga de Promiedos y devuelve JSON con
+  la fecha jugada (partidos, goles por equipo, expulsiones), la tabla y los
+  goleadores. Incluye el fixture con horarios para saber cuándo terminó.
+- [ ] **T2** Líneas automáticas: patrones (remontada, goleada, 0-0, expulsión,
+  racha cortada, invicto, último que gana) que arman `stat` y `dato` desde los
+  datos, y línea neutra cuando no hay patrón.
+- [ ] **T3** El globo de texto del robot en `futbol-fecha.html`, con la boca
+  sincronizada.
+- [ ] **T4** `hacer-fecha.mjs --liga=<x>`: junta todo, renderiza, mezcla el
+  audio y entrega el mp4 y el texto en `Redes/TikTok`.
+- [ ] **T5** Programación en Windows: una tarea que consulta el fixture y
+  dispara T4 cuando corresponde.
+- [ ] **T6** Repaso humano: un archivo de texto por video donde Valentín puede
+  cambiar una línea y re-renderizar.
+
+## Progreso y evidencia
+
+- **T1 hecho.** `tools/video-factory/datos-futbol.mjs`. Verificado contra
+  partidos conocidos: Instituto 3-1 Talleres (incluye el gol en contra de
+  Unsain y la roja a Álvarez), Everton 1-0 Ipswich (roja a Fatawu), Man City
+  5-3 Sunderland (triplete de Brobbey) y Brighton 3-0 Arsenal.
+  Corridas: premier 3/3, argentina 5/5 y bundesliga 1/1 partidos con los goles
+  cuadrando contra el marcador, y tabla coherente en las tres.
+  - Tipos de evento de Promiedos: 1 gol, 2 gol en contra, 4 amarilla,
+    5 y 6 roja, 9 anulado, 15 cambio.
+  - El equipo de cada evento sale de DOS señales: `row-reverse` en el estilo
+    (goles y cambios) o el nombre antes del ícono (tarjetas).
+  - Cada partido trae `coherente`: si los goles no dan el marcador, el video
+    lo saltea en vez de publicar una placa con un gol de menos.
+  - Pendiente menor: el número de fecha del torneo a veces sale corrido (la
+    Bundesliga del 20/09 salió como fecha 4). El día siempre salió bien.
