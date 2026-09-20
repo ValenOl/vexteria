@@ -112,3 +112,10 @@ Promiedos, comparando contra lo que se publicó a mano el 19/09.
     16:30, seriea y ligue1 17:45, laliga 18:00, argentina 23:30.
   - Falta instalar la tarea diaria en Windows (el comando lo imprime el
     propio planificador).
+
+- **Avisos.** `avisar.mjs`: cada paso deja línea en `automatico.log` y muestra
+  el globito de Windows (NotifyIcon; en esta máquina no hay `msg.exe` ni
+  BurntToast). Avisa cuando planifica, cuando empieza a armar el video,
+  cuando queda listo y si falla. Si el aviso falla, no frena el render.
+- **Instalado en Windows el 20/09:** tarea diaria "Vexter planificador" a las
+  09:00, más las seis "Vexter fútbol <liga>" que crea el planificador.

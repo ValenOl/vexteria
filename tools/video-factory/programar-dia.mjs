@@ -19,6 +19,7 @@ import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { agenda, hoyDDMM, LIGAS } from './datos-futbol.mjs'
+import { avisar } from './avisar.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const simular = process.argv.includes('--simular')
@@ -44,6 +45,7 @@ function agendar(clave, hora) {
 }
 
 console.log(`Planificando el ${hoyDDMM()}${simular ? ' (simulado)' : ''}`)
+const agendadas = []
 for (const clave of Object.keys(LIGAS)) {
   let estado
   try {
@@ -60,10 +62,15 @@ for (const clave of Object.keys(LIGAS)) {
   console.log(`  ${clave}: ${estado.partidos.length} partidos (${motivo}) → revisión ${hora}`)
   try {
     agendar(clave, hora)
+    agendadas.push(`${clave} ${hora}`)
   } catch (e) {
     console.warn(`  ${clave}: no pude agendar la tarea (${e.message.split('\n')[0]})`)
   }
 }
+avisar(agendadas.length
+  ? `Hoy reviso: ${agendadas.join(' · ')}`
+  : 'Hoy no juega ninguna de las 6 ligas.')
+
 console.log(`\nLas tareas quedan en el Programador de Windows como "Vexter fútbol <liga>".`)
 console.log(`Para instalar el planificador de todos los días, una sola vez:`)
 console.log(`  schtasks.exe /create /tn "Vexter planificador" /tr "wsl.exe bash -lc \\"cd '${AQUI}' && node programar-dia.mjs >> automatico.log 2>&1\\"" /sc daily /st 09:00 /f`)

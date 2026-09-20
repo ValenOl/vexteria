@@ -12,24 +12,16 @@
  * con su registro.
  */
 import { execFileSync } from 'node:child_process'
-import { appendFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { agenda, hoyDDMM, LIGAS } from './datos-futbol.mjs'
+import { avisar } from './avisar.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
-const BITACORA = join(AQUI, 'automatico.log')
 const arg = (n, d = '') => (process.argv.find((a) => a.startsWith(`--${n}=`)) || `=${d}`).split('=').slice(1).join('=')
 
 const ESPERA = 15 * 60 * 1000
 const INTENTOS = 8
-
-function anotar(texto) {
-  const ahora = new Date(Date.now() - 3 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 16)
-  const linea = `${ahora} · ${texto}`
-  console.log(linea)
-  try { appendFileSync(BITACORA, linea + '\n') } catch { /* la bitácora no puede frenar el video */ }
-}
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -41,22 +33,22 @@ for (let intento = 1; intento <= INTENTOS; intento++) {
   try {
     estado = agenda(clave)
   } catch (e) {
-    anotar(`${clave}: no pude leer Promiedos (${e.message}). Reintento en 15 min.`)
+    avisar(`${clave}: no pude leer Promiedos. Reintento en 15 min.`)
     await dormir(ESPERA)
     continue
   }
-  if (!estado.partidos.length) { anotar(`${clave}: hoy (${hoyDDMM()}) no juega. Listo.`); break }
+  if (!estado.partidos.length) { avisar(`${clave}: hoy no juega.`, { globo: false }); break }
   if (estado.todosTerminados) {
-    anotar(`${clave}: terminaron los ${estado.partidos.length} partidos. Haciendo el video…`)
+    avisar(`${clave}: terminaron los ${estado.partidos.length} partidos. Armando el video…`)
     try {
       execFileSync('node', [join(AQUI, 'hacer-fecha.mjs'), `--liga=${clave}`], { cwd: AQUI, stdio: 'inherit' })
-      anotar(`${clave}: video listo.`)
+      avisar(`${clave}: video listo en Redes/TikTok.`)
     } catch (e) {
-      anotar(`${clave}: FALLÓ el armado del video (${e.message}).`)
+      avisar(`${clave}: FALLÓ el armado del video. Mirá automatico.log.`)
     }
     break
   }
-  anotar(`${clave}: faltan ${estado.partidos.length - estado.jugados} partidos. Intento ${intento} de ${INTENTOS}.`)
-  if (intento === INTENTOS) { anotar(`${clave}: me rindo por hoy, la fecha no terminó.`); break }
+  avisar(`${clave}: faltan ${estado.partidos.length - estado.jugados} partidos. Intento ${intento} de ${INTENTOS}.`, { globo: intento === 1 })
+  if (intento === INTENTOS) { avisar(`${clave}: me rindo por hoy, la fecha no terminó.`); break }
   await dormir(ESPERA)
 }
