@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url'
 import { agenda, leerLiga, LIGAS } from './datos-futbol.mjs'
 import { lineas } from './lineas-futbol.mjs'
 import { equipo } from './equipos.mjs'
+import { marcar } from './estado.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const ENTREGA = '/mnt/c/Users/Vivobook 14/Desktop/Redes/TikTok'
@@ -205,6 +206,13 @@ if ((process.argv[1] || '').endsWith('hacer-fecha.mjs')) {
   writeFileSync(join(AQUI, 'datos-auto.js'), `window.VEXTER_FECHA = ${JSON.stringify(fecha, null, 2)}\n`)
   console.log('\nDatos escritos en datos-auto.js')
   if (tiene('sin-render')) process.exit(0)
+
+  /* cuántos cuadros va a tener, para la barra del tablero: los mismos
+     tiempos que usa la pieza (2,8 de intro + 6,2 por partido + 5,6 por panel
+     + 3,4 de cierre) a 30 cuadros por segundo */
+  const paneles = [fecha.tabla, fecha.goleadores].filter(Boolean).length
+  const cuadros = Math.round((2.8 + fecha.partidos.length * 6.2 + paneles * 5.6 + 3.4) * 30)
+  marcar(clave, { etapa: 'armando', cuadros, detalle: `renderizando ${cuadros} cuadros` })
 
   console.log('Renderizando…')
   execFileSync('node', [join(AQUI, 'render.mjs'), '--html=futbol-fecha.html', '--f=tiktok', '--jobs=4', '--q=auto=1'],

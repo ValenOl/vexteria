@@ -12,7 +12,7 @@
  * No usa ninguna dependencia: http de Node y listo.
  */
 import { spawn } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import http from 'node:http'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,8 +28,20 @@ const corriendo = new Map()
 
 const ahoraAR = () => new Date(Date.now() - 3 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 16)
 
+/* cuántos cuadros lleva el render en curso: cada cuadro es un archivo */
+function cuadrosHechos() {
+  const dir = join(AQUI, '.frames', 'futbol-fecha-tiktok-auto_1')
+  try { return readdirSync(dir).filter((f) => f.endsWith('.png')).length } catch { return 0 }
+}
+
 function estado() {
   const base = existsSync(ESTADO) ? JSON.parse(readFileSync(ESTADO, 'utf8')) : { dia: '', ligas: {} }
+  for (const l of Object.values(base.ligas)) {
+    if (l.etapa === 'armando' && l.cuadros) {
+      l.hechos = cuadrosHechos()
+      l.avance = Math.min(99, Math.round((l.hechos / l.cuadros) * 100))
+    }
+  }
   const log = existsSync(BITACORA)
     ? readFileSync(BITACORA, 'utf8').trim().split('\n').slice(-12).reverse()
     : []
@@ -74,6 +86,11 @@ const PAGINA = `<!doctype html><html lang="es"><meta charset="utf-8">
   .chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid}
   .hora{margin-left:auto;color:var(--gris);font-size:13px}
   .detalle{color:var(--gris);font-size:13.5px;margin-top:10px;min-height:20px}
+  .avance{margin-top:12px}
+  .avance .riel{height:8px;border-radius:99px;background:#16202C;overflow:hidden}
+  .avance .relleno{height:100%;border-radius:99px;background:linear-gradient(90deg,#6FE9FF,#C6FF4A);
+    transition:width .6s ease}
+  .avance .texto{display:flex;justify-content:space-between;font-size:12px;color:var(--gris);margin-top:6px}
   .pasos{display:flex;align-items:center;gap:0;margin-top:16px}
   .paso{flex:1;display:flex;flex-direction:column;gap:7px;align-items:center;position:relative}
   .bolita{width:16px;height:16px;border-radius:50%;background:#1B2430;border:2px solid #2A3646;z-index:1}
@@ -132,6 +149,10 @@ async function cargar() {
       </div>
       <div class="pasos">\${pasos}</div>
       <div class="detalle">\${l.detalle || ''}</div>
+      \${l.avance != null ? \`<div class="avance">
+        <div class="riel"><div class="relleno" style="width:\${l.avance}%"></div></div>
+        <div class="texto"><span>\${l.hechos} de \${l.cuadros} cuadros</span><span>\${l.avance}%</span></div>
+      </div>\` : ''}
       <div class="pie">
         <div class="partidos">\${l.partidos != null ? \`\${l.terminados ?? 0} de \${l.partidos} partidos terminados\` : 'sin datos de hoy'}</div>
         <button onclick="accion('revisar', '\${clave}')" \${ocupado ? 'disabled' : ''}>Revisar ahora</button>
