@@ -146,3 +146,14 @@ Promiedos, comparando contra lo que se publicó a mano el 19/09.
   las frases (los datos del partido siguen siendo los de Promiedos) y vuelve
   a renderizar. Lo que va entre *asteriscos* sale resaltado.
 - **Entrega ordenada.** Cada día su carpeta: `Redes/TikTok/<DD-MM>/`.
+
+- **Tablero con botones (20/09).** `tablero.mjs` levanta un servidor propio en
+  `localhost:4545`: una página no puede ejecutar comandos, un servidor sí.
+  Muestra cada liga como tarjeta con los cuatro pasos (agendado → esperando →
+  armando → listo) y tiene tres botones: "Planificar el día", "Revisar ahora"
+  y "Hacer igual" (forzado). Se refresca sola cada 10 segundos.
+  - Arranca solo al iniciar sesión, con un `.bat` en la carpeta de Inicio de
+    Windows: las tareas `onlogon` de schtasks piden permisos de
+    administrador. Ese mismo `.bat` corre el planificador, así que si
+    Valentín prende la máquina después de las 09:00 igual queda planificado.
+  - El acceso directo del escritorio ahora apunta a `http://localhost:4545/`.
