@@ -19,3 +19,9 @@ atribución; lo único prohibido es redistribuir el archivo suelto).
 | `lordsonny-cinematic-whoosh-reverse-161307.mp3` | Barrido de transición (whoosh reverso) | pixabay.com/sound-effects/ · id 161307 · autor lordsonny (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-17 |
 | `soundreality-deep-drone-588746.mp3` | Base ambiente grave (drone) | pixabay.com/sound-effects/ · id 588746 · autor soundreality (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-17 |
 | `soundreality-notification-good-427346.mp3` | Notificación suave de interfaz | pixabay.com/sound-effects/ · id 427346 · autor soundreality (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-17 |
+| `35433346-news-modern-logo-152892.mp3` | Cortina de noticiero (logo) | pixabay.com/music/ · id 152892 · autor 35433346 (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-19 |
+| `sound4stock-news-breaking-news-music-599770.mp3` | Cama de noticiero | pixabay.com/music/ · id 599770 · autor sound4stock (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-19 |
+| `art_roseman-german-oktoberfest-591588.mp3` | Polca alemana (Oktoberfest) | pixabay.com/music/ · id 591588 · autor art_roseman (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-19 |
+| `tatamusic-italy-italian-music-485205.mp3` | Música italiana (mandolina) | pixabay.com/music/ · id 485205 · autor tatamusic (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-19 |
+| `bfcmusic-mirage-of-love-flamenco-guitar-598618.mp3` | Guitarra flamenca | pixabay.com/music/ · id 598618 · autor bfcmusic (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-19 |
+| `kaironvoss-cumbia-b-446534.mp3` | Cumbia instrumental | pixabay.com/music/ · id 446534 · autor kaironvoss (Valentín lo bajó a mano) | Pixabay Content License | 2026-09-19 |
