@@ -118,6 +118,7 @@ const PAGINA = `<!doctype html><html lang="es"><meta charset="utf-8">
     <button onclick="cargar()">Actualizar</button>
   </div>
   <div class="sub" id="sub">cargando…</div>
+  <div class="sub" id="vida" style="color:var(--lima)">·</div>
 </header>
 <div class="grilla" id="grilla"></div>
 <div class="log"><h2>Últimos movimientos</h2><div id="log"></div></div>
@@ -127,8 +128,27 @@ const NOMBRES = { agendado:'Agendado', esperando:'Esperando', armando:'Armando',
 const COLOR = { agendado:'#8A97A8', esperando:'#F5C518', armando:'#6FE9FF', listo:'#C6FF4A', error:'#FF6B6B', 'sin-partidos':'#5A6472' }
 const TEXTO = { agendado:'Agendado', esperando:'Esperando que termine', armando:'Armando el video', listo:'Listo para subir', error:'Falló', 'sin-partidos':'Hoy no juega' }
 
+let ultima = null
+function reloj() {
+  const v = document.getElementById('vida')
+  if (!ultima) return
+  const seg = Math.round((Date.now() - ultima) / 1000)
+  v.textContent = seg < 3 ? 'actualizado recién' : 'actualizado hace ' + seg + ' s'
+  v.style.color = seg > 25 ? 'var(--rojo)' : 'var(--lima)'
+}
+setInterval(reloj, 1000)
+
 async function cargar() {
-  const d = await (await fetch('/api/estado')).json()
+  let d
+  try {
+    d = await (await fetch('/api/estado', { cache: 'no-store' })).json()
+  } catch (e) {
+    /* si el servidor no está, se avisa en pantalla en vez de quedar quieto */
+    document.getElementById('vida').textContent = 'sin conexión con el tablero (¿se cerró la ventana de Vexter?)'
+    document.getElementById('vida').style.color = 'var(--rojo)'
+    return
+  }
+  ultima = Date.now(); reloj()
   document.getElementById('sub').textContent =
     \`Día \${d.dia || '—'} · actualizado \${d.ahora}\${d.corriendo.length ? ' · corriendo: ' + d.corriendo.join(', ') : ''}\`
   const ligas = d.ligasConocidas.map((c) => [c, d.ligas[c] || {}])
@@ -166,7 +186,7 @@ async function accion(que, liga) {
   await fetch('/api/' + que + (liga ? '?liga=' + liga : ''), { method: 'POST' })
   setTimeout(cargar, 600)
 }
-cargar(); setInterval(cargar, 10000)
+cargar(); setInterval(cargar, 5000)
 </script>
 </html>`
 
