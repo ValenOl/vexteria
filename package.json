@@ -18,12 +18,19 @@
     "verificar": "bash scripts/verificar.sh",
     "check:env": "bash scripts/check-env.sh",
     "check:gemini": "pnpm --filter @vexteria/core exec tsx scripts/check-gemini.mts",
-    "probar:prompt": "pnpm --filter @vexteria/core exec tsx scripts/probar-prompt.mts"
+    "probar:prompt": "pnpm --filter @vexteria/core exec tsx scripts/probar-prompt.mts",
+    "sb:login": "supabase login",
+    "sb:link": "supabase link",
+    "sb:push": "supabase db push",
+    "sb:diff": "supabase db diff",
+    "sb:pull": "supabase db pull",
+    "sb:status": "supabase projects list"
   },
   "devDependencies": {
-    "turbo": "^2.5.5",
-    "typescript": "^5.9.2",
     "@types/node": "^24.3.0",
-    "tsx": "^4.20.5"
+    "supabase": "^2.117.0",
+    "tsx": "^4.20.5",
+    "turbo": "^2.5.5",
+    "typescript": "^5.9.2"
   }
 }
