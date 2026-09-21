@@ -111,8 +111,12 @@ export const Veinticuatro = () => {
   /* La story NO es el feed recortado: se re-encuadra. Zona segura de
      Instagram: 200 px arriba y 250 abajo. */
   const L = story
-    ? { titular: 300, bordeIni: 820, bordeFin: 640, cierre: 1200, robotY: 1340, robotCierreY: 660, zoom: 1.28 }
-    : { titular: 130, bordeIni: 500, bordeFin: 350, cierre: 800, robotY: 780, robotCierreY: 340, zoom: 1 }
+    /* `topeArriba` es hasta dónde puede subir el borde de arriba del celular.
+       Sin él, la subida por mensaje lo mete en la zona del titular y el texto
+       queda escrito ENCIMA del celular. Pasa sólo en el feed, que es 570 px
+       más bajo que la story y tiene el titular mucho más arriba. */
+    ? { titular: 300, bordeIni: 820, bordeFin: 640, cierre: 1200, robotY: 1340, robotCierreY: 660, zoom: 1.28, topeArriba: 470 }
+    : { titular: 130, bordeIni: 500, bordeFin: 350, cierre: 800, robotY: 780, robotCierreY: 340, zoom: 1, topeArriba: 262 }
 
   /* ── la cámara y el celular ──
      Se enciende, viene al frente, la cámara se acerca mientras conversa, y al
@@ -137,7 +141,9 @@ export const Veinticuatro = () => {
      pasada "Listo, tomé el pedido" NO SE VEÍA, y es justo el mensaje que
      muestra el diferencial. Así que el celular sube un renglón por mensaje. */
   const sube = BURBUJAS.reduce((a, b) => a + tramo(t, b.t, b.t + .5, io) * 74, 0)
-  const posY = borde + 535 * escala - height / 2 + 60 * (1 - tramo(t, 0, 3.2)) + 8 * Math.sin(t * 1.3) - sube
+  /* el borde de arriba, ya con la subida, recortado por el tope */
+  const bordeFinal = Math.max(L.topeArriba, borde - sube)
+  const posY = bordeFinal + 535 * escala - height / 2 + 60 * (1 - tramo(t, 0, 3.2)) + 8 * Math.sin(t * 1.3)
   const brillo = interpolate(enciende, [0, 1], [.26, 1])
   const reflejo = tramo(t, 4.1, 6.1, io) * .5 + tramo(t, 18.5, 20.2, io) * .5
   const pantalla = tramo(t, 3.5, 4.3)
