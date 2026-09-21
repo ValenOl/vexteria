@@ -1,0 +1,405 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mockup rediseño</title>
+<!--
+  Maqueta estática del rediseño de los videos de fútbol. NO es la pieza: son
+  cinco pantallas para decidir el diseño antes de tocar futbol-fecha.html.
+
+  Datos reales de datos-premier-20-09.json.
+
+  LA ZONA SEGURA DE TIKTOK, que es lo que manda todo el layout:
+    12%  arriba de esto la app pone el buscador
+    72%  abajo de esto NO va nada que haya que leer
+    78%  de acá para abajo van usuario, descripción, música y botones
+  O sea: todo lo que importa vive en una banda de 1152 px de alto, entre el
+  230 y el 1382. El diseño viejo ponía la placa del partido entre el 47% y el
+  78%, y el ticker de resultados justo abajo del 78%, o sea tapado.
+-->
+<style>
+  :root {
+    --tinta: #0B0F14;
+    --panel: #161E28;
+    --panel2: #1C2632;
+    --linea: #28333F;
+    --texto: #EDF2F8;
+    --gris: #8795A6;
+    --verde: #B8FF3C;
+    --rojo: #FF5A5A;
+    --azul: #4DA3FF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #05070A; display: flex; gap: 24px; padding: 24px;
+    font-family: "Segoe UI", system-ui, sans-serif; align-items: flex-start; }
+
+  .pantalla { position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    background: var(--tinta); color: var(--texto); flex: none; }
+
+  /* el fondo difuminado: el mismo logo de la liga, agrandado y borroso. El
+     blur tapa que el original de Promiedos es de sólo 136 px. */
+  .fondo { position: absolute; inset: -25%; background-size: cover; background-position: center;
+    filter: blur(110px) saturate(1.5); opacity: .55; }
+  .tinte { position: absolute; inset: 0; background:
+    radial-gradient(130% 70% at 50% -10%, var(--liga), transparent 65%),
+    linear-gradient(180deg, #0B0F1400 30%, #0B0F14 92%); }
+
+  /* la banda segura: acá vive todo */
+  .banda { position: absolute; left: 0; right: 0; top: 12%; height: 60%;
+    display: flex; flex-direction: column; padding: 0 56px; }
+
+  .guia { position: absolute; left: 0; right: 0; z-index: 99; border-top: 2px dashed #FF4D4D55; }
+  .guia span { position: absolute; right: 14px; top: 8px; font: 700 20px/1 monospace; color: #FF6B6B99; }
+  .guia.ok { border-color: #B8FF3C44; } .guia.ok span { color: #B8FF3C99; }
+  .rotulo { position: absolute; top: 24px; left: 24px; z-index: 99; font: 800 28px/1 monospace;
+    color: #fff; background: #000B; padding: 12px 18px; border-radius: 10px; }
+
+  /* ── cabecera común de las pantallas de datos ── */
+  .cab { display: flex; align-items: center; gap: 22px; padding-bottom: 26px; flex: none; }
+  .cab > img { width: 82px; height: 82px; object-fit: contain; }
+  .cab .t { font: 900 46px/1 system-ui; letter-spacing: -.01em; }
+  .cab .m { margin-left: auto; text-align: right; font: 700 26px/1.3 system-ui; color: var(--gris); }
+  .cab .m b { display: block; color: var(--verde); font-size: 34px; }
+
+  /* ── 1. INTRO ── */
+  .intro { align-items: center; justify-content: center; text-align: center; }
+  /* el disco va OSCURO: el logo de la Premier es blanco y sobre un disco
+     translúcido claro se lavaba y no se leía. */
+  .disco { width: 320px; height: 320px; border-radius: 50%; background: #070A0Ed9;
+    border: 4px solid #ffffff22; display: grid; place-items: center;
+    box-shadow: 0 30px 80px #000a, inset 0 0 60px #0006; }
+  .disco img { width: 200px; height: 200px; object-fit: contain; }
+  .intro h1 { font: 900 100px/.92 system-ui; letter-spacing: -.03em; margin-top: 52px; }
+  .intro .seg { font: 900 62px/1 system-ui; color: var(--verde); margin-top: 26px; letter-spacing: .03em; }
+  .intro .que { font: 600 36px/1.5 system-ui; color: var(--gris); margin-top: 28px; }
+
+  /* ── 2. RESULTADOS: los 10 están desde el arranque y se van llenando ──
+     Así el que mira ve cuánto falta sin que nadie se lo diga, y el premio es
+     verlos completarse. El diseño viejo mostraba un partido por placa: no se
+     sabía si faltaba uno o nueve. */
+  .avance { display: flex; align-items: center; gap: 20px; padding-bottom: 20px; flex: none; }
+  .avance .barra { flex: 1; height: 12px; border-radius: 8px; background: #ffffff1a; overflow: hidden; }
+  .avance .barra i { display: block; height: 100%; width: 40%; background: var(--verde); border-radius: 8px; }
+  .avance .txt { font: 800 28px/1 system-ui; color: var(--gris); }
+  .avance .txt.hi { color: var(--verde); }
+
+  .lista { display: flex; flex-direction: column; gap: 10px; }
+  .fila { display: grid; grid-template-columns: 58px 1fr 150px 1fr 58px; align-items: center;
+    gap: 14px; background: var(--panel); border: 2px solid var(--linea); border-radius: 16px;
+    padding: 14px 20px; font: 700 32px/1 system-ui; height: 86px; }
+  .fila img { width: 58px; height: 58px; object-fit: contain; }
+  .fila .n { text-align: right; } .fila .v { text-align: left; }
+  .fila .m { font: 900 38px/1 system-ui; text-align: center; letter-spacing: .06em; }
+  /* todavía no revelado */
+  .fila.pendiente { opacity: .34; } .fila.pendiente .m { color: var(--gris); letter-spacing: .2em; }
+  /* la que acaba de caer: crece en el lugar, cuenta lo suyo y se cierra */
+  .fila.abierta { display: block; height: auto; border-color: var(--verde);
+    background: linear-gradient(180deg, #1F2A36, #161E28); box-shadow: 0 0 0 5px #B8FF3C1f; padding: 20px; }
+  .abierta .top { display: grid; grid-template-columns: 70px 1fr 160px 1fr 70px; align-items: center; gap: 14px; }
+  .abierta .top img { width: 70px; height: 70px; }
+  .abierta .top .m { font-size: 52px; }
+  .abierta .goles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px;
+    font: 600 27px/1.4 system-ui; color: #C3CFDE; border-top: 2px solid var(--linea);
+    margin-top: 16px; padding-top: 14px; }
+  .abierta .goles .der { text-align: right; }
+  .abierta .goles i { color: var(--verde); font-style: normal; font-weight: 800; }
+  .abierta .roja { color: var(--rojo); font-weight: 800; }
+  .abierta .frase { font: 800 31px/1.25 system-ui; color: var(--verde); margin-top: 14px; }
+
+  /* ── 3. TABLA ── */
+  .tabla { display: flex; flex-direction: column; gap: 8px; }
+  .tabla .cabf { display: grid; grid-template-columns: 64px 1fr 80px 90px 100px;
+    font: 800 23px/1 system-ui; color: var(--gris); letter-spacing: .12em; padding: 0 20px 8px; }
+  .tabla .cabf span:nth-child(n+3) { text-align: center; }
+  .tf { display: grid; grid-template-columns: 64px 1fr 80px 90px 100px; align-items: center;
+    background: var(--panel); border: 2px solid var(--linea); border-radius: 14px;
+    padding: 12px 20px; font: 700 32px/1 system-ui; height: 76px; }
+  .tf span:nth-child(n+3) { text-align: center; }
+  .tf .pos { font-weight: 900; color: var(--gris); }
+  .tf .eq { display: flex; align-items: center; gap: 14px; }
+  .tf .eq img { width: 50px; height: 50px; object-fit: contain; }
+  .tf .pts { font-weight: 900; font-size: 38px; }
+  .tf.copa { border-left: 8px solid var(--azul); }
+  .tf.baja { border-left: 8px solid var(--rojo); }
+  .sube { color: var(--verde); font-size: 26px; } .baj { color: var(--rojo); font-size: 26px; }
+  .corte { font: 800 22px/1 system-ui; color: var(--gris); letter-spacing: .16em; padding: 4px 20px; }
+
+  /* ── 4. GOLEADORES ── */
+  .gol { display: flex; flex-direction: column; gap: 12px; }
+  .gf { display: grid; grid-template-columns: 74px 64px 1fr auto; align-items: center; gap: 20px;
+    background: var(--panel); border: 2px solid var(--linea); border-radius: 18px;
+    padding: 18px 24px; height: 108px; }
+  .gf img { width: 64px; height: 64px; object-fit: contain; }
+  .gf .puesto { font: 900 44px/1 system-ui; color: var(--gris); text-align: center; }
+  .gf .quien { font: 700 38px/1.15 system-ui; }
+  .gf .quien small { display: block; font: 600 24px/1.2 system-ui; color: var(--gris); margin-top: 6px; }
+  .gf .cuantos { font: 900 52px/1 system-ui; color: var(--verde); }
+  .gf .cuantos small { display: block; font: 700 20px/1 system-ui; color: var(--gris);
+    letter-spacing: .1em; text-align: center; margin-top: 8px; }
+  .gf.uno { background: linear-gradient(180deg, #23301C, #161E28); border-color: #B8FF3C55; }
+  .gf.uno .puesto { color: var(--verde); }
+
+  /* ── 5. LA QUE VIENE ── */
+  .prox { display: flex; flex-direction: column; gap: 7px; }
+  .prox .dia { font: 900 28px/1 system-ui; color: var(--verde); letter-spacing: .14em;
+    padding: 14px 4px 4px; }
+  .pf { display: grid; grid-template-columns: 1fr 64px 1fr; align-items: center; gap: 12px;
+    background: var(--panel); border: 2px solid var(--linea); border-radius: 13px;
+    padding: 11px 20px; font: 700 29px/1 system-ui; height: 66px; }
+  .pf img { width: 44px; height: 44px; object-fit: contain; }
+  .pf .a { display: flex; align-items: center; gap: 12px; justify-content: flex-end; }
+  .pf .b { display: flex; align-items: center; gap: 12px; }
+  .pf .h { font: 800 23px/1 system-ui; color: var(--gris); text-align: center; }
+
+  /* ── EL ROBOT ──────────────────────────────────────────────────────────
+     Grande en la intro y en el cierre, donde no compite con ningún dato.
+     Chico y AL BORDE DE LA BANDA en las pantallas de datos, nunca abajo del
+     78%: ahí lo tapa la interfaz de TikTok. En el diseño viejo el robot se
+     comía el 40% de la pantalla en TODAS las placas, y su globo repetía lo
+     que el dato ya decía. */
+  /* el robot de cabecera: en línea, chico, presente en TODAS las pantallas de
+     datos y sin pisar ni un número. Antes iba absoluto abajo a la derecha y
+     tapaba los puntos de los últimos de la tabla. */
+  .cab .robot { position: relative; width: 78px; margin-left: 6px; flex: none; }
+  .cab .robot .cabeza { width: 78px; height: 78px; border-radius: 24px; }
+  .cab .robot .visor { width: 58px; height: 58px; border-radius: 17px; gap: 9px; }
+  .cab .robot .ojo { width: 14px; height: 14px; }
+  .cab .robot .cuerpo { width: 50px; height: 27px; border-radius: 0 0 24px 24px; margin: -3px auto 0; }
+  .cab .robot .gorra { width: 70px; height: 22px; top: -11px; border-radius: 28px 28px 6px 6px; border-width: 2px; }
+
+  .robot { position: absolute; width: 132px; z-index: 5; }
+  .robot .cabeza { position: relative; width: 132px; height: 132px; background: #fff;
+    border-radius: 38px; display: grid; place-items: center; box-shadow: 0 16px 44px #000a; }
+  .robot .visor { width: 100px; height: 100px; background: #0D1117; border-radius: 27px;
+    display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .robot .ojo { width: 23px; height: 23px; border-radius: 50%; background: #5EE7FF;
+    box-shadow: 0 0 20px #5EE7FFaa; }
+  .robot .cuerpo { width: 84px; height: 46px; background: #fff; border-radius: 0 0 40px 40px;
+    margin: -5px auto 0; box-shadow: 0 12px 26px #0007; }
+
+  .robot.grande { width: 250px; }
+  .robot.grande .cabeza { width: 250px; height: 250px; border-radius: 70px; }
+  .robot.grande .visor { width: 190px; height: 190px; border-radius: 50px; gap: 26px; }
+  .robot.grande .ojo { width: 43px; height: 43px; }
+  .robot.grande .cuerpo { width: 158px; height: 86px; border-radius: 0 0 74px 74px; }
+
+  /* La caracterización por país: una gorra con la bandera. Es lo único que
+     cambia entre ligas, así que se agrega una clase y listo. */
+  .gorra { position: absolute; left: 50%; top: -19px; transform: translateX(-50%) rotate(-7deg);
+    width: 118px; height: 36px; border-radius: 46px 46px 9px 9px; border: 3px solid #0007;
+    overflow: hidden; }
+  .grande .gorra { width: 222px; height: 66px; top: -34px; border-radius: 86px 86px 16px 16px; }
+  /* Inglaterra: cruz de San Jorge, roja sobre blanco. NO la Union Jack. */
+  .gorra.inglaterra { background: #fff; }
+  .gorra.inglaterra::before, .gorra.inglaterra::after { content: ""; position: absolute; background: #CE1124; }
+  .gorra.inglaterra::before { left: 50%; top: 0; bottom: 0; width: 16%; transform: translateX(-50%); }
+  .gorra.inglaterra::after { top: 50%; left: 0; right: 0; height: 26%; transform: translateY(-50%); }
+  .gorra.espana    { background: linear-gradient(180deg,#AA151B 0 25%,#F1BF00 25% 75%,#AA151B 75%); }
+  .gorra.italia    { background: linear-gradient(90deg,#008C45 0 33%,#F4F5F0 33% 66%,#CD212A 66%); }
+  .gorra.alemania  { background: linear-gradient(180deg,#000 0 33%,#DD0000 33% 66%,#FFCE00 66%); }
+  .gorra.francia   { background: linear-gradient(90deg,#0055A4 0 33%,#fff 33% 66%,#EF4135 66%); }
+  .gorra.argentina { background: linear-gradient(180deg,#74ACDF 0 33%,#fff 33% 66%,#74ACDF 66%); }
+
+  .etiq { position: absolute; left: 50%; bottom: -42px; transform: translateX(-50%);
+    font: 800 21px/1 monospace; color: var(--gris); white-space: nowrap; }
+
+  .marca { position: absolute; right: 56px; bottom: 29.5%; text-align: right;
+    font: 700 26px/1.35 system-ui; color: var(--gris); z-index: 5; }
+  .marca b { display: block; color: var(--texto); font: 900 34px/1 system-ui; margin-top: 6px; }
+</style>
+
+<!-- ══════════════════════════ 1 · INTRO ══════════════════════════ -->
+<div class="pantalla" style="--liga:#4A1B5Fcc">
+  <div class="rotulo">1 · INTRO · 0,0 → 3,0 s</div>
+  <div class="fondo" style="background-image:url(ligas/premier.png)"></div>
+  <div class="tinte"></div>
+  <div class="guia" style="top:12%"><span>12%</span></div>
+  <div class="guia ok" style="top:72%"><span>72% límite de lectura</span></div>
+  <div class="guia" style="top:78%"><span>78% acá tapa TikTok</span></div>
+  <div class="banda intro">
+    <div class="disco"><img src="ligas/premier.png" alt=""></div>
+    <h1>PREMIER<br>LEAGUE</h1>
+    <div class="seg">EN 60 SEGUNDOS</div>
+    <div class="que">Los 10 resultados, la tabla,<br>los goleadores y la que viene</div>
+  </div>
+  <div class="robot grande" style="left:50%;bottom:13%;transform:translateX(-50%)">
+    <div class="cabeza"><div class="gorra inglaterra"></div>
+      <div class="visor"><div class="ojo"></div><div class="ojo"></div></div></div>
+    <div class="cuerpo"></div>
+    <div class="etiq">acá va la caracterización del país</div>
+  </div>
+</div>
+
+<!-- ══════════════════════ 2 · RESULTADOS ══════════════════════ -->
+<div class="pantalla" style="--liga:#4A1B5Fcc">
+  <div class="rotulo">2 · RESULTADOS · 30 s · fila abierta 2,2 s</div>
+  <div class="fondo" style="background-image:url(ligas/premier.png)"></div>
+  <div class="tinte"></div>
+  <div class="guia" style="top:12%"><span>12%</span></div>
+  <div class="guia ok" style="top:72%"><span>72%</span></div>
+  <div class="guia" style="top:78%"><span>78% acá tapa TikTok</span></div>
+  <div class="banda">
+    <div class="cab">
+      <img src="ligas/premier.png" alt="">
+      <div class="robot">
+        <div class="cabeza"><div class="gorra inglaterra"></div>
+          <div class="visor"><div class="ojo"></div><div class="ojo"></div></div></div>
+        <div class="cuerpo"></div>
+      </div>
+      <div class="t">FECHA 5</div>
+      <div class="m">DOM 20/09<b>PREMIER LEAGUE</b></div>
+    </div>
+    <div class="avance">
+      <div class="txt hi">4 de 10</div>
+      <div class="barra"><i></i></div>
+      <div class="txt">faltan 6</div>
+    </div>
+    <div class="lista">
+      <div class="fila"><img src="escudos/leeds.png" alt=""><span class="n">Leeds</span>
+        <span class="m">0 · 0</span><span class="v">Palace</span><img src="escudos/palace.png" alt=""></div>
+      <div class="fila"><img src="escudos/bournemouth.png" alt=""><span class="n">Bournemouth</span>
+        <span class="m">0 · 1</span><span class="v">Liverpool</span><img src="escudos/liverpool.png" alt=""></div>
+      <div class="fila"><img src="escudos/fulham.png" alt=""><span class="n">Fulham</span>
+        <span class="m">1 · 1</span><span class="v">Man Utd</span><img src="escudos/man-utd.png" alt=""></div>
+      <div class="fila abierta">
+        <div class="top"><img src="escudos/man-city.png" alt=""><span class="n">Man City</span>
+          <span class="m">5 · 3</span><span class="v">Sunderland</span><img src="escudos/sunderland.png" alt=""></div>
+        <div class="goles">
+          <div>Fernández <i>9'</i><br>Cherki <i>29'</i><br>Semenyo <i>43'</i> <i>57'</i><br>Haaland <i>81'</i></div>
+          <div class="der">Brobbey <i>12'</i> <i>33'</i> <i>59'</i><br><span class="roja">Roja · Geertruida 74'</span></div>
+        </div>
+        <div class="frase">Brobbey le hizo tres y se fue sin nada.</div>
+      </div>
+      <div class="fila pendiente"><img src="escudos/arsenal.png" alt=""><span class="n">Arsenal</span>
+        <span class="m">· ·</span><span class="v">Everton</span><img src="escudos/everton.png" alt=""></div>
+      <div class="fila pendiente"><img src="escudos/brighton.png" alt=""><span class="n">Brighton</span>
+        <span class="m">· ·</span><span class="v">Tottenham</span><img src="escudos/tottenham.png" alt=""></div>
+      <div class="fila pendiente"><img src="escudos/newcastle-utd.png" alt=""><span class="n">Newcastle</span>
+        <span class="m">· ·</span><span class="v">Chelsea</span><img src="escudos/chelsea.png" alt=""></div>
+      <div class="fila pendiente"><img src="escudos/forest.png" alt=""><span class="n">Forest</span>
+        <span class="m">· ·</span><span class="v">Brentford</span><img src="escudos/brentford.png" alt=""></div>
+      <div class="fila pendiente"><img src="escudos/hull-city.png" alt=""><span class="n">Hull City</span>
+        <span class="m">· ·</span><span class="v">Coventry</span><img src="escudos/coventry.png" alt=""></div>
+      <div class="fila pendiente"><img src="escudos/ipswich.png" alt=""><span class="n">Ipswich</span>
+        <span class="m">· ·</span><span class="v">Aston Villa</span><img src="escudos/aston-villa.png" alt=""></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ 3 · POSICIONES ══════════════════════ -->
+<div class="pantalla" style="--liga:#4A1B5Fcc">
+  <div class="rotulo">3 · POSICIONES · 9 s</div>
+  <div class="fondo" style="background-image:url(ligas/premier.png)"></div>
+  <div class="tinte"></div>
+  <div class="guia" style="top:12%"><span>12%</span></div>
+  <div class="guia ok" style="top:72%"><span>72%</span></div>
+  <div class="guia" style="top:78%"><span>78% acá tapa TikTok</span></div>
+  <div class="banda">
+    <div class="cab">
+      <img src="ligas/premier.png" alt="">
+      <div class="robot">
+        <div class="cabeza"><div class="gorra inglaterra"></div>
+          <div class="visor"><div class="ojo"></div><div class="ojo"></div></div></div>
+        <div class="cuerpo"></div>
+      </div>
+      <div class="t">LA TABLA</div>
+      <div class="m">FECHA 5<b>de 38</b></div>
+    </div>
+    <div class="tabla">
+      <div class="cabf"><span></span><span></span><span>PJ</span><span>DIF</span><span>PTS</span></div>
+      <div class="tf copa"><span class="pos">1</span><span class="eq"><img src="escudos/man-city.png" alt="">Man City <span class="sube">▲</span></span><span>5</span><span>+9</span><span class="pts">15</span></div>
+      <div class="tf copa"><span class="pos">2</span><span class="eq"><img src="escudos/arsenal.png" alt="">Arsenal</span><span>5</span><span>+6</span><span class="pts">12</span></div>
+      <div class="tf copa"><span class="pos">3</span><span class="eq"><img src="escudos/brighton.png" alt="">Brighton <span class="sube">▲</span></span><span>5</span><span>+4</span><span class="pts">10</span></div>
+      <div class="tf copa"><span class="pos">4</span><span class="eq"><img src="escudos/brentford.png" alt="">Brentford <span class="baj">▼</span></span><span>5</span><span>+2</span><span class="pts">9</span></div>
+      <div class="corte">— CHAMPIONS —</div>
+      <div class="tf"><span class="pos">5</span><span class="eq"><img src="escudos/leeds.png" alt="">Leeds</span><span>5</span><span>+1</span><span class="pts">9</span></div>
+      <div class="tf"><span class="pos">6</span><span class="eq"><img src="escudos/liverpool.png" alt="">Liverpool <span class="sube">▲</span></span><span>5</span><span>+1</span><span class="pts">8</span></div>
+      <div class="tf"><span class="pos">7</span><span class="eq"><img src="escudos/everton.png" alt="">Everton</span><span>5</span><span>0</span><span class="pts">8</span></div>
+      <div class="corte">— … —</div>
+      <div class="tf baja"><span class="pos">18</span><span class="eq"><img src="escudos/hull-city.png" alt="">Hull City</span><span>5</span><span>−5</span><span class="pts">3</span></div>
+      <div class="tf baja"><span class="pos">19</span><span class="eq"><img src="escudos/coventry.png" alt="">Coventry</span><span>5</span><span>−7</span><span class="pts">2</span></div>
+      <div class="tf baja"><span class="pos">20</span><span class="eq"><img src="escudos/ipswich.png" alt="">Ipswich <span class="baj">▼</span></span><span>5</span><span>−9</span><span class="pts">1</span></div>
+      <div class="corte">— SE VAN A LA B —</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ 4 · GOLEADORES ══════════════════════ -->
+<div class="pantalla" style="--liga:#4A1B5Fcc">
+  <div class="rotulo">4 · GOLEADORES · 7 s · NUEVO, hoy no existe</div>
+  <div class="fondo" style="background-image:url(ligas/premier.png)"></div>
+  <div class="tinte"></div>
+  <div class="guia" style="top:12%"><span>12%</span></div>
+  <div class="guia ok" style="top:72%"><span>72%</span></div>
+  <div class="guia" style="top:78%"><span>78% acá tapa TikTok</span></div>
+  <div class="banda">
+    <div class="cab">
+      <img src="ligas/premier.png" alt="">
+      <div class="robot">
+        <div class="cabeza"><div class="gorra inglaterra"></div>
+          <div class="visor"><div class="ojo"></div><div class="ojo"></div></div></div>
+        <div class="cuerpo"></div>
+      </div>
+      <div class="t">GOLEADORES</div>
+      <div class="m">PREMIER LEAGUE<b>FECHA 5</b></div>
+    </div>
+    <div class="gol">
+      <div class="gf uno"><span class="puesto">1</span><img src="escudos/man-city.png" alt="">
+        <span class="quien">Erling Haaland<small>Man City</small></span>
+        <span class="cuantos">8<small>GOLES</small></span></div>
+      <div class="gf"><span class="puesto">2</span><img src="escudos/liverpool.png" alt="">
+        <span class="quien">Alexander Isak<small>Liverpool</small></span>
+        <span class="cuantos">6<small>GOLES</small></span></div>
+      <div class="gf"><span class="puesto">3</span><img src="escudos/sunderland.png" alt="">
+        <span class="quien">Brian Brobbey<small>Sunderland</small></span>
+        <span class="cuantos">5<small>GOLES</small></span></div>
+      <div class="gf"><span class="puesto">4</span><img src="escudos/everton.png" alt="">
+        <span class="quien">Dominic Calvert-Lewin<small>Everton</small></span>
+        <span class="cuantos">4<small>GOLES</small></span></div>
+      <div class="gf"><span class="puesto">5</span><img src="escudos/brighton.png" alt="">
+        <span class="quien">João Pedro<small>Brighton</small></span>
+        <span class="cuantos">4<small>GOLES</small></span></div>
+      <div class="gf"><span class="puesto">6</span><img src="escudos/brentford.png" alt="">
+        <span class="quien">Kevin Schade<small>Brentford</small></span>
+        <span class="cuantos">4<small>GOLES</small></span></div>
+      <div class="gf"><span class="puesto">7</span><img src="escudos/bournemouth.png" alt="">
+        <span class="quien">Antoine Semenyo<small>Bournemouth</small></span>
+        <span class="cuantos">3<small>GOLES</small></span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ 5 · LA QUE VIENE ══════════════════════ -->
+<div class="pantalla" style="--liga:#4A1B5Fcc">
+  <div class="rotulo">5 · LA QUE VIENE · 11 s · la fecha completa</div>
+  <div class="fondo" style="background-image:url(ligas/premier.png)"></div>
+  <div class="tinte"></div>
+  <div class="guia" style="top:12%"><span>12%</span></div>
+  <div class="guia ok" style="top:72%"><span>72%</span></div>
+  <div class="guia" style="top:78%"><span>78% acá tapa TikTok</span></div>
+  <div class="banda">
+    <div class="cab">
+      <img src="ligas/premier.png" alt="">
+      <div class="robot">
+        <div class="cabeza"><div class="gorra inglaterra"></div>
+          <div class="visor"><div class="ojo"></div><div class="ojo"></div></div></div>
+        <div class="cuerpo"></div>
+      </div>
+      <div class="t">LA QUE VIENE</div>
+      <div class="m">PREMIER LEAGUE<b>FECHA 6</b></div>
+    </div>
+    <div class="prox">
+      <div class="dia">SÁB 27/09</div>
+      <div class="pf"><span class="a">Arsenal <img src="escudos/arsenal.png" alt=""></span><span class="h">vs</span><span class="b"><img src="escudos/newcastle-utd.png" alt=""> Newcastle</span></div>
+      <div class="pf"><span class="a">Everton <img src="escudos/everton.png" alt=""></span><span class="h">vs</span><span class="b"><img src="escudos/leeds.png" alt=""> Leeds</span></div>
+      <div class="pf"><span class="a">Hull City <img src="escudos/hull-city.png" alt=""></span><span class="h">vs</span><span class="b"><img src="escudos/brighton.png" alt=""> Brighton</span></div>
+      <div class="pf"><span class="a">Palace <img src="escudos/palace.png" alt=""></span><span class="h">vs</span><span class="b"><img src="escudos/bournemouth.png" alt=""> Bournemouth</span></div>
+      <div class="pf"><span class="a">Coventry <img src="escudos/coventry.png" alt=""></span><span class="h">vs</span><span class="b"><img src="escudos/ipswich.png" alt=""> Ipswich</span></div>
+      <div class="dia">DOM 28/09</div>
+      <div class="pf"><span class="a">Liverpool <img src="escudos/liverpool.png" alt=""></span><span class="h">vs</span><span class="b"><img src="escudos/man-city.png" alt=""> Man City</span></div>
+      <div class="pf"><span class="a">Man Utd <img src="escudos/man-utd.png" alt=""></span><span class="h">vs</span><span class="b"><img src="escudos/tottenham.png" alt=""> Tottenham</span></div>
+      <div class="pf"><span class="a">Sunderland <img src="escudos/sunderland.png" alt=""></span><span class="h">vs</span><span class="b"><img src="escudos/fulham.png" alt=""> Fulham</span></div>
+      <div class="pf"><span class="a">Forest <img src="escudos/forest.png" alt=""></span><span class="h">vs</span><span class="b"><img src="escudos/aston-villa.png" alt=""> Aston Villa</span></div>
+      <div class="pf"><span class="a">Brentford <img src="escudos/brentford.png" alt=""></span><span class="h">vs</span><span class="b"><img src="escudos/chelsea.png" alt=""> Chelsea</span></div>
+    </div>
+  </div>
+  <div class="marca">seguime y te paso la próxima<b>Vexter IA</b></div>
+</div>
