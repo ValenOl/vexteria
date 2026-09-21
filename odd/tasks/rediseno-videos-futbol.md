@@ -260,3 +260,83 @@ primer intento), `espana`, `italia`, `alemania`, `francia`, `argentina`.
   Profesional vienen de 400 px y salen nítidos.
 - **Las flechas de subió/bajó** necesitan la tabla de la fecha anterior, que
   hoy no se guarda. Hay que empezar a guardarla.
+
+---
+
+# ESTADO AL PAUSAR · 2026-09-21
+
+Se pausa acá para pasar a Instagram. Todo lo de abajo está commiteado y sin
+push, en `main`.
+
+## Commits de esta sesión
+
+| Commit | Qué |
+|---|---|
+| `66e096a` | catálogo de escudos verificado contra Promiedos |
+| `a1b0a8c` | los escudos salen del catálogo y una guarda corta antes de publicar |
+| `f3b70ce` | guion y maqueta del rediseño |
+| `88b2572` | el ayudante real en la maqueta, con sombrero por país |
+
+## Aprobado por Valentín
+
+El guion y la maqueta de las cinco pantallas: **"Me encantá! Ahí vi el
+mockup"**. Del robot: le gusta el tamaño y la ubicación, y pidió el ayudante
+original en vez del dibujado con divs, y que se mueva. Hecho.
+
+## Lo que falta, en orden
+
+1. **Que los datos vean la fecha completa.** Es lo próximo y es lo que
+   destraba el gancho. Ver abajo.
+2. Llevar la maqueta a `futbol-fecha.html` (D1 a D10 de la lista de arriba).
+3. Rehacer los 4 videos del 20/09 (D11).
+
+## POR QUÉ LOS DATOS SON ABURRIDOS (verificado)
+
+`lineas(p)` en `lineas-futbol.mjs:179` recibe **un solo partido**, y se la
+llama una vez por partido desde `hacer-fecha.mjs:87`. Cuando escribe la frase
+de Fulham 1-1 Man Utd no sabe que existen los otros nueve partidos, no sabe
+cómo está la tabla, y no sabe qué pasó la fecha pasada.
+
+Con eso lo único que puede hacer es describir el partido. Y describir no es
+interesar:
+
+| Frase real del 20/09 | ¿Interesa? |
+|---|---|
+| "25 remates y ningún gol" | **Sí**, es raro |
+| "Lo definió Isak a los 57'" | **No**, es el marcador otra vez |
+| "Man Utd lo empató a los 89'" | **No**, ya se lee arriba |
+
+**La regla**: un dato se gana el lugar sólo si es raro, comparativo o
+consecuente. Si no, el robot se calla.
+
+### Las cuatro familias de dato que sí interesan
+
+1. **Rareza dentro de la fecha**: el que más remató sin convertir, el gol más
+   tardío, la remontada más grande. Necesita ver los 10 partidos juntos.
+2. **Comparación cruzada**: "Brobbey metió 5; el Coventry entero metió 3".
+   Necesita la fecha completa más los acumulados.
+3. **Consecuencia en la tabla**: "saca 3 de ventaja", "queda a 2 del que se
+   salva". Necesita la tabla y los cortes de cada liga.
+4. **Racha e historia**: "lleva 5 de 5", "no gana desde la fecha 1".
+   **Necesita guardar la foto de cada fecha, que hoy no se guarda.**
+
+### El gancho depende de esto
+
+Valentín rechazó el primer gancho que propuse, una pregunta de la fecha
+contestada al final: *"A la gente no le interesa, necesitamos otra cosa."*
+
+No fue que la pregunta estaba mal elegida: una curiosidad sobre un jugador era
+lo único que el sistema podía generar viendo un partido aislado. Los datos y
+el gancho son el mismo problema. Cuando `lineas` vea la fecha completa, la
+tabla y la historia, el gancho sale de ahí y cambia cada semana.
+
+**Cuando se retome, NO volver con una variante de trivia.**
+
+## Próximo paso concreto
+
+- [ ] **D12** — `lineas()` recibe la fecha entera (los 10 partidos) y la tabla,
+      en lugar de un partido. Checks: correr contra
+      `datos-premier-20-09.json` y `datos-laliga-20-09.json` y ver si sale
+      algún dato de las familias 1, 2 o 3.
+- [ ] **D13** — Guardar la foto de cada fecha, para rachas e historia y para
+      las flechas ▲▼ de la tabla. Es un solo dato que destraba las dos cosas.
