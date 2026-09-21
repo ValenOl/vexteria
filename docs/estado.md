@@ -51,7 +51,8 @@
 >   panel lo muestra en "Por dónde llegaron". Es lo que permite medir la publicidad.
 > - **El panel `/admin` se rediseñó**: pestañas Pedidos / Leads / Sin datos /
 >   Números, con botón de WhatsApp por contacto, buscador y filtros.
-> - `tools/video-factory/` — la fábrica de videos, versionada.
+> - `tools/video-factory/` — **se mudó a `../vexter-redes/` el 2026-09-21**,
+>   junto con Remotion y el playbook de marketing. Este repo es sólo producto.
 > - `tools/prospectos/` — arma la lista de contactos desde Google Places.
 >
 > **Estado comercial**

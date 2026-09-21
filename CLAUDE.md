@@ -10,7 +10,6 @@
 | `AGENTS.md` | Negocio y producto: qué es esto, arquitectura innegociable, stack, el pedido de turno, economía unitaria, guardas de seguridad, rubros, reglas de marketing (§7), protocolo de trabajo | Poco. Solo cuando cambia una regla |
 | `docs/estado.md` | Estado del código: qué hay en producción, roadmap, detalle del core / widget / demos, gotchas, historial de despliegue | Todas las semanas |
 | `docs/decisiones.md` | El registro de decisiones, por fecha y por letra | Cada decisión nueva |
-| `docs/marketing.md` | El playbook de marketing: perfil de Instagram, calendario de publicaciones, publicidad paga | Con cada campaña |
 | `CLAUDE.md` (este) | Entorno, verificación, commits | Cuando cambia una trampa o un comando |
 
 **La numeración de `AGENTS.md` está congelada.** 25 archivos de código citan
@@ -27,6 +26,21 @@ Las dos secciones que más se citan desde el código:
   `scripts/verificar.sh` y `apps/core/src/lib/prompt.ts` las citan por número.
 
 No se duplican acá. Se leen allá.
+
+## El contenido de redes NO está en este repo
+
+Desde el 2026-09-21, todo el marketing y la fábrica de videos viven en el repo
+hermano **`../vexter-redes/`**: `video-factory/`, `remotion/`, el playbook de
+marketing y las tareas de contenido.
+
+**Este repo es sólo el producto**: core, demos, sitio y base de datos.
+
+Se separó porque se sumó otra persona al proyecto y conviene poder dar acceso a
+uno sin dar acceso al otro. De paso el repo bajó de 4,3 GB a 16 MB: la fábrica
+arrastraba 3,2 GB de cuadros de render sin versionar.
+
+Lo único de negocio que quedó en `tools/` es `prospectos/`, que arma la lista
+de contactos desde Google Places. Eso es prospección comercial, no contenido.
 
 ## Trampas del entorno (WSL sobre `/mnt/c`)
 

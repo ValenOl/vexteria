@@ -113,8 +113,7 @@ vexteria/
 │  └─ shared/        # tipos del contrato de chat
 ├─ docs/
 │  ├─ estado.md     # §11 + roadmap + "arrancá acá" — lo que cambia siempre
-│  ├─ decisiones.md # §9, el registro de decisiones
-│  └─ marketing.md  # el playbook de §7: perfil, publicaciones, pauta
+│  └─ decisiones.md # §9, el registro de decisiones
 ├─ AGENTS.md        # negocio, producto y reglas permanentes (§1–§7, §10)
 └─ CLAUDE.md        # cómo se trabaja en este repo: entorno, verificación, commits
 ```
@@ -208,11 +207,17 @@ propio README con las trampas.
 
 | Carpeta | Para qué |
 |---|---|
-| `tools/video-factory/` | Piezas de video desde HTML. Congela la animación en `?t=` y renderiza cuadro por cuadro con Chrome + ffmpeg. **Existe porque los HTML de los primeros 7 videos se perdieron** al vivir en una carpeta temporal. |
 | `tools/prospectos/` | Arma la lista de contactos desde **Google Places** (no scraping). Un segundo script entra a la web de cada negocio a buscar el WhatsApp, porque **Maps publica casi siempre el fijo**. |
 
-Las dos necesitan el **Chrome de Windows** y **ffmpeg en `~/.local/bin`** (el
-binario estático: `sudo apt install` no corre desde acá, pide tty).
+Necesita el **Chrome de Windows** y **ffmpeg en `~/.local/bin`** (el binario
+estático: `sudo apt install` no corre desde acá, pide tty).
+
+> **La fábrica de videos ya no está acá.** `tools/video-factory/` y
+> `tools/remotion/` se mudaron a `../vexter-redes/` el 2026-09-21, junto con el
+> playbook de marketing. Este repo quedó sólo con el producto. Motivo: se sumó
+> otra persona al proyecto y conviene poder dar acceso a uno sin dar acceso al
+> otro. De paso el repo bajó de 4,3 GB a 16 MB, porque la fábrica arrastraba
+> 3,2 GB de cuadros de render.
 
 ## 4. Economía unitaria ⚠️
 
@@ -405,8 +410,13 @@ con que Consultorio Del Valle, Gimnasio Forma e Inmobiliaria Norte no existan.
 Por eso tampoco se indexan en buscadores: no son el negocio, son la prueba.
 
 El playbook operativo (perfil de Instagram, calendario de publicaciones, motor
-de contenido sostenido, publicidad paga) vive en `docs/marketing.md`: cambia
-con cada campaña y no es una regla permanente.
+de contenido sostenido, publicidad paga) vive en **`../vexter-redes/docs/marketing.md`**,
+en el repo de contenido: cambia con cada campaña y no es una regla permanente.
+
+**Lo que se queda acá es la regla de honestidad de arriba**, que sí es
+permanente. Y las piezas de video de ese repo citan este archivo por número de
+sección, así que hay un extracto en `../vexter-redes/REGLAS-DEL-PRODUCTO.md`.
+**La fuente de verdad sigue siendo esta.**
 
 ---
 
@@ -431,7 +441,8 @@ con cada campaña y no es una regla permanente.
 Cómo se trabaja en el repo (entorno, verificación antes de commitear, convención
 de commits y cuándo usar SDD) vive en `CLAUDE.md`. El estado del código vive en
 `docs/estado.md`. Las decisiones, en `docs/decisiones.md`. El playbook de
-marketing, en `docs/marketing.md`. La memoria entre sesiones vive en Engram
+marketing y toda la fábrica de contenido, en el repo `../vexter-redes/`. La
+memoria entre sesiones vive en Engram
 (`mem_save`), y se guarda de inmediato, sin que lo pidan.
 
 **Numeración congelada:** 25 archivos de código citan secciones de este archivo
