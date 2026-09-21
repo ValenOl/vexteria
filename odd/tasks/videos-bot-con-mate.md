@@ -168,13 +168,86 @@ y mirando cuadros.
 
 ## Tareas
 
-- [ ] **M1** — Los objetos nuevos: anteojos, mate, termo, escritorio, monitor,
-      reloj, ventana. Check: hoja de contacto con el ayudante quieto y todo
-      puesto, sin que los anteojos ensucien la cara.
-- [ ] **M2** — `brazo-frente` y el gesto de tomar mate. Check: el mate se ve en
-      el momento del sorbo, no queda atrás de la cabeza.
-- [ ] **M3** — El ciclo de luz de la ventana y el reloj, interpolados por `t`.
-      Check: cuadros a t=0, 8, 11, 14, 15 con luces distintas.
+- [x] **M1** — Los objetos nuevos. **Hecho** en `tools/video-factory/bot-con-mate.html`:
+      anteojos, mate con bombilla, termo, escritorio, monitor, teclado, reloj,
+      contador y ventana. Los anteojos no ensucian la cara: armazón fino y
+      cristal al 10% de opacidad, porque los ojos de luz son todo el personaje.
+- [x] **M2** — `brazo-frente` y el gesto del mate. **Hecho y verificado en un
+      cuadro a tamaño real**: en el sorbo el mate queda sobre la boca, con la
+      bombilla a la vista, y no lo tapa la cabeza. El brazo sube hasta 128° y
+      el mate se contragira para no quedar boca abajo.
+- [x] **M3** — El ciclo de luz. **Hecho:** `luzDe(hora)` interpola cielo, sol,
+      ambiente y estrellas sobre 11 tramos de un día de Córdoba en septiembre.
+      Verificado con la hoja de contacto: noche, amanecer violeta, mañana,
+      mediodía, tarde, atardecer naranja y noche otra vez.
 - [ ] **M4** — La story completa, 25 s. Check: render --fps=1 y hoja de contacto.
 - [ ] **M5** — El feed completo, 35 s, reusando los gestos que ya existen.
 - [ ] **M6** — Render final de los dos y entrega en `Escritorio/Redes/`.
+
+---
+
+# LO APRENDIDO AL CONSTRUIR (2026-09-21)
+
+## El `brazo-frente` hacía falta de verdad
+
+No era una precaución teórica: con el brazo original el mate desaparece detrás
+de la cabeza en el sorbo. El grupo nuevo se dibuja después del cuerpo y de la
+cabeza, y el brazo derecho de atrás queda sin usar en esta pieza. El dibujo
+original no se tocó.
+
+Y hubo que sacarle al brazo derecho su animación de reposo en CSS: si la
+conserva, le pelea al ángulo que calcula `frame(t)` y el mate tiembla.
+
+## Backticks dentro de un template literal
+
+Costó una pasada entera. En un comentario DENTRO del SVG escribí el nombre de
+una clase entre backticks, y eso corta el template literal en la mitad. El
+síntoma fue el que ya estaba anotado de `ayudante-en-accion.html`: excepción en
+el arranque, el robot vacío y todo sin posicionar.
+
+**Los comentarios que van dentro del template usan comillas, nunca backticks.**
+
+## La hoja de contacto necesita escala
+
+Un `<iframe>` de 270x480 apuntando a una pieza de 1080x1920 **no la encoge**:
+muestra la esquina de arriba a la izquierda y nada más. Hay que dibujarla a
+tamaño real y encogerla con `transform: scale()` dentro de una caja con
+`overflow: hidden`. Otra pasada perdida.
+
+## El monitor de espaldas no funcionaba
+
+La idea original era el monitor de espaldas, contando que estaba prendido sólo
+con el resplandor. Se leía como un rectángulo negro, y encima obligaba a poner
+los mensajes en burbujas flotando, que terminaban **sobre la cara del
+personaje**.
+
+Girado hacia nosotros se arreglaron tres cosas de una: el monitor se entiende,
+los mensajes se ven donde de verdad pasan, y la cara queda libre.
+
+## La luz tiñe, no pinta
+
+Aplicar el ambiente a full deja el cuarto gris lechoso al mediodía, como con
+niebla. Va al 60%. Y de día hay que empujarlo a cálido a mano: el azul del
+cielo entrando por la ventana daba una pared de oficina pública, no una tarde.
+
+## El encuadre, con la banda segura como regla
+
+         230  arranca la banda segura de TikTok
+     240-390  el reloj y el contador, apilados a la izquierda
+     250-562  la ventana, a la derecha
+    500-1052  el ayudante
+    672-1052  el monitor, apoyado en el escritorio
+        1052  la tabla del escritorio
+   1100-1330  el subtítulo, sobre la madera
+       1382+  zona muerta: se la come el escritorio, y eso es a propósito
+
+El contador primero fue abajo a la derecha y quedaba perdido en el medio de la
+madera vacía. Al lado del reloj se lee como lo que es: los dos números que
+van subiendo.
+
+## Próximo paso
+
+**M4**: la línea de tiempo de la story. Hoy la hora avanza lineal de punta a
+punta, sólo para poder ver la luz. Falta el guion real: los tres beats a las
+03:12, el timelapse de 7 segundos, el amanecer con el panel, el guiño a cámara
+y el cierre. Y los subtítulos, que todavía no se pintan.
