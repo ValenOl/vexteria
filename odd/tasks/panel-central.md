@@ -173,39 +173,91 @@ el trámite esté. Si se hace al revés, el panel queda bloqueado esperando a Me
 
 ---
 
-# LAS DOS DECISIONES QUE NECESITAN TU PALABRA
+# LAS DECISIONES, YA TOMADAS · 2026-09-21
 
-`AGENTS.md` §2 dice que las decisiones de arquitectura **no se discuten sin una
-decisión explícita registrada en §9**. Estas dos son de esas, así que no escribo
-código hasta que las definas. La próxima letra libre en `docs/decisiones.md` es
-la **O**.
+Registradas como **decisión O** en `docs/decisiones.md`, y en `AGENTS.md` como
+**A8** y **A9**. No se renumeró nada: A1 a A7 quedaron en su lugar.
 
-## Decisión 1 · ¿Supabase o seguimos con Neon?
+| Decisión | Resuelta |
+|---|---|
+| ¿Quién usa el panel? | **Los clientes también. Cada uno ve lo suyo.** |
+| ¿Supabase o Neon? | **Supabase** |
+| ¿Reemplaza a `/admin`? | **Sí**, al final del camino |
 
-Dijiste "PostgreSQL (puede ser supabase)". Hoy §3 tiene **Neon + pgvector**
-elegido y en producción con los 4 tenants.
+## Lo que cambia porque los clientes entran
 
-**Mi recomendación: quedarnos con Neon.** Por qué:
+Esto es lo más importante de la decisión y no es un detalle técnico:
 
-- La base **ya está andando** con los tenants, las conversaciones, los leads y
-  los pedidos. Migrarla es riesgo puro sin ganancia de producto.
-- Lo que de verdad tiene Supabase y Neon no es **Auth**. Pero el panel tiene
-  hoy un usuario y mañana dos: eso no justifica migrar una base productiva.
-- **pgvector lo tienen los dos**, así que para el RAG del Nivel 2 da igual.
-- Neon y Vercel ya están conectados y deployando.
+1. **El panel deja de ser interno.** Un error de permisos pasa de ser una
+   molestia tuya a ser **un incidente con un cliente**.
+2. **Aparecen roles e invitaciones.** El dueño del gimnasio invita a su
+   recepcionista.
+3. **"Tenés tu panel" es una razón para pagar el mensual todos los meses.** Es
+   exactamente la tesis del recurrente de §4.
 
-**Cuándo sí valdría la pena**: si el panel va a tener muchos usuarios con roles,
-o si querés realtime (que los mensajes nuevos aparezcan sin refrescar) sin
-montarlo a mano. Supabase te da las dos cosas de fábrica. Si la bandeja tiene
-que actualizarse en vivo, ese argumento pesa de verdad y lo reconsidero.
+---
 
-## Decisión 2 · ¿El panel reemplaza al `/admin` del core?
+# ⚠️ LA TRAMPA DE RLS, que hay que entender antes de empezar
 
-Hoy `apps/core/src/routes/admin.ts` es el panel de leads y **funciona**.
+Supabase trae **row level security**: las políticas viven en la base, así que
+una consulta de un usuario no puede traer filas de otro tenant **aunque el
+código se equivoque**. Eso resuelve el riesgo que §3 marca como crítico.
 
-**Mi recomendación: sí, pero al final.** El panel nuevo se construye al lado, y
-`/admin` se retira recién cuando el panel haga todo lo que hace hoy. Apagarlo
-antes te deja sin forma de ver los leads mientras el panel está a medio hacer.
+**Pero RLS sólo protege a quien se conecta COMO EL USUARIO AUTENTICADO.**
+
+- El **panel** se conecta con el JWT del usuario → **RLS lo protege**.
+- El **core** se conecta con una clave de servicio → **RLS NO aplica, la
+  saltea**.
+
+O sea: el aislamiento del core sigue siendo responsabilidad de su código, con
+`tenant_id` en cada query, igual que hoy. Nada cambia ahí.
+
+**Una RLS a medias da seguridad falsa**, que es peor que no tenerla, porque
+dejás de revisar las queries creyendo que la base te cubre. Eso quedó escrito
+como A9.
+
+---
+
+# El orden de la obra
+
+La mudanza de base va **primero y sola**, antes de que exista el panel. Un
+problema a la vez.
+
+| # | Qué | Por qué en ese orden |
+|---|---|---|
+| **0** | Proyecto de Supabase + `pgvector` + mover los datos de los 4 tenants | El panel necesita Supabase Auth, así que la base tiene que estar ahí igual. Y mover con un solo consumidor (el core) es más simple que con dos. |
+| **1** | Cambiar el driver en `packages/db/src/index.ts` | **Es un solo archivo**: hoy usa `@neondatabase/serverless` + `drizzle-orm/neon-http`, pasa a `postgres-js`. Todo lo demás usa `getDb()` y no se toca. |
+| **2** | Las tablas que faltan | `panel_users`, la membresía usuario↔tenant con su rol, y en `conversations`: canal, estado y asignado a. |
+| **3** | Las políticas de RLS, tabla por tabla | Antes de que haya una sola pantalla. Si se hacen después, se hacen mal. |
+| **4** | `apps/panel` en Next.js con Supabase Auth | Sesión, y el sidebar de dos ítems. |
+| **5** | La bandeja de tres columnas, canal web | Ya hay conversaciones reales para mostrar. |
+| **6** | Que el humano responda desde la bandeja | Acá el panel pasa de mirar a servir. |
+| **7** | Perfil, usuarios e invitaciones | Cuando entra la otra persona y los clientes. |
+| **8** | Retirar `/admin` del core | Recién cuando el panel haga todo lo que hace hoy. |
+| **9** | WhatsApp como canal | Cuando Meta apruebe el trámite. |
+
+## El paso 0 es el único con riesgo de verdad
+
+Hay 4 tenants vivos con sus conversaciones, leads y pedidos. Y `CLAUDE.md`
+avisa que **el push a `main` deploya solo los 5 proyectos**, así que el orden
+es sagrado:
+
+```
+1. crear el proyecto de Supabase y habilitar pgvector
+2. volcar Neon y restaurar en Supabase
+3. VERIFICAR fila por fila que los 4 tenants estén completos
+4. cambiar DATABASE_URL en Vercel
+5. recién ahí el código
+```
+
+**Y no se borra Neon hasta que Supabase haya andado unos días.** Es la red de
+seguridad: si algo sale mal, se vuelve cambiando una variable de entorno.
+
+## Lo que NO hay que rehacer
+
+`packages/db/src/schema.ts` ya tiene las 7 tablas y **el esquema no cambia**:
+Supabase es Postgres, Drizzle es el mismo, las migraciones son las mismas. Lo
+que se suma son tablas nuevas, no un rediseño.
 
 ---
 

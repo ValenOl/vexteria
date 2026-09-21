@@ -49,6 +49,8 @@ Estas no se discuten sin una decisión explícita registrada en la sección 9.
 | **A5** | **La API key de Gemini vive SOLO en el servidor.** Jamás en el frontend. | Si va al cliente, en 48hs te la están usando para quemar tokens. |
 | **A6** | **La capa de LLM va detrás de una interfaz propia.** No acoplar el código a Gemini. | Los precios cambian (ver §4) y los modelos también. Cambiar de proveedor debe ser cambiar una implementación. |
 | **A7** | **Las 3 demos públicas son tenants reales del sistema**, no maquetas descartables. | Marketing y producto con el mismo esfuerzo. El primer cliente que paga es la 4ta fila de la tabla. |
+| **A8** | **El panel es parte del producto, no una herramienta interna. Cada cliente entra y ve lo suyo.** (decisión O) | "Tenés tu panel" es una razón para pagar el mensual todos los meses, que es la tesis del recurrente de §4. Y obliga a que el aislamiento por tenant esté en la base (row level security), no en la memoria del que escribe la query. |
+| **A9** | **El aislamiento por tenant del PANEL va en la base, con row level security.** El del core sigue siendo responsabilidad de su código. | RLS sólo protege a quien se conecta como el usuario autenticado. El core se conecta con clave de servicio y **la saltea**. Confundir las dos cosas da seguridad falsa. |
 
 ### Diagrama del sistema
 
@@ -84,7 +86,9 @@ Estas no se discuten sin una decisión explícita registrada en la sección 9.
 |---|---|---|
 | API del core | **Hono** | ~14KB, usa `Request`/`Response` estándar de la web → el mismo código corre en Vercel, Cloudflare, Node o Bun. SSE nativo para streaming. Sin lock-in de hosting. |
 | Capa de LLM | **Vercel AI SDK** + `@ai-sdk/google-vertex` | **Es la implementación de A6.** Vertex y no AI Studio: en Argentina AI Studio exige prepago con tarjeta antes de tocar los créditos gratis; Vertex no (decisión D, `docs/decisiones.md`). Auth por service account, no API key. El cambio de provider tocó **1 archivo**: `apps/core/src/lib/llm.ts`. |
-| Base de datos | **Neon Postgres + pgvector** | Una sola base para tenants, conversaciones, métricas Y embeddings. Escala a cero. Sin sumar un vector DB aparte. |
+| Base de datos | **Supabase Postgres + pgvector** | Una sola base para tenants, conversaciones, métricas Y embeddings. Sin sumar un vector DB aparte. **Se cambió Neon por Supabase el 2026-09-21 (decisión O)**: el panel lo usan los clientes, y Supabase trae Auth con roles y **row level security**, que pone el aislamiento por tenant en la base. En código la conexión vive en un solo archivo (`packages/db/src/index.ts`). |
+| Auth del panel | **Supabase Auth** | Roles e invitaciones de fábrica: el dueño del negocio invita a su recepcionista. Ver A8 y A9. |
+| Panel | **Next.js** | Es una app privada con sesión, navegación y tablas. **No rompe A2**, que habla de los sitios de CLIENTE: esos son estáticos y necesitan Lighthouse 100 y SEO; el panel es privado y no se indexa. Problemas opuestos, herramientas distintas. |
 | ORM | **Drizzle** | Tipos que fluyen de la BD al widget. Migraciones versionadas. `tenant_id` chequeado en compilación (ver riesgo abajo). No es Prisma: se lee como SQL y se puede bajar a SQL puro. |
 | Rate limit | **Upstash Redis** + `@upstash/ratelimit` | Free tier: 500K comandos/mes, sin tarjeta. A ~2 comandos por mensaje = 250K mensajes/mes gratis. Plan B: contadores en Postgres. |
 | Sitios | **Astro** | Ver A2. |
@@ -102,6 +106,7 @@ Estas no se discuten sin una decisión explícita registrada en la sección 9.
 vexteria/
 ├─ apps/
 │  ├─ core/          # API Hono — el cerebro multi-tenant
+│  ├─ panel/         # Next.js — el panel, lo usan los clientes (A8)
 │  ├─ widget/        # embebible, Vite lib mode → chat.js
 │  ├─ site/          # vexter.com.ar (Astro) + bot calificador
 │  ├─ demo-gym/      # demo 2: Gimnasio Forma (Astro)
