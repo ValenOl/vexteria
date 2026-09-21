@@ -250,6 +250,30 @@
     letter-spacing:-.01em; text-wrap:balance; text-shadow:0 4px 24px #000a }
   .sub .hl { color:var(--lima) }
 
+  /* ── el panel de pedidos: se muestra en la MISMA pantalla al final ──
+     El guion pedia una segunda pantalla al lado. En la pantalla que ya esta
+     entra igual de bien y no hay que pelear por lugar: el monitor pasa de
+     mostrar el chat a mostrar la lista de lo anotado, que es exactamente lo
+     que veria el dueño al abrir. */
+  .panel { position:absolute; inset:14px; border-radius:8px; overflow:hidden;
+    background:linear-gradient(180deg, #101826, #0A1018); padding:13px;
+    display:flex; flex-direction:column; gap:7px; opacity:0 }
+  .panel h4 { font:800 17px/1 "Onest",sans-serif; letter-spacing:.16em;
+    color:var(--lima); text-transform:uppercase; margin-bottom:3px }
+  .panel .ped { display:flex; align-items:center; gap:9px;
+    background:#1A2534; border-radius:7px; padding:7px 10px;
+    font:600 17px/1.2 "Onest",sans-serif; color:#D6E1F0 }
+  .panel .ped b { margin-left:auto; color:#8FA4C4; font-weight:700; font-size:15px }
+  .panel .ped i { width:7px; height:7px; border-radius:50%; background:var(--lima); display:block }
+
+  /* ── la placa de cierre ── */
+  .cierre { position:absolute; left:64px; right:64px; top:1116px; text-align:center;
+    opacity:0; z-index:7 }
+  .cierre b { display:block; font:800 74px/1 "Unbounded",sans-serif; color:var(--papel);
+    letter-spacing:-.02em }
+  .cierre span { display:block; margin-top:20px; font:700 34px/1.3 "Onest",sans-serif;
+    color:var(--lima) }
+
   /* ── la hoja de contacto (?sweep): la pieza entera en miniaturas ── */
   body.sweep { background:#05070A; overflow:auto }
   body.sweep #escena { display:none }
@@ -286,6 +310,13 @@
     <div class="brillo"></div>
     <div class="marco"></div>
     <div class="pantalla" id="chat"></div>
+    <div class="panel" id="panel">
+      <h4>Pedidos de hoy</h4>
+      <div class="ped"><i></i>Turno · Lucía M.<b>09:30</b></div>
+      <div class="ped"><i></i>Turno · Diego R.<b>11:00</b></div>
+      <div class="ped"><i></i>Consulta · Ana P.<b>12:15</b></div>
+      <div class="ped"><i></i>Turno · Marcos S.<b>16:45</b></div>
+    </div>
     <div class="pie"></div>
     <div class="base"></div>
   </div>
@@ -297,6 +328,7 @@
   <div class="contador"><b id="cuenta">0</b><span>mensajes contestados</span></div>
 
   <div class="sub"><p id="sub-txt"></p></div>
+  <div class="cierre" id="cierre"><b>vexter.com.ar</b><span>Probá la demo, 30 segundos</span></div>
 </div>
 
 <script>
@@ -560,20 +592,83 @@ function pintarSub(txt) {
     : ''
 }
 
+/* ══ EL GUION DE LA STORY ════════════════════════════════════════════════
+   Aprobado el 2026-09-21 (odd/tasks/videos-bot-con-mate.md). Cada texto dura
+   lo que tarda en leerse: 1 s + 15 letras/s, minimo 2,5 s. La lista de abajo
+   se VERIFICA al cargar contra esa regla, asi que si un texto se alarga y ya
+   no entra en su hueco, salta en la consola en vez de salir cortado. */
+const LETRAS = (txt) => Math.max(2.5, 1 + txt.replace(/\[|\]/g, '').length / 15)
+
+const STORY = [
+  { ini: 0.0,  txt: 'Las 3 de la [mañana].' },
+  { ini: 2.6,  txt: 'Alguien quiere un [turno].' },
+  { ini: 5.3,  txt: 'Contestado en [4 segundos].' },
+  { ini: 8.0,  txt: 'Y así [todo el día].' },
+  { ini: 11.4, txt: 'Y [toda la noche].' },
+  { ini: 15.0, txt: 'Cuando abrís, los pedidos [ya están anotados].' },
+  { ini: 19.0, txt: 'El turno de la noche [lo hace él].' },
+  { ini: 22.3, txt: null },   /* de aca en adelante manda la placa de cierre */
+]
+
+/* control de la regla de lectura: cada texto tiene que tener su hueco */
+for (let i = 0; i < STORY.length - 1; i++) {
+  const hueco = STORY[i + 1].ini - STORY[i].ini
+  const pide = STORY[i].txt ? LETRAS(STORY[i].txt) : 0
+  if (pide > hueco + .001) {
+    console.warn(`SUBTITULO CORTO: "${STORY[i].txt}" necesita ${pide.toFixed(2)} s y tiene ${hueco.toFixed(2)} s`)
+  }
+}
+
+/* ══ La hora ══════════════════════════════════════════════════════════════
+   Arranca a las 03:12 y se queda ahi los tres primeros beats. En el timelapse
+   (8 a 15) se dispara y cruza el dia entero hasta las 08:00 del dia
+   siguiente, o sea 32,0 en hora corrida. Y de ahi al final se queda quieta,
+   porque la escena del panel y el guiño pasan a esa hora. */
+const horaDe = (t) => tramos(t, [
+  [0,    3.20],
+  [7.9,  3.32],
+  [8.7,  9.00],   /* el salto tiene que ser rapido: si no, el subtitulo dice
+                     "todo el dia" mientras el reloj todavia marca 03:33 y la
+                     ventana sigue negra. Paso en la primera pasada. */
+  [11.4, 18.50],  /* justo cuando el subtitulo cambia a "y toda la noche" */
+  [12.4, 21.50],
+  [15.0, 32.00],  /* 32 = las 08:00 del dia siguiente */
+  [25,   32.30],
+], E.io)
+
+/* los sorbos: uno en el tercer beat, tres en el timelapse, uno en el brindis */
+const SORBOS = [5.6, 8.9, 11.2, 13.4, 20.2]
+
+/* ══ El chat, segun el momento ════════════════════════════════════════════ */
+function chatDe(t) {
+  if (t < 2.4) return [['de-ellos', '¿Atienden mañana\na la mañana?']]
+  if (t < 5.3) return [['de-ellos', '¿Atienden mañana\na la mañana?'], ['puntos', '']]
+  if (t < 8.0) return [['de-ellos', '¿Atienden mañana\na la mañana?'],
+                       ['de-el', 'Sí, de 9 a 13.'], ['de-el', '¿Te anoto un turno?']]
+  /* en el timelapse el chat va rotando: son otras consultas, otra gente */
+  const tandas = [
+    [['de-ellos', '¿Cuánto sale la\nprimera consulta?'], ['de-el', 'Te paso los valores.']],
+    [['de-ellos', '¿Trabajan los\nsábados?'], ['de-el', 'Sí, de 9 a 13.'], ['de-el', '¿Te anoto?']],
+    [['de-ellos', 'Necesito para\nesta semana'], ['de-el', 'Tengo jueves 16:45.']],
+    [['de-ellos', '¿Dónde quedan?'], ['de-el', 'Te mando la dirección.']],
+    [['de-ellos', '¿Atienden por\nobra social?'], ['de-el', 'Te averiguo y te digo.']],
+  ]
+  return tandas[Math.floor((t - 8) / 1.4) % tandas.length]
+}
+
 /* ══ frame(t) ════════════════════════════════════════════════════════════ */
 const DOS = (n) => String(Math.floor(n)).padStart(2, '0')
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 
 function frame(t) {
   css('--t', t + 's')
 
-  /* ── la hora: de esto sale todo lo demas ──
-     En esta pasada de prueba la hora avanza lineal de 03:12 a 03:12 del dia
-     siguiente a lo largo de toda la pieza, solo para poder ver la luz. El
-     guion real (con su timelapse) entra en la tarea M4. */
-  const hora = 3.2 + (t / DUR) * 24
-
+  /* ── la hora: de esto sale toda la luz ── */
+  const hora = horaDe(t)
+  const h24 = ((hora % 24) + 24) % 24
   const L = luzDe(hora)
   const nocturno = nocturnoDe(hora)
+
   css('--cielo', `linear-gradient(180deg, ${L.arriba}, ${L.abajo})`)
   /* El ambiente se aplica a media fuerza: a full, al mediodia el cuarto
      quedaba lavado y gris, como con niebla. Tiñe, no pinta.
@@ -586,44 +681,64 @@ function frame(t) {
   css('--solc', L.solc); css('--solo', L.solo)
   css('--solx', L.solx); css('--soly', L.soly)
   css('--solb', L.solo > .9 ? '18px' : '30px')
-  /* las estrellas: solo de noche */
-  const h24 = ((hora % 24) + 24) % 24
   css('--estr', String(clamp(h24 < 5.6 ? 1 : h24 > 20.4 ? 1 : h24 < 6.8 ? (6.8 - h24) / 1.2 : h24 > 19.4 ? (h24 - 19.4) / 1 : 0)))
-
-  /* el monitor: siempre encendido, y de noche pesa mas porque no hay otra luz */
   css('--brillo', String(lerp(.20, .72, nocturno)))
-  /* y su resplandor sobre el visor */
-  R.refl.setAttribute('opacity', String(lerp(.05, .20, nocturno)))
-  css('--refl', '#7FC7FF')
 
-  /* el reloj */
+  /* el reloj. El dia cambia cuando la hora corrida pasa de 24: es la
+     madrugada del dia siguiente, y que el nombre del dia cambie es parte de
+     contar que paso una noche entera. */
   $('#hora').textContent = `${DOS(h24)}:${DOS((h24 % 1) * 60)}`
+  $('#etiqueta-reloj').textContent = DIAS[hora >= 24 ? 3 : 2]
 
-  /* ── el ayudante en su lugar ──
-     `top` esta calculado para que la tabla del escritorio (1150) le corte el
-     torso a la altura de la panza: asi queda sentado sin dibujarle piernas,
-     que no tiene. */
+  /* ── el ayudante en su lugar ── */
   const W = 560
   Object.assign(R.el.style, { width: W + 'px', left: 128 + 'px', top: 498 + 'px' })
 
-  /* el sorbo: en esta prueba, uno cada 6 segundos */
-  const sorbos = []
-  for (let s = 1.2; s < DUR; s += 6) sorbos.push(s)
-  const M = poseMate(t, sorbos)
+  /* el mate */
+  const M = poseMate(t, SORBOS)
   R.brazoMate.setAttribute('transform', `rotate(${M.ang} 205 200)`)
   R.mate.setAttribute('transform', `translate(205 262) rotate(${M.cg})`)
 
-  /* ── el contador ── */
-  $('#cuenta').textContent = String(Math.floor(tramos(t, [[0, 0], [DUR, 128]], E.lin)))
+  /* ── la mirada ──
+     Casi todo el video mira el monitor, que esta a su derecha. Recien en el
+     beat del brindis (19 s) se da vuelta y mira a camara: es la unica vez, y
+     por eso pega. */
+  const aCamara = tramos(t, [[18.6, 0], [19.4, 1], [22.2, 1], [22.8, .5]], E.io)
+  const giro = lerp(9, 0, aCamara)
+  R.cab.setAttribute('transform', `rotate(${giro} 140 176)`)
+  R.mira.setAttribute('transform', `translate(${lerp(12, 0, aCamara)} 0)`)
 
-  /* ── el chat en la pantalla ── */
-  chatear([
-    ['de-ellos', '¿Atienden mañana\na la mañana?'],
-    ['de-el', 'Sí, de 9 a 13.'],
-    ['de-el', '¿Te anoto un turno?'],
-  ])
+  /* el guiño del brindis, con los ojos felices antes */
+  const guino = t >= 19.9 && t < 20.9 ? 1 : 0
+  R.ojosG.setAttribute('opacity', String(guino))
+  R.ojosF.setAttribute('opacity', String(!guino && t >= 19.2 && t < 22.4 ? 1 : 0))
+  R.ojosN.setAttribute('opacity', String(guino || (t >= 19.2 && t < 22.4) ? 0 : 1))
 
-  pintarSub('')
+  /* los tres puntitos de "esta escribiendo", en el segundo beat */
+  R.puntos.setAttribute('opacity', String(t >= 2.6 && t < 5.1 ? 1 : 0))
+  R.bocaQ.setAttribute('opacity', String(t >= 2.6 && t < 5.1 ? 0 : 1))
+
+  /* ── el contador ──
+     Queda en 0 hasta que contesta el primero, y en el timelapse trepa. Los
+     tramos son a proposito desparejos: de noche entran menos mensajes. */
+  const n = tramos(t, [[0, 0], [5.3, 0], [5.7, 1], [9.4, 12], [12, 62], [15, 128], [25, 128]], E.lin)
+  $('#cuenta').textContent = String(Math.floor(n))
+
+  /* ── la pantalla: chat hasta el final, y ahi el panel de pedidos ── */
+  const enPanel = tramos(t, [[14.6, 0], [15.4, 1], [25, 1]], E.io)
+  $('#panel').style.opacity = enPanel
+  $('#chat').style.opacity = 1 - enPanel
+  chatear(chatDe(t))
+
+  /* ── el subtitulo ── */
+  let actual = null
+  for (const b of STORY) if (t >= b.ini) actual = b
+  pintarSub(actual && actual.txt ? actual.txt : '')
+
+  /* ── la placa de cierre ── */
+  const cierre = tramos(t, [[22.1, 0], [22.7, 1], [25, 1]], E.out)
+  $('#cierre').style.opacity = cierre
+  $('#sub-txt').style.opacity = 1 - cierre
 }
 
 /* ══ Arranque ════════════════════════════════════════════════════════════ */
