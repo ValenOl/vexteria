@@ -1,0 +1,1227 @@
+{
+  "1. FC Köln": {
+    "id": "1-fc-koln",
+    "escudo": "dfa",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "AC Milan": {
+    "id": "ac-milan",
+    "escudo": "cch",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Alavés": {
+    "id": "alaves",
+    "escudo": "bgi",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Aldosivi": {
+    "id": "aldosivi",
+    "escudo": "hccd",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Angers": {
+    "id": "angers",
+    "escudo": "ejd",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Argentinos": {
+    "id": "argentinos",
+    "escudo": "ihb",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Argentinos Juniors": {
+    "id": "argentinos-juniors",
+    "escudo": "ihb",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Arsenal": {
+    "id": "arsenal",
+    "escudo": "bae",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "AS Roma": {
+    "id": "as-roma",
+    "escudo": "ccf",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Aston Villa": {
+    "id": "aston-villa",
+    "escudo": "baj",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Atalanta": {
+    "id": "atalanta",
+    "escudo": "cdc",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Athletic": {
+    "id": "athletic",
+    "escudo": "bee",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Athletic Club": {
+    "id": "athletic-club",
+    "escudo": "bee",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Atl. Tucumán": {
+    "id": "atl-tucuman",
+    "escudo": "gbfc",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Atlético": {
+    "id": "atletico",
+    "escudo": "bde",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Atlético de Madrid": {
+    "id": "atletico-de-madrid",
+    "escudo": "bde",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Atlético Tucumán": {
+    "id": "atletico-tucuman",
+    "escudo": "gbfc",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Augsburg": {
+    "id": "augsburg",
+    "escudo": "dfi",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Auxerre": {
+    "id": "auxerre",
+    "escudo": "ehg",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Banfield": {
+    "id": "banfield",
+    "escudo": "ihi",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Barcelona": {
+    "id": "barcelona",
+    "escudo": "bdc",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Barracas": {
+    "id": "barracas",
+    "escudo": "jafb",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Barracas Central": {
+    "id": "barracas-central",
+    "escudo": "jafb",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Bayer Leverkusen": {
+    "id": "bayer-leverkusen",
+    "escudo": "ddd",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Bayern": {
+    "id": "bayern",
+    "escudo": "ddb",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Bayern Munich": {
+    "id": "bayern-munich",
+    "escudo": "ddb",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Belgrano": {
+    "id": "belgrano",
+    "escudo": "fhid",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Betis": {
+    "id": "betis",
+    "escudo": "beg",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Boca Jrs.": {
+    "id": "boca-jrs",
+    "escudo": "igg",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Boca Juniors": {
+    "id": "boca-juniors",
+    "escudo": "igg",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Bologna": {
+    "id": "bologna",
+    "escudo": "cef",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Borussia Dortmund": {
+    "id": "borussia-dortmund",
+    "escudo": "deb",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Borussia Mönchengladbach": {
+    "id": "borussia-monchengladbach",
+    "escudo": "dej",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Bournemouth": {
+    "id": "bournemouth",
+    "escudo": "fa",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Brentford": {
+    "id": "brentford",
+    "escudo": "gd",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Brest": {
+    "id": "brest",
+    "escudo": "fde",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Brighton": {
+    "id": "brighton",
+    "escudo": "di",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Cagliari": {
+    "id": "cagliari",
+    "escudo": "ced",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Celta": {
+    "id": "celta",
+    "escudo": "bfi",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Celta de Vigo": {
+    "id": "celta-de-vigo",
+    "escudo": "bfi",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Central": {
+    "id": "central",
+    "escudo": "ihf",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Central Córdoba": {
+    "id": "central-cordoba",
+    "escudo": "beafh",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Central Córdoba SdE": {
+    "id": "central-cordoba-sde",
+    "escudo": "beafh",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Chelsea": {
+    "id": "chelsea",
+    "escudo": "bag",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Como": {
+    "id": "como",
+    "escudo": "gbbh",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Coventry": {
+    "id": "coventry",
+    "escudo": "ce",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Crystal Palace": {
+    "id": "crystal-palace",
+    "escudo": "ba",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Defensa": {
+    "id": "defensa",
+    "escudo": "hcbh",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Defensa y Justicia": {
+    "id": "defensa-y-justicia",
+    "escudo": "hcbh",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Deportivo": {
+    "id": "deportivo",
+    "escudo": "bei",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Deportivo Riestra": {
+    "id": "deportivo-riestra",
+    "escudo": "bbjea",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Dortmund": {
+    "id": "dortmund",
+    "escudo": "deb",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Eintracht": {
+    "id": "eintracht",
+    "escudo": "ddh",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Eintracht Frankfurt": {
+    "id": "eintracht-frankfurt",
+    "escudo": "ddh",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Elche CF": {
+    "id": "elche-cf",
+    "escudo": "bfg",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Elversberg": {
+    "id": "elversberg",
+    "escudo": "ebi",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Espanyol": {
+    "id": "espanyol",
+    "escudo": "bdg",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Estrasburgo": {
+    "id": "estrasburgo",
+    "escudo": "ehj",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Estudiantes": {
+    "id": "estudiantes",
+    "escudo": "igh",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Estudiantes de La Plata": {
+    "id": "estudiantes-de-la-plata",
+    "escudo": "igh",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Estudiantes RC": {
+    "id": "estudiantes-rc",
+    "escudo": "bheaf",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Everton": {
+    "id": "everton",
+    "escudo": "bah",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "FC Augsburg": {
+    "id": "fc-augsburg",
+    "escudo": "dfi",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "FC Barcelona": {
+    "id": "fc-barcelona",
+    "escudo": "bdc",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Fiorentina": {
+    "id": "fiorentina",
+    "escudo": "cci",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Forest": {
+    "id": "forest",
+    "escudo": "cj",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Friburgo": {
+    "id": "friburgo",
+    "escudo": "dfe",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Frosinone": {
+    "id": "frosinone",
+    "escudo": "cfe",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Fulham": {
+    "id": "fulham",
+    "escudo": "bca",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Genoa": {
+    "id": "genoa",
+    "escudo": "cdb",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Getafe": {
+    "id": "getafe",
+    "escudo": "bea",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Getafe CF": {
+    "id": "getafe-cf",
+    "escudo": "bea",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Gimnasia": {
+    "id": "gimnasia",
+    "escudo": "iia",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Gimnasia (M)": {
+    "id": "gimnasia-m",
+    "escudo": "bbjbf",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Gimnasia de Mendoza": {
+    "id": "gimnasia-de-mendoza",
+    "escudo": "bbjbf",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Gimnasia La Plata": {
+    "id": "gimnasia-la-plata",
+    "escudo": "iia",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Gladbach": {
+    "id": "gladbach",
+    "escudo": "dej",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Hamburgo SV": {
+    "id": "hamburgo-sv",
+    "escudo": "dde",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Hoffenheim": {
+    "id": "hoffenheim",
+    "escudo": "dfb",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Hull City": {
+    "id": "hull-city",
+    "escudo": "bb",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Huracán": {
+    "id": "huracan",
+    "escudo": "iie",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Independiente": {
+    "id": "independiente",
+    "escudo": "ihe",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Independiente Riv.": {
+    "id": "independiente-riv",
+    "escudo": "hcch",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Independiente Rivadavia": {
+    "id": "independiente-rivadavia",
+    "escudo": "hcch",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Instituto": {
+    "id": "instituto",
+    "escudo": "hchc",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Inter": {
+    "id": "inter",
+    "escudo": "cce",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Inter Milan": {
+    "id": "inter-milan",
+    "escudo": "cce",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Ipswich": {
+    "id": "ipswich",
+    "escudo": "j",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Juventus": {
+    "id": "juventus",
+    "escudo": "ccg",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Köln": {
+    "id": "koln",
+    "escudo": "dfa",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Lanús": {
+    "id": "lanus",
+    "escudo": "igj",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Lazio": {
+    "id": "lazio",
+    "escudo": "cdg",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Le Havre": {
+    "id": "le-havre",
+    "escudo": "eif",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Le Mans": {
+    "id": "le-mans",
+    "escudo": "egi",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Lecce": {
+    "id": "lecce",
+    "escudo": "ceg",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Leeds": {
+    "id": "leeds",
+    "escudo": "dg",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Leeds United": {
+    "id": "leeds-united",
+    "escudo": "dg",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Lens": {
+    "id": "lens",
+    "escudo": "eib",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Levante UD": {
+    "id": "levante-ud",
+    "escudo": "bfa",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Leverkusen": {
+    "id": "leverkusen",
+    "escudo": "ddd",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Lille": {
+    "id": "lille",
+    "escudo": "ehi",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Liverpool": {
+    "id": "liverpool",
+    "escudo": "bai",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Lorient": {
+    "id": "lorient",
+    "escudo": "ehc",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Lyon": {
+    "id": "lyon",
+    "escudo": "egf",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Mainz": {
+    "id": "mainz",
+    "escudo": "dfc",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Mainz 05": {
+    "id": "mainz-05",
+    "escudo": "dfc",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Málaga CF": {
+    "id": "malaga-cf",
+    "escudo": "bfc",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Man City": {
+    "id": "man-city",
+    "escudo": "bba",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Man Utd": {
+    "id": "man-utd",
+    "escudo": "baf",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Manchester City": {
+    "id": "manchester-city",
+    "escudo": "bba",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Manchester United": {
+    "id": "manchester-united",
+    "escudo": "baf",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Marsella": {
+    "id": "marsella",
+    "escudo": "egj",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Monaco": {
+    "id": "monaco",
+    "escudo": "ehb",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Monza": {
+    "id": "monza",
+    "escudo": "cjd",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Napoli": {
+    "id": "napoli",
+    "escudo": "cde",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Newcastle United": {
+    "id": "newcastle-united",
+    "escudo": "bbg",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Newcastle Utd": {
+    "id": "newcastle-utd",
+    "escudo": "bbg",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Newell's": {
+    "id": "newell-s",
+    "escudo": "ihh",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Newell's Old Boys": {
+    "id": "newell-s-old-boys",
+    "escudo": "ihh",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Niza": {
+    "id": "niza",
+    "escudo": "eha",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Nottingham Forest": {
+    "id": "nottingham-forest",
+    "escudo": "cj",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Olympique Marsella": {
+    "id": "olympique-marsella",
+    "escudo": "egj",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Osasuna": {
+    "id": "osasuna",
+    "escudo": "bed",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Palace": {
+    "id": "palace",
+    "escudo": "ba",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Paris FC": {
+    "id": "paris-fc",
+    "escudo": "gahf",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Parma": {
+    "id": "parma",
+    "escudo": "ceb",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Platense": {
+    "id": "platense",
+    "escudo": "hcah",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "PSG": {
+    "id": "psg",
+    "escudo": "eia",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Racing": {
+    "id": "racing",
+    "escudo": "ihg",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Racing Club": {
+    "id": "racing-club",
+    "escudo": "ihg",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Racing de Santander": {
+    "id": "racing-de-santander",
+    "escudo": "bdh",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Rayo": {
+    "id": "rayo",
+    "escudo": "bhe",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Rayo Vallecano": {
+    "id": "rayo-vallecano",
+    "escudo": "bhe",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "RB Leipzig": {
+    "id": "rb-leipzig",
+    "escudo": "hbhb",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "RC Deportivo": {
+    "id": "rc-deportivo",
+    "escudo": "bei",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "RCD Espanyol": {
+    "id": "rcd-espanyol",
+    "escudo": "bdg",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Real Betis": {
+    "id": "real-betis",
+    "escudo": "beg",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Real Madrid": {
+    "id": "real-madrid",
+    "escudo": "bdb",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Real Sociedad": {
+    "id": "real-sociedad",
+    "escudo": "bfe",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Rennes": {
+    "id": "rennes",
+    "escudo": "ehh",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Riestra": {
+    "id": "riestra",
+    "escudo": "bbjea",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "River": {
+    "id": "river",
+    "escudo": "igi",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "River Plate": {
+    "id": "river-plate",
+    "escudo": "igi",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Rosario Central": {
+    "id": "rosario-central",
+    "escudo": "ihf",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "San Lorenzo": {
+    "id": "san-lorenzo",
+    "escudo": "igf",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Sarmiento": {
+    "id": "sarmiento",
+    "escudo": "hbbh",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Sarmiento Junín": {
+    "id": "sarmiento-junin",
+    "escudo": "hbbh",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Sassuolo": {
+    "id": "sassuolo",
+    "escudo": "cgg",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "SC Paderborn": {
+    "id": "sc-paderborn",
+    "escudo": "dgg",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "SC Paderborn 07": {
+    "id": "sc-paderborn-07",
+    "escudo": "dgg",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Schalke 04": {
+    "id": "schalke-04",
+    "escudo": "ddf",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Sevilla": {
+    "id": "sevilla",
+    "escudo": "bdf",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Sevilla FC": {
+    "id": "sevilla-fc",
+    "escudo": "bdf",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Stuttgart": {
+    "id": "stuttgart",
+    "escudo": "ddi",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Sunderland": {
+    "id": "sunderland",
+    "escudo": "bbh",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "SV 07 Elversberg": {
+    "id": "sv-07-elversberg",
+    "escudo": "ebi",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Talleres": {
+    "id": "talleres",
+    "escudo": "jche",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Talleres de Córdoba": {
+    "id": "talleres-de-cordoba",
+    "escudo": "jche",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Tigre": {
+    "id": "tigre",
+    "escudo": "iid",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Torino": {
+    "id": "torino",
+    "escudo": "cdf",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Tottenham": {
+    "id": "tottenham",
+    "escudo": "bbe",
+    "ligas": [
+      "premier"
+    ]
+  },
+  "Toulouse": {
+    "id": "toulouse",
+    "escudo": "eic",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Troyes": {
+    "id": "troyes",
+    "escudo": "eii",
+    "ligas": [
+      "ligue1"
+    ]
+  },
+  "Udinese": {
+    "id": "udinese",
+    "escudo": "ccj",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Unión": {
+    "id": "union",
+    "escudo": "hcag",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Union Berlin": {
+    "id": "union-berlin",
+    "escudo": "djc",
+    "ligas": [
+      "bundesliga"
+    ]
+  },
+  "Unión de Santa Fe": {
+    "id": "union-de-santa-fe",
+    "escudo": "hcag",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Valencia": {
+    "id": "valencia",
+    "escudo": "bdj",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Valencia CF": {
+    "id": "valencia-cf",
+    "escudo": "bdj",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Vélez": {
+    "id": "velez",
+    "escudo": "ihc",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Vélez Sarsfield": {
+    "id": "velez-sarsfield",
+    "escudo": "ihc",
+    "ligas": [
+      "argentina"
+    ]
+  },
+  "Venezia": {
+    "id": "venezia",
+    "escudo": "dai",
+    "ligas": [
+      "seriea"
+    ]
+  },
+  "Villarreal": {
+    "id": "villarreal",
+    "escudo": "bdd",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Villarreal CF": {
+    "id": "villarreal-cf",
+    "escudo": "bdd",
+    "ligas": [
+      "laliga"
+    ]
+  },
+  "Werder Bremen": {
+    "id": "werder-bremen",
+    "escudo": "ddc",
+    "ligas": [
+      "bundesliga"
+    ]
+  }
+}
