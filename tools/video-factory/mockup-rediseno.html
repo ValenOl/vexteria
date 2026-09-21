@@ -149,57 +149,52 @@
   .pf .b { display: flex; align-items: center; gap: 12px; }
   .pf .h { font: 800 23px/1 system-ui; color: var(--gris); text-align: center; }
 
-  /* ── EL ROBOT ──────────────────────────────────────────────────────────
-     Grande en la intro y en el cierre, donde no compite con ningún dato.
-     Chico y AL BORDE DE LA BANDA en las pantallas de datos, nunca abajo del
-     78%: ahí lo tapa la interfaz de TikTok. En el diseño viejo el robot se
-     comía el 40% de la pantalla en TODAS las placas, y su globo repetía lo
-     que el dato ya decía. */
-  /* el robot de cabecera: en línea, chico, presente en TODAS las pantallas de
-     datos y sin pisar ni un número. Antes iba absoluto abajo a la derecha y
-     tapaba los puntos de los últimos de la tabla. */
-  .cab .robot { position: relative; width: 78px; margin-left: 6px; flex: none; }
-  .cab .robot .cabeza { width: 78px; height: 78px; border-radius: 24px; }
-  .cab .robot .visor { width: 58px; height: 58px; border-radius: 17px; gap: 9px; }
-  .cab .robot .ojo { width: 14px; height: 14px; }
-  .cab .robot .cuerpo { width: 50px; height: 27px; border-radius: 0 0 24px 24px; margin: -3px auto 0; }
-  .cab .robot .gorra { width: 70px; height: 22px; top: -11px; border-radius: 28px 28px 6px 6px; border-width: 2px; }
+  /* ── EL AYUDANTE ───────────────────────────────────────────────────────
+     El robot de verdad, copiado de futbol-fecha.html (que a su vez lo copió
+     de ayudante-en-accion.html). Antes acá había un robot dibujado con divs y
+     border-radius: servía para ver el tamaño y la posición, no para decidir.
 
-  .robot { position: absolute; width: 132px; z-index: 5; }
-  .robot .cabeza { position: relative; width: 132px; height: 132px; background: #fff;
-    border-radius: 38px; display: grid; place-items: center; box-shadow: 0 16px 44px #000a; }
-  .robot .visor { width: 100px; height: 100px; background: #0D1117; border-radius: 27px;
-    display: flex; align-items: center; justify-content: center; gap: 14px; }
-  .robot .ojo { width: 23px; height: 23px; border-radius: 50%; background: #5EE7FF;
-    box-shadow: 0 0 20px #5EE7FFaa; }
-  .robot .cuerpo { width: 84px; height: 46px; background: #fff; border-radius: 0 0 40px 40px;
-    margin: -5px auto 0; box-shadow: 0 12px 26px #0007; }
+     Una sola diferencia con el original: las animaciones van CORRIENDO. En la
+     pieza están en `paused` porque render.mjs las maneja cuadro a cuadro con
+     la variable --t. Acá corren para poder verlo moverse en el navegador.
 
-  .robot.grande { width: 250px; }
-  .robot.grande .cabeza { width: 250px; height: 250px; border-radius: 70px; }
-  .robot.grande .visor { width: 190px; height: 190px; border-radius: 50px; gap: 26px; }
-  .robot.grande .ojo { width: 43px; height: 43px; }
-  .robot.grande .cuerpo { width: 158px; height: 86px; border-radius: 0 0 74px 74px; }
+     Grande en la intro y el cierre, donde no hay dato que compita. Chico y en
+     la cabecera en las pantallas de datos: está en todas, se le ve el país, y
+     no tapa un solo número. */
+  .ayu {
+    --piel-a:#FFFFFF; --piel-b:#CFD9E6;
+    --visor-a:#1A212B; --visor-b:#0A0F16;
+    --luz:#6FE9FF;
+    position: relative; display: block; width: 260px; aspect-ratio: 280/350;
+  }
+  .ayu svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .ayu .todo {
+    transform-origin: 50% 78%;
+    animation: ayuFlota 3.4s cubic-bezier(.45,0,.55,1) infinite,
+               ayuLadea 5.7s cubic-bezier(.45,0,.55,1) infinite;
+  }
+  @keyframes ayuFlota { 0%,100% { translate: 0 0 } 50% { translate: 0 -12px } }
+  @keyframes ayuLadea { 0%,100% { rotate: -2.2deg } 50% { rotate: 2.2deg } }
+  .ayu .cabeza {
+    transform-box: fill-box; transform-origin: 50% 92%;
+    animation: ayuCabeza 5.7s cubic-bezier(.45,0,.55,1) infinite;
+    animation-delay: -.28s;
+  }
+  @keyframes ayuCabeza { 0%,100% { rotate: 2deg } 50% { rotate: -2deg } }
+  .ayu .brazo {
+    transform-box: fill-box; transform-origin: 50% 8%;
+    animation: ayuBrazo 3.4s cubic-bezier(.45,0,.55,1) infinite;
+    animation-delay: -.34s;
+  }
+  @keyframes ayuBrazo { 0%,100% { rotate: -4deg } 50% { rotate: 4deg } }
 
-  /* La caracterización por país: una gorra con la bandera. Es lo único que
-     cambia entre ligas, así que se agrega una clase y listo. */
-  .gorra { position: absolute; left: 50%; top: -19px; transform: translateX(-50%) rotate(-7deg);
-    width: 118px; height: 36px; border-radius: 46px 46px 9px 9px; border: 3px solid #0007;
-    overflow: hidden; }
-  .grande .gorra { width: 222px; height: 66px; top: -34px; border-radius: 86px 86px 16px 16px; }
-  /* Inglaterra: cruz de San Jorge, roja sobre blanco. NO la Union Jack. */
-  .gorra.inglaterra { background: #fff; }
-  .gorra.inglaterra::before, .gorra.inglaterra::after { content: ""; position: absolute; background: #CE1124; }
-  .gorra.inglaterra::before { left: 50%; top: 0; bottom: 0; width: 16%; transform: translateX(-50%); }
-  .gorra.inglaterra::after { top: 50%; left: 0; right: 0; height: 26%; transform: translateY(-50%); }
-  .gorra.espana    { background: linear-gradient(180deg,#AA151B 0 25%,#F1BF00 25% 75%,#AA151B 75%); }
-  .gorra.italia    { background: linear-gradient(90deg,#008C45 0 33%,#F4F5F0 33% 66%,#CD212A 66%); }
-  .gorra.alemania  { background: linear-gradient(180deg,#000 0 33%,#DD0000 33% 66%,#FFCE00 66%); }
-  .gorra.francia   { background: linear-gradient(90deg,#0055A4 0 33%,#fff 33% 66%,#EF4135 66%); }
-  .gorra.argentina { background: linear-gradient(180deg,#74ACDF 0 33%,#fff 33% 66%,#74ACDF 66%); }
+  /* El de la cabecera: chico y en línea. El margen negativo es chico a
+     propósito: con -14px el ala del bombín se subía arriba del 12% y quedaba
+     debajo del buscador de TikTok. */
+  .cab .ayu { width: 104px; margin: -2px 0 0 4px; flex: none; }
+  .intro .ayu { width: 260px; margin-top: 44px; }
 
-  .etiq { position: absolute; left: 50%; bottom: -42px; transform: translateX(-50%);
-    font: 800 21px/1 monospace; color: var(--gris); white-space: nowrap; }
+  .etiq { font: 800 21px/1 monospace; color: var(--gris); margin-top: 10px; text-align: center; }
 
   .marca { position: absolute; right: 56px; bottom: 29.5%; text-align: right;
     font: 700 26px/1.35 system-ui; color: var(--gris); z-index: 5; }
@@ -219,12 +214,8 @@
     <h1>PREMIER<br>LEAGUE</h1>
     <div class="seg">EN 60 SEGUNDOS</div>
     <div class="que">Los 10 resultados, la tabla,<br>los goleadores y la que viene</div>
-  </div>
-  <div class="robot grande" style="left:50%;bottom:13%;transform:translateX(-50%)">
-    <div class="cabeza"><div class="gorra inglaterra"></div>
-      <div class="visor"><div class="ojo"></div><div class="ojo"></div></div></div>
-    <div class="cuerpo"></div>
-    <div class="etiq">acá va la caracterización del país</div>
+    <div class="ayu" data-pais="ingles"></div>
+    <div class="etiq">el ayudante real, con el sombrero del país</div>
   </div>
 </div>
 
@@ -239,11 +230,7 @@
   <div class="banda">
     <div class="cab">
       <img src="ligas/premier.png" alt="">
-      <div class="robot">
-        <div class="cabeza"><div class="gorra inglaterra"></div>
-          <div class="visor"><div class="ojo"></div><div class="ojo"></div></div></div>
-        <div class="cuerpo"></div>
-      </div>
+      <div class="ayu" data-pais="ingles"></div>
       <div class="t">FECHA 5</div>
       <div class="m">DOM 20/09<b>PREMIER LEAGUE</b></div>
     </div>
@@ -295,11 +282,7 @@
   <div class="banda">
     <div class="cab">
       <img src="ligas/premier.png" alt="">
-      <div class="robot">
-        <div class="cabeza"><div class="gorra inglaterra"></div>
-          <div class="visor"><div class="ojo"></div><div class="ojo"></div></div></div>
-        <div class="cuerpo"></div>
-      </div>
+      <div class="ayu" data-pais="ingles"></div>
       <div class="t">LA TABLA</div>
       <div class="m">FECHA 5<b>de 38</b></div>
     </div>
@@ -333,11 +316,7 @@
   <div class="banda">
     <div class="cab">
       <img src="ligas/premier.png" alt="">
-      <div class="robot">
-        <div class="cabeza"><div class="gorra inglaterra"></div>
-          <div class="visor"><div class="ojo"></div><div class="ojo"></div></div></div>
-        <div class="cuerpo"></div>
-      </div>
+      <div class="ayu" data-pais="ingles"></div>
       <div class="t">GOLEADORES</div>
       <div class="m">PREMIER LEAGUE<b>FECHA 5</b></div>
     </div>
@@ -378,11 +357,7 @@
   <div class="banda">
     <div class="cab">
       <img src="ligas/premier.png" alt="">
-      <div class="robot">
-        <div class="cabeza"><div class="gorra inglaterra"></div>
-          <div class="visor"><div class="ojo"></div><div class="ojo"></div></div></div>
-        <div class="cuerpo"></div>
-      </div>
+      <div class="ayu" data-pais="ingles"></div>
       <div class="t">LA QUE VIENE</div>
       <div class="m">PREMIER LEAGUE<b>FECHA 6</b></div>
     </div>
@@ -403,3 +378,123 @@
   </div>
   <div class="marca">seguime y te paso la próxima<b>Vexter IA</b></div>
 </div>
+
+<script>
+/* ══ EL AYUDANTE ═══════════════════════════════════════════════════════════
+   El dibujo va copiado tal cual de futbol-fecha.html. En la maqueta se repite
+   a propósito: es una maqueta y se tira. Cuando esto pase a la pieza, el
+   ayudante ya está ahí y no hay que copiar nada.
+
+   Los ids de los gradientes se renumeran por instancia (`u`), si no la
+   segunda copia toma los del primero y sale gris. */
+let nSvg = 0
+const DIBUJO = () => { const u = 'a' + (++nSvg); return `
+<svg viewBox="0 0 280 350" aria-hidden="true">
+  <defs>
+    <linearGradient id="ayu-piel" x1="0" y1="0" x2=".22" y2="1">
+      <stop offset="0%" stop-color="var(--piel-a)"/><stop offset="58%" stop-color="var(--piel-a)"/>
+      <stop offset="100%" stop-color="var(--piel-b)"/></linearGradient>
+    <linearGradient id="ayu-visor" x1="0" y1="0" x2=".3" y2="1">
+      <stop offset="0%" stop-color="var(--visor-a)"/><stop offset="100%" stop-color="var(--visor-b)"/></linearGradient>
+    <radialGradient id="ayu-sombra">
+      <stop offset="0%" stop-color="#000" stop-opacity=".85"/><stop offset="58%" stop-color="#000" stop-opacity=".40"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <filter id="ayu-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="4.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="ayu-blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <ellipse class="sombra" cx="140" cy="318" rx="74" ry="13" fill="url(#ayu-sombra)" filter="url(#ayu-blur)"/>
+  <g class="todo">
+    <g class="brazo-js izq"><rect class="brazo izq" x="62" y="196" width="25" height="64" rx="12.5" fill="url(#ayu-piel)"/></g>
+    <g class="brazo-js der"><rect class="brazo der" x="193" y="196" width="25" height="64" rx="12.5" fill="url(#ayu-piel)"/></g>
+    <path d="M140 166 c 30 0 47 11 49 34 l 5 58 c 3 25 -21 38 -54 38 s -57 -13 -54 -38 l 5 -58 c 2 -23 19 -34 49 -34 z" fill="url(#ayu-piel)"/>
+    <rect x="123" y="226" width="34" height="7" rx="3.5" fill="var(--luz)" fill-opacity=".6"/>
+    <g class="cabeza-js"><g class="cabeza">
+      <rect x="44" y="8" width="192" height="176" rx="58" fill="url(#ayu-piel)"/>
+      <path d="M102 10 h 76" fill="none" stroke="#FFF" stroke-opacity=".95" stroke-width="3"/>
+      <rect x="62" y="30" width="156" height="128" rx="46" fill="url(#ayu-visor)"/>
+      <g class="mirada"><g class="mira-js"><g filter="url(#ayu-glow)">
+        <g class="ojos-n">
+          <g class="ojo"><circle cx="112" cy="86" r="21" fill="var(--luz)"/><circle cx="105" cy="79" r="6.5" fill="#FFF" fill-opacity=".92"/></g>
+          <g class="ojo"><circle cx="168" cy="86" r="21" fill="var(--luz)"/><circle cx="161" cy="79" r="6.5" fill="#FFF" fill-opacity=".92"/></g>
+        </g>
+        <path class="boca-quieta" d="M103 124 q 37 26 74 0" fill="none" stroke="var(--luz)" stroke-width="11" stroke-linecap="round"/>
+      </g></g></g>
+      <path d="M76 50 q 14 -14 38 -16 l 0 9 q -20 2 -31 14 z" fill="#FFF" fill-opacity=".06"/>
+    </g></g>
+  </g>
+</svg>`.replace(/ayu-(piel|visor|sombra|glow|blur)/g, (m) => m + '-' + u) }
+
+/* ══ LOS SOMBREROS ═════════════════════════════════════════════════════════
+   Se cuelgan DENTRO del grupo `.cabeza`, así acompañan la inclinación y el
+   flote sin tocar el dibujo. El ayudante no se rediseña: esto es ropa.
+
+   Alemán, español e italiano ya existían en futbol-fecha.html y van igual.
+   Inglés y francés son nuevos: la Premier y la Ligue 1 salían con el robot
+   pelado (`vestuario: null`). */
+const SOMBREROS = {
+  /* tirolés */
+  aleman: `<g class="sombrero">
+    <ellipse cx="140" cy="16" rx="128" ry="26" fill="#1F5B3A"/>
+    <ellipse cx="140" cy="10" rx="128" ry="24" fill="#2E7D52"/>
+    <path d="M78 12 C86 -58 194 -58 202 12 Z" fill="#2E7D52"/>
+    <rect x="82" y="-10" width="116" height="18" rx="4" fill="#B3121A"/>
+    <rect x="82" y="-10" width="116" height="6" rx="3" fill="#F5C518" fill-opacity=".85"/>
+    <path d="M196 -6 C214 -30 214 -52 200 -62 C206 -44 200 -24 190 -8 Z" fill="#F7F3E8"/></g>`,
+  /* cordobés: ala ancha y copa chata */
+  espanol: `<g class="sombrero">
+    <ellipse cx="140" cy="14" rx="136" ry="24" fill="#111114"/>
+    <ellipse cx="140" cy="8" rx="136" ry="22" fill="#1E1E24"/>
+    <rect x="92" y="-46" width="96" height="56" rx="10" fill="#1E1E24"/>
+    <rect x="92" y="-4" width="96" height="14" rx="5" fill="#C2101C"/>
+    <ellipse cx="140" cy="-46" rx="48" ry="9" fill="#2A2A32"/></g>`,
+  /* canotier de gondolero */
+  italiano: `<g class="sombrero">
+    <ellipse cx="140" cy="14" rx="126" ry="24" fill="#C79A4B"/>
+    <ellipse cx="140" cy="8" rx="126" ry="22" fill="#E8C572"/>
+    <rect x="96" y="-34" width="88" height="44" rx="8" fill="#F0D79B"/>
+    <rect x="96" y="-14" width="88" height="16" rx="4" fill="#C2101C"/>
+    <ellipse cx="140" cy="-34" rx="44" ry="8" fill="#F7E6BE"/></g>`,
+  /* NUEVO · bombín inglés: ala fina que se curva y copa redonda */
+  ingles: `<g class="sombrero">
+    <path d="M12 16 q128 30 256 0 q-24 20 -128 20 T12 16 z" fill="#101014"/>
+    <ellipse cx="140" cy="14" rx="124" ry="20" fill="#1C1C22"/>
+    <path d="M84 16 C84 -52 196 -52 196 16 Z" fill="#22222A"/>
+    <path d="M86 6 q54 16 108 0 l0 12 q-54 16 -108 0 z" fill="#0C0C10"/>
+    <ellipse cx="140" cy="-34" rx="56" ry="16" fill="#2A2A33"/></g>`,
+  /* NUEVO · boina francesa: ladeada, con el rabito arriba */
+  frances: `<g class="sombrero">
+    <ellipse cx="136" cy="6" rx="112" ry="34" fill="#16244F"/>
+    <ellipse cx="130" cy="-6" rx="104" ry="30" fill="#22397F"/>
+    <ellipse cx="112" cy="-14" rx="62" ry="18" fill="#2B4795" fill-opacity=".85"/>
+    <rect x="30" y="2" width="64" height="13" rx="6" fill="#C2101C"/>
+    <circle cx="134" cy="-34" r="9" fill="#16244F"/></g>`,
+}
+
+/* la camiseta argentina se dibuja sobre el TORSO, recortada con su silueta */
+const TORSO = 'M140 166 c 30 0 47 11 49 34 l 5 58 c 3 25 -21 38 -54 38 s -57 -13 -54 -38 l 5 -58 c 2 -23 19 -34 49 -34 z'
+const CAMISETAS = {
+  argentino: (u) => {
+    const tonos = ['#FFFFFF','#9BD7F2','#FFFFFF','#6FC5EC','#FFFFFF','#8FD0F0','#FFFFFF']
+    const franjas = tonos.map((c,i) => `<rect x="${84+i*16}" y="150" width="16" height="170" fill="${c}"/>`).join('')
+    const estrella = (x) => `<path transform="translate(${x} 183) scale(.95)" fill="#F2CE5B"
+      d="M0 -10 L2.9 -3.1 L10.4 -2.4 L4.7 2.5 L6.4 9.8 L0 6 L-6.4 9.8 L-4.7 2.5 L-10.4 -2.4 L-2.9 -3.1 Z"/>`
+    return `<g class="camiseta"><clipPath id="torso-${u}"><path d="${TORSO}"/></clipPath>
+      <g clip-path="url(#torso-${u})">${franjas}<rect x="84" y="150" width="112" height="170" fill="#0A0F16" fill-opacity=".06"/></g>
+      <path d="${TORSO}" fill="none" stroke="#E8C24A" stroke-width="3" stroke-opacity=".9"/>
+      ${estrella(118)}${estrella(140)}${estrella(162)}</g>`
+  },
+}
+
+for (const caja of document.querySelectorAll('.ayu')) {
+  caja.innerHTML = DIBUJO()
+  const pais = caja.dataset.pais
+  const u = Math.random().toString(36).slice(2, 7)
+  const cabezaJs = caja.querySelector('.cabeza-js')
+  if (CAMISETAS[pais] && cabezaJs) cabezaJs.insertAdjacentHTML('beforebegin', CAMISETAS[pais](u))
+  const cabeza = caja.querySelector('.cabeza')
+  if (SOMBREROS[pais] && cabeza) cabeza.insertAdjacentHTML('beforeend', SOMBREROS[pais])
+}
+</script>
