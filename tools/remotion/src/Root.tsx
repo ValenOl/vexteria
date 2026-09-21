@@ -4,6 +4,7 @@ import { DUR_FILM, Film } from './Film'
 import { DUR_FICHA, Ficha } from './Ficha'
 import { DUR_TRIO, Trio } from './Trio'
 import { DUR_ELEGI, ElegiUno } from './ElegiUno'
+import { DUR_24, Veinticuatro } from './Veinticuatro'
 
 export const Root = () => (
   <>
@@ -19,6 +20,10 @@ export const Root = () => (
     <Composition id="trio" component={Trio} durationInFrames={Math.round(DUR_TRIO * 30)} fps={30} width={1080} height={1350} />
     {/* TikTok, contenido general: el robot solo conduce. */}
     <Composition id="elegi-uno" component={ElegiUno} durationInFrames={DUR_ELEGI * 30} fps={30} width={1080} height={1920} />
+    {/* "Vexter contesta las 24hs": el reloj del celular cuenta el paso del
+        tiempo y el chat del gimnasio muestra la capacidad real. Las dos mudas. */}
+    <Composition id="veinticuatro" component={Veinticuatro} durationInFrames={DUR_24 * 30} fps={30} width={1080} height={1350} />
+    <Composition id="veinticuatro-story" component={Veinticuatro} durationInFrames={DUR_24 * 30} fps={30} width={1080} height={1920} />
     <Composition id="ficha" component={Ficha} durationInFrames={Math.round(DUR_FICHA * 30)} fps={30} width={1080} height={1350} />
   </>
 )
