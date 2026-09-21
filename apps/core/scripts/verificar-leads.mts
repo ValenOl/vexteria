@@ -18,7 +18,8 @@ check('web + 5/día = tibio', scoreLead({ tieneWeb: true, volumenConsultas: '5 p
 
 console.log('\n— saveLead idempotente —')
 const db = getDb()
-const [t] = await db.execute<{ id: string }>(sql`select id from tenants where slug = 'vexteria'`).then(r => r.rows)
+/* postgres-js devuelve el array directo, sin `.rows` (decisión O). */
+const [t] = await db.execute<{ id: string }>(sql`select id from tenants where slug = 'vexteria'`)
 const sid = crypto.randomUUID()
 const input = { tenantId: t!.id, sessionId: sid, rubro: 'test', volumenConsultas: '10 por día', tieneWeb: true, nombre: 'Test', contacto: 'test@test.com' }
 
@@ -27,7 +28,7 @@ check('primera vez inserta', a.inserted, true)
 const b = await saveLead({ ...input, nombre: 'Test Actualizado' }, 'tibio')
 check('segunda vez NO inserta', b.inserted, false)
 
-const filas = await db.execute<{ n: number; nombre: string }>(sql`select count(*)::int as n, max(nombre) as nombre from leads where session_id = ${sid}`).then(r => r.rows[0]!)
+const filas = await db.execute<{ n: number; nombre: string }>(sql`select count(*)::int as n, max(nombre) as nombre from leads where session_id = ${sid}`).then(r => r[0]!)
 check('quedó UNA sola fila', filas.n, 1)
 check('los datos se actualizaron', filas.nombre, 'Test Actualizado')
 

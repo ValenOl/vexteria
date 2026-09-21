@@ -38,7 +38,9 @@ export async function getOrCreateConversation(
     RETURNING id, (xmax = 0) AS inserted
   `)
 
-  const row = result.rows[0]
+  /* postgres-js devuelve el array directo; neon-http devolvía { rows }.
+     Ver `packages/db/src/index.ts` (decisión O, 2026-09-21). */
+  const row = result[0]
   if (!row) throw new Error('No se pudo crear la conversación')
   return { id: row.id, isNew: row.inserted }
 }

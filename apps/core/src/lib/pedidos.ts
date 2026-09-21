@@ -47,5 +47,6 @@ export async function savePedido(input: PedidoInput): Promise<{ inserted: boolea
     RETURNING (xmax = 0) AS inserted
   `)
 
-  return { inserted: result.rows[0]?.inserted ?? false }
+  /* postgres-js devuelve el array directo, sin `.rows` (decisión O). */
+  return { inserted: result[0]?.inserted ?? false }
 }

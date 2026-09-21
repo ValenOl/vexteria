@@ -469,7 +469,10 @@ adminRoute.get('/', async (c) => {
     )
     .join('')
 
-  const filasOrigen = porOrigen.rows
+  /* postgres-js devuelve el array directo, sin `.rows` (decisión O). El tipo
+     de `o` sale del genérico de `db.execute<...>`, así que no hace falta
+     anotarlo a mano. */
+  const filasOrigen = porOrigen
     .map((o) => {
       const conv = o.charlas > 0 ? (o.leads / o.charlas) * 100 : 0
       return `<tr><td>${esc(o.origen)}</td><td class="n">${o.charlas}</td>

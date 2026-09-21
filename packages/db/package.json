@@ -22,13 +22,13 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.0.1",
-    "drizzle-orm": "^0.44.5"
+    "drizzle-orm": "^0.44.5",
+    "postgres": "^3.4.9"
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.4",
-    "typescript": "^5.9.3",
-    "tsx": "^4.20.5"
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.3"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

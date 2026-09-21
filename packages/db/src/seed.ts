@@ -1,5 +1,5 @@
-import { neon } from '@neondatabase/serverless'
-import { drizzle } from 'drizzle-orm/neon-http'
+import { drizzle } from 'drizzle-orm/postgres-js'
+import postgres from 'postgres'
 import { tenants } from './schema.js'
 
 /**
@@ -505,7 +505,11 @@ async function main() {
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('Falta DATABASE_URL — copiá .env.example a .env')
 
-  const db = drizzle(neon(url))
+  /* Una conexión y sin sentencias preparadas, igual que en migrate.ts: esto
+     corre una vez y se va. Ver el comentario de `packages/db/src/index.ts`
+     sobre por qué `prepare: false` no es opcional con el pooler. */
+  const cliente = postgres(url, { max: 1, prepare: false })
+  const db = drizzle(cliente)
 
   // Idempotente: se puede correr mil veces sin duplicar ni perder cambios.
   for (const t of [DEMO_ODONTO, DEMO_GYM, DEMO_INMO, VEXTERIA]) {
@@ -531,6 +535,11 @@ async function main() {
       })
     console.log(`✅ Tenant listo: ${t.slug}`)
   }
+
+  /* Sin esto el proceso queda colgado esperando que se cierre la conexión.
+     Con neon-http no hacía falta porque cada query era un request HTTPS
+     suelto; con postgres-js la conexión es una y hay que cerrarla. */
+  await cliente.end()
 }
 
 main().catch((err) => {

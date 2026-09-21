@@ -1,7 +1,7 @@
-import { neon } from '@neondatabase/serverless'
-import { drizzle } from 'drizzle-orm/neon-http'
-import { migrate } from 'drizzle-orm/neon-http/migrator'
+import { drizzle } from 'drizzle-orm/postgres-js'
+import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { sql } from 'drizzle-orm'
+import postgres from 'postgres'
 
 /**
  * Corre las migraciones.
@@ -21,7 +21,12 @@ async function main() {
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('Falta DATABASE_URL — copiá .env.example a .env')
 
-  const db = drizzle(neon(url))
+  /* Una sola conexión y sin sentencias preparadas: esto corre una vez y se
+     va, no necesita pool. `max: 1` además evita que el pooler de Supabase
+     abra varias sesiones para una migración, que es cuando aparecen los
+     bloqueos raros. */
+  const cliente = postgres(url, { max: 1, prepare: false })
+  const db = drizzle(cliente)
 
   console.log('→ Habilitando pgvector...')
   await db.execute(sql`CREATE EXTENSION IF NOT EXISTS vector`)
@@ -30,6 +35,8 @@ async function main() {
   await migrate(db, { migrationsFolder: './migrations' })
 
   console.log('✅ Base de datos lista')
+  /* Sin esto el proceso queda colgado esperando que se cierre la conexión. */
+  await cliente.end()
 }
 
 main().catch((err) => {
