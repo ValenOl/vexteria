@@ -1,0 +1,180 @@
+# Dos videos: el bot en su escritorio, con mates
+
+Idea de Valentín, 2026-09-21. Una story y un feed que comparten el mismo mundo:
+el ayudante sentado a un escritorio, con anteojos y un mate, trabajando.
+
+- **Story** (1080x1920, 25 s): el turno de 24 horas. Pasa el tiempo, él no para.
+- **Feed** (1080x1350, 35 s): el mismo bot, pero explicando qué hacemos.
+
+## Por qué esta idea no repite nada
+
+| Pieza que ya existe | Qué hace | Por qué esto es distinto |
+|---|---|---|
+| `mientras-dormis.html` | el mismo ángulo de las 24 h, pero **la pantalla ES el celular**: bloqueo, notificaciones, chat. El robot no aparece | acá el protagonista es el personaje trabajando, no la interfaz |
+| `el-turno.html` | el amanecer, tipográfica y atmosférica | acá hay un personaje y una rutina |
+| `ayudante-en-accion.html` | el ayudante protagonista, con un gesto por capacidad. Tiene un momento de noche (malabares a las 02:40) | ahí la noche es UN gesto; acá es toda la escena |
+
+Y cumple lo que Valentín pidió el 14/09, que era **variar el género**, no la
+paleta: esto es un "día en la vida", que no tenemos.
+
+## El mate es el ancla
+
+El mate hace tres cosas a la vez y por eso vale la pena:
+
+1. **Lo vuelve de acá.** Un robot con mate es de Río Tercero, no de un stock de
+   Silicon Valley.
+2. **Mide el tiempo sin explicarlo.** El mate se ceba, se toma, se vuelve a
+   cebar. Es un reloj que no necesita cartel.
+3. **Lo hace un laburante y no un producto.** Está en su puesto, con anteojos,
+   tomando mate. Eso es lo que queremos que la gente sienta del asistente.
+
+## Reglas que se respetan en los dos
+
+- **El gancho va en el cuadro 0.** Nada de fundido desde negro: el primer
+  cuadro es también la portada del reel.
+- **El bot ANOTA el pedido y el negocio confirma.** Ninguna de las dos piezas
+  dice ni sugiere que reserva. (`AGENTS.md` §5)
+- **Sin precio.** Primero el valor.
+- **Regla de lectura**: cada texto dura 1 s + 15 letras/s, mínimo 2,5 s, y nada
+  le aparece encima antes de que se termine de leer.
+- **Sin música y sin efectos.** El audio lo pone Valentín al subirlo, igual que
+  en los videos de fútbol.
+- Brazos: levantados más de ~145° los tapa la cabeza. Ver la nota técnica.
+
+---
+
+# STORY · 25 s · 1080x1920
+
+**Título de trabajo:** "El turno de la noche"
+
+**El argumento visual, en una línea:** el reloj cambia, la luz de la ventana
+cambia, los mensajes cambian. **Él no.** Ese contraste es el mensaje, y no hace
+falta escribirlo.
+
+## La escena
+
+Plano fijo, siempre el mismo, de tres cuartos. De izquierda a derecha:
+
+- el **termo** y un cuaderno apoyados,
+- el **ayudante** sentado (el escritorio le tapa de la cintura para abajo, así
+  que no hace falta dibujarle piernas: no las tiene),
+- **anteojos** sobre el visor, el **mate** en la mano,
+- el **monitor** encendido, de espaldas a nosotros pero con el resplandor de la
+  pantalla dándole en la cara,
+- a la derecha, la **ventana**: es el reloj de verdad de la pieza.
+
+Arriba, un **reloj digital** chico. Abajo a la derecha, un **contador** de
+mensajes contestados.
+
+## El guion
+
+| Tiempo | Qué se ve | Texto en pantalla |
+|---|---|---|
+| **0,0 → 2,6** | Cuadro 0 = portada. Ventana NEGRA. Reloj `03:12`. El monitor pega un flash: entró un mensaje. Él ya está ahí, anteojos y mate en la mano. | `Las 3 de la mañana.` |
+| **2,6 → 5,3** | La cabeza se inclina al monitor. En la pantalla, una burbuja entrando. | `Alguien quiere un turno.` |
+| **5,3 → 8,0** | Toma un sorbo de mate, apoya, y la burbuja de respuesta sale. El contador pasa de `0` a `1`. | `Contestado en 4 segundos.` |
+| **8,0 → 15,0** | **EL TIMELAPSE**, 7 segundos. El reloj corre. La ventana hace el ciclo completo: negro → celeste del amanecer → sol pleno → naranja del atardecer → negro otra vez → y otra vez amanece. Las burbujas entran y salen cada vez más rápido. El contador trepa `1 → 12 → 47 → 128`. El mate se ceba tres veces. **Él mantiene exactamente la misma postura.** | `08:00 · Y así todo el día.` y después `21:40 · Y toda la noche.` |
+| **15,0 → 19,0** | Amanece de nuevo. Reloj `08:00`. Se enciende una SEGUNDA pantalla al lado: el panel, con la lista de pedidos anotados, uno abajo del otro. | `Cuando abrís, los pedidos ya están anotados.` |
+| **19,0 → 22,2** | Por primera vez **mira a cámara**. Guiña (gesto que ya existe) y levanta el mate apenas, como brindando. | `El turno de la noche lo hace él.` |
+| **22,2 → 25,0** | Placa de cierre sobre la escena, sin taparlo. | `vexter.com.ar` · `Probá la demo, 30 segundos` |
+
+**Por qué el timelapse se lleva 7 de los 25 segundos:** es el único argumento
+de la pieza. Si dura 3 no se lee como un día completo, se lee como un parpadeo.
+
+**Por qué arranca a las 3 de la mañana y no a la mañana:** el gancho tiene que
+estar en el cuadro 0. Un bot trabajando a las 8 no sorprende a nadie. A las
+3:12 sí.
+
+---
+
+# FEED · 35 s · 1080x1350
+
+**Título de trabajo:** "Qué hace un asistente de Vexter"
+
+Mismo mundo, misma silla, mismo mate. Pero acá **gira hacia nosotros y
+explica**. El feed es para eso.
+
+La ventaja de compartir el mundo con la story: el que vio una reconoce la otra
+al instante. Eso es marca.
+
+## El guion
+
+| Tiempo | Qué se ve | Texto en pantalla |
+|---|---|---|
+| **0,0 → 3,2** | Cuadro 0 = portada. Está girado hacia cámara, mate en la mano, anteojos. Atrás el monitor con mensajes sin leer. | `¿Qué hace un asistente de Vexter?` |
+| **3,2 → 4,3** | Etiqueta grande que baja. | `1 · CONTESTA` |
+| **4,3 → 9,0** | Tres burbujas de pregunta le caen encima y las **atrapa** (gesto que ya existe): `¿cuánto sale?`, `¿a qué hora abren?`, `¿atienden los sábados?` | `Las preguntas que tu negocio responde 40 veces por día.` |
+| **9,0 → 10,0** | Etiqueta. | `2 · ANOTA EL PEDIDO` |
+| **10,0 → 13,7** | Saca la **libretita y el lápiz** (gesto que ya existe), escribe, y **tira el sobre** (gesto que ya existe) que aterriza en la segunda pantalla: el panel. | `Anota el pedido y te lo deja en el panel.` |
+| **13,7 → 16,5** | **Niega con el dedo y guiña** (gesto que ya existe). Esto no es un detalle legal, es el diferencial: no promete lo que no hace. | `El turno lo confirmás vos.` |
+| **16,5 → 17,5** | Etiqueta. | `3 · NO INVENTA` |
+| **17,5 → 21,2** | **Sorpresa y después negar** (gesto que ya existe). En el monitor aparece una pregunta que no sabe, y responde ofreciendo pasarla al dueño. | `Si no sabe, lo dice. No inventa precios.` |
+| **21,2 → 26,6** | Guiño a la story: atrás, el reloj corre y la ventana pasa de día a noche mientras él sigue igual. Cuatro segundos, no siete: acá es una cita, no el argumento. | `Y lo hace a las 3 de la mañana igual que a las 3 de la tarde.` |
+| **26,6 → 30,0** | **Señala** (gesto que ya existe) tres tarjetas que se abren en abanico: consultorio, gimnasio, inmobiliaria. | `Probalo vos, sin registrarte.` |
+| **30,0 → 35,0** | Placa de cierre con las tres demos y el link. | `vexter.com.ar` · `🦷 Consultorio · 🏋️ Gimnasio · 🏠 Inmobiliaria` |
+
+**Por qué el orden CONTESTA → ANOTA → NO INVENTA:** es el orden de lo que le
+importa al dueño del negocio. Primero que no pierda al cliente, después que le
+llegue el pedido, y al final la garantía de que no le va a hacer papelones.
+"No inventa" va tercero porque recién ahí lo valora: cuando ya se imaginó el
+bot contestando por él.
+
+---
+
+# Lo nuevo que hay que dibujar
+
+| Cosa | Dónde va | Dificultad |
+|---|---|---|
+| **anteojos** | sobre el visor, sin tapar los ojos ni la boca de luz | baja, pero hay que probar que no ensucie la cara |
+| **mate y bombilla** | en la punta del brazo, con la técnica de los carteles colgados | media, ver nota técnica |
+| **termo** | apoyado en el escritorio, fijo | baja |
+| **escritorio y monitor** | el escritorio le recorta el torso, así resuelve el "sentado" | baja |
+| **reloj digital** | arriba, tipografía mono | baja |
+| **ventana con ciclo de luz** | derecha, es el reloj real de la pieza | media, es un degradado interpolado por `t` |
+| **segunda pantalla con el panel** | aparece al final de la story | baja |
+
+## Nota técnica: el mate y el brazo
+
+Los brazos del ayudante son rectángulos que van **detrás del cuerpo**, y
+levantados más de ~145° los tapa la cabeza (por eso el saludo va entre 108° y
+140°). Para llevarse el mate a la boca el brazo tiene que pasar justo por esa
+zona: si se hace con el brazo de siempre, **el mate desaparece detrás de la
+cabeza** en el momento del sorbo.
+
+Se resuelve agregando un grupo `brazo-frente` que se dibuja DESPUÉS del cuerpo,
+usado sólo en esta pieza. **No se toca el dibujo original**, igual que cuando se
+agregaron `brazo-js`, `cabeza-js` y `mira-js` para los gestos: son envolturas,
+no un rediseño del personaje.
+
+## Cómo se construyen
+
+Las dos en un solo HTML con `?f=story|feed`, como `ayudante-en-accion.html`, y
+los gestos con `frame(t)` en JS (determinista), porque los gestos encadenados
+no salen con keyframes CSS.
+
+```bash
+node render.mjs --html=bot-con-mate.html --f=story --dur=25
+node render.mjs --html=bot-con-mate.html --f=feed  --dur=35
+```
+
+Método que ya funcionó en `ayudante-en-accion.html` y conviene repetir: hoja de
+contacto de cuadros clave con `ffmpeg tile` → arreglar → `render --fps=1` de los
+dos formatos (~3 min) → render final en serie con `--jobs=3`.
+
+## Modo TDD
+
+Apagado, igual que el resto de la fábrica. Se verifica con la hoja de contacto
+y mirando cuadros.
+
+## Tareas
+
+- [ ] **M1** — Los objetos nuevos: anteojos, mate, termo, escritorio, monitor,
+      reloj, ventana. Check: hoja de contacto con el ayudante quieto y todo
+      puesto, sin que los anteojos ensucien la cara.
+- [ ] **M2** — `brazo-frente` y el gesto de tomar mate. Check: el mate se ve en
+      el momento del sorbo, no queda atrás de la cabeza.
+- [ ] **M3** — El ciclo de luz de la ventana y el reloj, interpolados por `t`.
+      Check: cuadros a t=0, 8, 11, 14, 15 con luces distintas.
+- [ ] **M4** — La story completa, 25 s. Check: render --fps=1 y hoja de contacto.
+- [ ] **M5** — El feed completo, 35 s, reusando los gestos que ya existen.
+- [ ] **M6** — Render final de los dos y entrega en `Escritorio/Redes/`.
