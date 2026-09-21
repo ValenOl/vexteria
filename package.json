@@ -25,7 +25,8 @@
     "sb:diff": "supabase db diff",
     "sb:pull": "supabase db pull",
     "sb:status": "supabase projects list",
-    "probar:rls": "pnpm --filter @vexteria/db exec tsx src/probar-rls.ts"
+    "probar:rls": "pnpm --filter @vexteria/db exec tsx src/probar-rls.ts",
+    "mudar:datos": "pnpm --filter @vexteria/db exec tsx src/mudar-datos.ts"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",
