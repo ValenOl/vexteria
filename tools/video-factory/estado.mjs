@@ -27,6 +27,9 @@ const ETAPAS = {
   armando: { texto: 'Armando el video', color: '#6FE9FF' },
   listo: { texto: 'Listo para subir', color: '#C6FF4A' },
   error: { texto: 'Falló', color: '#FF6B6B' },
+  /* la fecha se leyó bien pero algo no cierra y NO se publicó solo: hay que
+     mirarlo antes de subir nada */
+  revisar: { texto: 'Revisalo vos', color: '#FF9F43' },
   'sin-partidos': { texto: 'Hoy no juega', color: '#5A6472' },
 }
 

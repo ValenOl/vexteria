@@ -10,12 +10,22 @@
  *   1. lee la última fecha jugada de esa liga (datos-futbol.mjs)
  *   2. descarta los partidos cuyos goles no dan el marcador
  *   3. arma las frases de cada placa (lineas-futbol.mjs)
- *   4. escribe `datos-auto.js`, que es lo que lee la pieza
- *   5. renderiza con sonido y deja el mp4 y el texto en Redes/TikTok
- *   6. anota la fecha en `publicados.json` para no repetirla
+ *   4. revisa la guarda: si hay partidos descartados, NO publica
+ *   5. escribe `datos-auto.js`, que es lo que lee la pieza
+ *   6. renderiza con sonido y deja el mp4 y el texto en Redes/TikTok
+ *   7. anota la fecha en `publicados.json` para no repetirla
  *
- * Lo que NO hace: publicar. La API de TikTok pide registrar una app y pasar
- * una auditoría, y un video que se publica solo publica también los errores.
+ * Lo que NO hace, y por qué:
+ *
+ *   - PUBLICAR. La API de TikTok pide registrar una app y pasar una
+ *     auditoría, y un video que se publica solo publica también los errores.
+ *   - BAJAR ESCUDOS. Los escudos salen de `escudos.json`, el catálogo que
+ *     arma `catalogo-escudos.mjs` de una sola vez. Antes, cuando faltaba un
+ *     escudo, este comando lo buscaba en caliente en TheSportsDB por el
+ *     nombre corto de Promiedos: así entró el escudo de FC Puimur para
+ *     "Man Utd" y el de Deportivo Cali para "Deportivo" (2026-09-20). Ahora,
+ *     si un club no está en el catálogo, la placa sale con sus iniciales y la
+ *     guarda lo avisa.
  */
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -25,6 +35,7 @@ import { agenda, leerLiga, LIGAS } from './datos-futbol.mjs'
 import { lineas } from './lineas-futbol.mjs'
 import { equipo } from './equipos.mjs'
 import { marcar } from './estado.mjs'
+import { avisar } from './avisar.mjs'
 
 const AQUI = dirname(fileURLToPath(import.meta.url))
 const ENTREGA = '/mnt/c/Users/Vivobook 14/Desktop/Redes/TikTok'
@@ -76,8 +87,8 @@ export function armar(clave) {
     const l = lineas(p)
     const L = equipo(p.local), V = equipo(p.visita)
     return {
-      local: { id: L.id, nombre: L.nombre, color: L.color, ini: L.ini },
-      visita: { id: V.id, nombre: V.nombre, color: V.color, ini: V.ini },
+      local: { id: L.id, nombre: L.nombre, color: L.color, ini: L.ini, verificado: L.verificado },
+      visita: { id: V.id, nombre: V.nombre, color: V.color, ini: V.ini, verificado: V.verificado },
       marcador: p.marcador,
       golesL: [...golesDe(p, 'local'), ...rojasDe(p, 'local')],
       golesV: [...golesDe(p, 'visita'), ...rojasDe(p, 'visita')],
@@ -105,16 +116,14 @@ export function armar(clave) {
       }
     : null
 
-  /* si falta algún escudo, se baja solo antes de renderizar */
-  const faltan = [...new Set(partidos.flatMap((p) => [p.local, p.visita]))]
-    .filter((e) => !existsSync(join(AQUI, 'escudos', `${e.id}.png`)))
-  if (faltan.length) {
-    console.log(`Bajando ${faltan.length} escudo(s): ${faltan.map((e) => e.nombre).join(', ')}`)
-    try {
-      execFileSync('node', [join(AQUI, 'bajar-escudos.mjs'), ...faltan.map((e) => `${e.id}=${e.nombre}`)],
-        { cwd: AQUI, stdio: 'inherit' })
-    } catch { console.warn('no se pudieron bajar: la placa usa el color del club') }
-  }
+  /* Los escudos que faltan NO se bajan: se reportan. Un club puede faltar por
+     dos motivos distintos y conviene separarlos, porque se arreglan distinto:
+     si no está en el catálogo, hay que correr `catalogo-escudos.mjs`; si está
+     en el catálogo pero falta el PNG, se corre con `--rehacer`. */
+  const clubes = [...new Map(partidos.flatMap((p) => [p.local, p.visita]).map((e) => [e.id, e])).values()]
+  const sinEscudo = clubes
+    .filter((e) => !e.verificado || !existsSync(join(AQUI, 'escudos', `${e.id}.png`)))
+    .map((e) => ({ nombre: e.nombre, id: e.id, enCatalogo: e.verificado }))
 
   return {
     clave,
@@ -131,7 +140,51 @@ export function armar(clave) {
     goleadores: proximos,
     _dia: datos.dia,
     _descartados: descartados,
+    /* lo que la guarda mira antes de dejar publicar */
+    _descartadosDetalle: datos.partidos
+      .filter((p) => p.coherente === false)
+      .map((p) => `${p.local} ${p.marcador[0]}-${p.marcador[1]} ${p.visita}`),
+    _sinEscudo: sinEscudo,
   }
+}
+
+/* ── La guarda ───────────────────────────────────────────────────────────
+   Los dos problemas que antes pasaban en silencio, ahora se cuentan. Y se
+   tratan distinto a propósito, porque no cuestan lo mismo:
+
+     - UN ESCUDO QUE FALTA no frena nada. La placa sale con las iniciales del
+       club, que se banca, y el aviso dice qué correr para arreglarlo.
+     - UN PARTIDO DESCARTADO sí frena. El 20/09 se publicó LaLiga con dos
+       partidos menos, porque los goles leídos no daban el marcador, y no
+       quedó rastro de eso en ningún lado. Un video al que le falta un partido
+       es peor que no tener video: es un video equivocado.
+
+   Va en su propia función, y no suelta dentro del comando, para poder
+   probarla sin depender de que hoy se juegue. Devuelve qué avisar, qué
+   imprimir y, si frena, por qué. Quien la llama decide si respeta el freno:
+   `hacer-fecha.mjs` lo respeta salvo con --forzar. */
+export function revisar(fecha) {
+  const avisos = [], lineas = []
+
+  const sinEscudo = fecha._sinEscudo || []
+  if (sinEscudo.length) {
+    avisos.push(`${sinEscudo.length} club(es) sin escudo, la placa va con iniciales.`)
+    const fuera = sinEscudo.filter((e) => !e.enCatalogo).map((e) => e.nombre)
+    const sinPng = sinEscudo.filter((e) => e.enCatalogo).map((e) => e.id)
+    if (fuera.length) lineas.push(`  fuera del catálogo: ${fuera.join(', ')} → corré: node catalogo-escudos.mjs --liga=${fecha.clave}`)
+    if (sinPng.length) lineas.push(`  sin el PNG: ${sinPng.join(', ')} → corré: node catalogo-escudos.mjs --liga=${fecha.clave} --rehacer`)
+  }
+
+  let frena = null
+  if (fecha._descartados) {
+    avisos.push(`NO publico, se descartaron ${fecha._descartados} partido(s). Revisalo vos.`)
+    for (const d of fecha._descartadosDetalle || []) {
+      lineas.push(`  descartado: ${d} (los goles leídos no dan el marcador)`)
+    }
+    frena = `${fecha._descartados} partido(s) con goles que no dan el marcador`
+  }
+
+  return { avisos, lineas, frena }
 }
 
 /* ── El texto de la publicación ─────────────────────────────────────────── */
@@ -197,6 +250,16 @@ if ((process.argv[1] || '').endsWith('hacer-fecha.mjs')) {
   console.log(`${fecha.nombre} · ${fecha.fecha} · ${fecha.partidos.length} partidos` +
     (fecha._descartados ? ` (${fecha._descartados} descartados por datos incompletos)` : ''))
   for (const p of fecha.partidos) console.log(`  ${p.local.nombre} ${p.marcador[0]}-${p.marcador[1]} ${p.visita.nombre} · ${p.globo}`)
+
+  const revision = revisar(fecha)
+  for (const l of revision.lineas) console.log(l)
+  for (const a of revision.avisos) avisar(`${clave}: ${a}`)
+  if (revision.frena && !tiene('forzar')) {
+    console.log('\nCon --forzar se hace igual, con esos partidos afuera.')
+    marcar(clave, { etapa: 'revisar', partidos: fecha.partidos.length + fecha._descartados,
+      terminados: fecha.partidos.length, detalle: revision.frena })
+    process.exit(0)
+  }
 
   if (yaEsta(clave, fecha._dia) && !tiene('forzar')) {
     console.log(`\nEsta fecha (${fecha._dia}) ya se hizo. Con --forzar se rehace igual.`)

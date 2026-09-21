@@ -82,15 +82,31 @@ script y mirando su salida, más la hoja de contacto visual.
       Manchester United, Real Club Deportivo de A Coruña, Fulham, River,
       Vélez, Boca, Bayern, Schalke 04, Elversberg, PSG, Inter. Todos
       correctos. Falta que Valentín le dé una pasada completa.
-- [ ] **T4** — Sacar la búsqueda difusa del flujo: `hacer-fecha.mjs` y
-      `equipos.mjs` resuelven el escudo contra `escudos.json`, no contra
-      TheSportsDB. Checks: `node hacer-fecha.mjs --liga=premier --sin-render`
-      no baja nada.
-- [ ] **T5** — Guarda antes del render: si falta un escudo en el catálogo o si
-      se descartó un partido, avisar en el tablero. Checks: `_descartados > 0`
-      deja aviso visible.
+- [x] **T4** — Sacar la búsqueda difusa del flujo. **Hecho.** `equipos.mjs`
+      resuelve el escudo contra `escudos.json` y devuelve `verificado`.
+      `hacer-fecha.mjs` ya no baja nada. `bajar-escudos.mjs` BORRADO: era la
+      única vía que podía contaminar el catálogo, y su caso de uso real
+      (un club nuevo) lo cubre `catalogo-escudos.mjs`. Checks: los 30 equipos
+      de los JSON guardados resuelven al catálogo con su PNG (30/30), y no
+      queda ninguna referencia colgada a `bajar-escudos`.
+- [x] **T5** — Guarda antes del render. **Hecho:** `revisar(fecha)`, exportada
+      de `hacer-fecha.mjs`. Va en su propia función para poder probarla sin
+      depender de que hoy se juegue. Dos políticas distintas a propósito: un
+      escudo que falta avisa y sigue (la placa va con iniciales), un partido
+      descartado FRENA y marca la liga como "Revisalo vos" en el tablero, con
+      `--forzar` para publicar igual. Checks: 5 casos probados más el JSON
+      real `datos-laliga-20-09.json`, que ahora frena en vez de publicar dos
+      partidos de menos.
 - [ ] **T6** — Rehacer los videos de las 4 ligas del 20/09 con los escudos
-      corregidos. Checks: cuadro extraído de cada mp4 con el escudo correcto.
+      corregidos. **Esperando el rediseño**, que Valentín pidió hacer antes.
+      Los `id` de los JSON guardados ya eran correctos (`man-utd`,
+      `deportivo`): lo que estaba mal era el contenido del PNG. Así que
+      rerenderizar alcanza, no hay que volver a leer Promiedos. Ojo:
+      `rehacer.mjs` corta si la hoja de líneas no tiene cambios, así que para
+      rerenderizar sin editar frases falta un camino.
+- [ ] **T7** — `node: command not found` en `automatico.log`. El planificador
+      corre sin nvm en el PATH y ya falló en silencio el 20/09. Sin esto no
+      hay automatización que se sostenga.
 
 ## Estrategia de entrega
 
@@ -126,9 +142,53 @@ producen una asociación que parece correcta y nadie verifica.
   Manchester United y `deportivo.png` es el Real Club Deportivo de A Coruña.
 - River (`igi`) y Vélez (`ihc`) apuntan a escudos distintos.
 
+**T4 y T5 cerrados** (2026-09-21).
+
+### La vía mala está cortada
+
+`bajar-escudos.mjs` ya no existe. Era el único lugar del que podía entrar un
+escudo sin verificar, y su caso de uso real, un club que asciende, lo cubre
+`catalogo-escudos.mjs` corriendo de nuevo.
+
+### La guarda se puede probar, y por eso se puede confiar
+
+`revisar(fecha)` está exportada y no metida suelta dentro del comando. Hoy
+las seis ligas ya rotaron de fecha y Promiedos no muestra más los resultados
+del 20/09, así que contra datos vivos la guarda no se podía ejercitar. Con la
+función aparte se probó con cinco casos y con el JSON real que salió corto:
+
+    datos-laliga-20-09.json → _descartados: 2 → FRENA
+
+Ese mismo archivo es el que el 20/09 publicó un video con dos partidos menos
+sin avisarle a nadie.
+
+### Las dos políticas, y por qué son distintas
+
+Un escudo que falta AVISA y sigue: la placa sale con las iniciales del club,
+que se banca. Un partido descartado FRENA y marca la liga como "Revisalo vos"
+en el tablero, porque un video al que le falta un partido no es un video
+incompleto, es un video equivocado. `--forzar` publica igual, para cuando ya
+lo miraste.
+
+### Lo que encontré de paso y hay que tener presente
+
+**La página de la liga sólo muestra la fecha en curso.** Una vez que la
+jornada rota, los resultados de la anterior desaparecen de esa vista y
+`leerLiga` tira "no encontré partidos terminados". O sea que si un día el
+video no sale, al día siguiente ya no se puede rearmar desde Promiedos: hay
+que ir al `datos-<liga>-<dia>.json` guardado. Eso vuelve a los JSON guardados
+la única copia de la fecha, y conviene tratarlos como tal.
+
+**Ningún equipo tiene su color real.** Los 126 clubes salen con el neutro
+`#2A3340`, porque las claves del mapa escrito a mano en `equipos.mjs` no
+coinciden con los nombres que devuelve Promiedos. El color es el círculo
+detrás del escudo, así que hoy todas las placas tienen el mismo fondo gris.
+Va al rediseño, no acá.
+
+**Las iniciales del ticker son pobres**: "MC" por Man City y "MU" por Man Utd,
+porque se derivan del nombre corto. Se ven en la cinta de abajo de todos los
+videos. También va al rediseño.
+
 ### Próximo paso
 
-**T4**: sacar la búsqueda difusa del flujo. `hacer-fecha.mjs` todavía llama a
-`bajar-escudos.mjs` cuando falta un escudo, así que la vía que trajo a
-Deportivo Cali sigue conectada. Mientras no se corte, el catálogo puede
-volver a contaminarse solo.
+El rediseño de los videos, que Valentín pidió hacer antes de T6.

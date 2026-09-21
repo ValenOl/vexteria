@@ -3,11 +3,32 @@
  * Cómo se ve cada equipo en la placa: el archivo de escudo (`id`), el color
  * de fondo y las iniciales que salen cuando no hay escudo.
  *
- * Las claves son los nombres TAL CUAL los devuelve Promiedos. Si aparece un
- * equipo nuevo, no se rompe nada: se le arma un id y unas iniciales solo, y
- * la placa sale con el color neutro. Conviene igual agregarlo acá y bajarle
- * el escudo con `bajar-escudos.mjs`.
+ * DE DÓNDE SALE EL ESCUDO
+ *
+ * De `escudos.json`, el catálogo que arma `catalogo-escudos.mjs` leyendo las
+ * ligas de Promiedos. Ahí la asociación nombre → escudo viene del mismo
+ * `<img>` de la página, así que no se adivina.
+ *
+ * Antes se resolvía por `idDe(nombre)` y, si el archivo no estaba,
+ * `hacer-fecha.mjs` lo bajaba en caliente buscando el nombre corto en
+ * TheSportsDB. Esa vía trajo el escudo de FC Puimur para "Man Utd" y el de
+ * Deportivo Cali para "Deportivo" (2026-09-20), y como el archivo quedaba
+ * cacheado el error se repetía en todos los videos siguientes. Ya no existe:
+ * si un equipo no está en el catálogo, la placa sale con su color y sus
+ * iniciales, y la guarda lo avisa.
+ *
+ * COLOR E INICIALES
+ *
+ * Siguen viniendo de la tabla de abajo, escrita a mano. Los equipos que no
+ * están usan color neutro e iniciales derivadas del nombre.
  */
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const AQUI = dirname(fileURLToPath(import.meta.url))
+const CATALOGO = join(AQUI, 'escudos.json')
+
 const EQUIPOS = {
   'Alavés': { id: 'alaves', color: '#0761AF', ini: 'ALA' },
   'Arsenal': { id: 'arsenal', color: '#EF0107', ini: 'ARS' },
@@ -61,22 +82,42 @@ const ALIAS = {
   'Gimnasia (M)': 'Gimnasia (M)', 'Boca Jrs.': 'Boca',
 }
 
-const sinAcentos = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const NEUTRO = '#2A3340'
+
+const sinAcentos = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '')
 export const idDe = (nombre) => sinAcentos(nombre).toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+/* el catálogo se lee una vez. Si no está, no se rompe nada: cada equipo cae
+   en su color e iniciales y la guarda avisa que falta correr
+   `catalogo-escudos.mjs`. */
+export const catalogo = existsSync(CATALOGO) ? JSON.parse(readFileSync(CATALOGO, 'utf8')) : {}
+
+/* iniciales de un nombre: de varias palabras, la primera letra de cada una;
+   de una sola palabra, sus tres primeras letras (si no, Sunderland quedaba
+   en "S") */
+function inicialesDe(nombre) {
+  const palabras = sinAcentos(nombre).replace(/[^A-Za-z ]/g, '').split(/\s+/).filter(Boolean)
+  return (palabras.length > 1
+    ? palabras.map((x) => x[0]).join('')
+    : (palabras[0] || 'EQ').slice(0, 3)).slice(0, 3).toUpperCase()
+}
 
 export function equipo(nombre) {
   const clave = ALIAS[nombre] || nombre
   const base = EQUIPOS[clave]
-  if (base) return { nombre: clave, ...base }
-  /* desconocido: iniciales de las primeras letras y color neutro */
-  /* iniciales: de varias palabras, la primera letra de cada una; de una sola
-     palabra, sus tres primeras letras (si no, Sunderland quedaba en "S") */
-  const palabras = sinAcentos(clave).replace(/[^A-Za-z ]/g, '').split(/\s+/).filter(Boolean)
-  const ini = (palabras.length > 1
-    ? palabras.map((x) => x[0]).join('')
-    : (palabras[0] || 'EQ').slice(0, 3)).slice(0, 3).toUpperCase()
-  return { nombre: clave, id: idDe(clave), color: '#2A3340', ini }
+  /* el catálogo manda para el escudo: se busca por el nombre que llegó y, si
+     no, por el nombre ya pasado por ALIAS */
+  const enCatalogo = catalogo[nombre] || catalogo[clave] || null
+  return {
+    nombre: clave,
+    id: enCatalogo?.id || base?.id || idDe(clave),
+    color: base?.color || NEUTRO,
+    ini: base?.ini || inicialesDe(clave),
+    /* para la guarda de hacer-fecha.mjs: si es false, la placa va a salir sin
+       escudo y con las iniciales */
+    verificado: Boolean(enCatalogo),
+  }
 }
 
 export default EQUIPOS
