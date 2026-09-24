@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/* Tokens del panel. Arrancan en claro, que es lo que una herramienta de trabajo
+   necesita de día, y siguen al sistema para el modo oscuro.
+
+   Nada que ver con los tokens de vexter.com.ar: allá `--bg` y `--ink` están
+   registrados con `@property` y los interpola el scroll para hacer el amanecer.
+   Eso es un argumento de venta. Esto es una herramienta: los colores no se
+   mueven. */
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  --line: #e5e5e5;
+  --muted: #737373;
+  --accent: #4f46e5; /* el mismo accentColor del tenant vexteria */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+    --line: #262626;
+    --muted: #a3a3a3;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-inter-tight);
+}

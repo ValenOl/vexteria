@@ -7,7 +7,9 @@
       ],
       "outputs": [
         "dist/**",
-        ".vercel/output/**"
+        ".vercel/output/**",
+        ".next/**",
+        "!.next/cache/**"
       ]
     },
     "typecheck": {
@@ -37,6 +39,8 @@
     "PUBLIC_MAPS_KEY",
     "RESEND_API_KEY",
     "ALERT_EMAIL_FROM",
-    "ALERT_EMAIL_TO"
+    "ALERT_EMAIL_TO",
+    "NEXT_PUBLIC_SUPABASE_URL",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY"
   ]
 }

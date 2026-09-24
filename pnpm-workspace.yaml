@@ -6,6 +6,14 @@ packages:
 # deploy) y en local tsx queda colgado sin mensaje de error. Ver §11.
 allowBuilds:
   esbuild: true
+  # Las trajo el scaffold de apps/panel (create-next-app las dejaba en un
+  # pnpm-workspace.yaml PROPIO dentro de apps/panel, y un archivo anidado hace
+  # que esa carpeta se tome como raíz de workspace y rompe el monorepo).
+  # Ninguna de las dos necesita su postinstall: `sharp` sólo si se usa
+  # optimización de imágenes de next/image en el server, y el panel no sirve
+  # imágenes propias.
+  sharp: false
+  unrs-resolver: false
 minimumReleaseAgeExclude:
   - '@ai-sdk/anthropic@4.0.48'
   - '@ai-sdk/google-vertex@5.0.74'
