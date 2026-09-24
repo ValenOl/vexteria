@@ -20,6 +20,29 @@ import { clienteDeServidor } from '@/lib/supabase/servidor'
 
 const CUANTOS_HILOS = 100
 
+/**
+ * El estado del hilo, de `public.estado_hilo`.
+ *
+ * ⚠️ ESTA COLUMNA EXISTE EN LA BASE PERO NO EN `packages/db/src/schema.ts`.
+ * La agregó `supabase/migrations/20260921210000_panel_usuarios_y_membresia.sql`
+ * junto con `asignado_a`, y el esquema de Drizzle quedó sin enterarse. El panel
+ * no usa Drizzle (decisión Y) así que acá no molesta, pero quien lea `schema.ts`
+ * va a creer que la columna no existe.
+ */
+export type Estado = 'abierta' | 'humano' | 'cerrada'
+
+export const ESTADOS: { valor: Estado; etiqueta: string }[] = [
+  { valor: 'humano', etiqueta: 'Esperan persona' },
+  { valor: 'abierta', etiqueta: 'Abiertas' },
+  { valor: 'cerrada', etiqueta: 'Cerradas' },
+]
+
+/** Un estado que viene de la URL se usa SÓLO si es uno del enum. Cualquier otra
+    cosa se ignora, en vez de mandarle a la base un valor que no existe. */
+export function leerEstado(v: unknown): Estado | undefined {
+  return ESTADOS.some((e) => e.valor === v) ? (v as Estado) : undefined
+}
+
 export type Tenant = { id: string; slug: string; name: string }
 
 export type Hilo = {
@@ -28,6 +51,7 @@ export type Hilo = {
   tenantNombre: string
   sessionId: string
   canal: 'web' | 'whatsapp'
+  estado: Estado
   origen: string | null
   ultimoMensaje: string
   /** Del lead o del pedido. `null` si la persona nunca dejó sus datos. */
@@ -60,16 +84,19 @@ export async function traerTenants(): Promise<Tenant[]> {
 }
 
 /** La columna izquierda: los hilos, más nuevos arriba. */
-export async function traerHilos(tenantId?: string): Promise<Hilo[]> {
+export async function traerHilos(tenantId?: string, estado?: Estado): Promise<Hilo[]> {
   const supabase = await clienteDeServidor()
 
   let consulta = supabase
     .from('conversations')
-    .select('id, tenant_id, session_id, channel, origen, last_message_at')
+    .select('id, tenant_id, session_id, channel, estado, origen, last_message_at')
     .order('last_message_at', { ascending: false })
     .limit(CUANTOS_HILOS)
 
+  /* El índice `conversations_bandeja_idx` es (tenant_id, estado,
+     last_message_at desc), así que filtrar por los dos lo aprovecha entero. */
   if (tenantId) consulta = consulta.eq('tenant_id', tenantId)
+  if (estado) consulta = consulta.eq('estado', estado)
 
   const { data: hilos } = await consulta
   if (!hilos?.length) return []
@@ -101,6 +128,7 @@ export async function traerHilos(tenantId?: string): Promise<Hilo[]> {
     tenantNombre: nombreDeTenant.get(h.tenant_id as string) ?? '—',
     sessionId: h.session_id as string,
     canal: h.channel as 'web' | 'whatsapp',
+    estado: h.estado as Estado,
     origen: (h.origen as string | null) ?? null,
     ultimoMensaje: h.last_message_at as string,
     nombre: nombrePorSesion.get(h.session_id as string) ?? null,
@@ -132,7 +160,7 @@ export async function traerHilo(conversacionId: string) {
 
   const { data } = await supabase
     .from('conversations')
-    .select('id, tenant_id, session_id, channel, origen, started_at, last_message_at')
+    .select('id, tenant_id, session_id, channel, estado, origen, started_at, last_message_at')
     .eq('id', conversacionId)
     .maybeSingle()
 
@@ -150,6 +178,7 @@ export async function traerHilo(conversacionId: string) {
     tenantNombre: (tenant?.name as string) ?? '—',
     sessionId: data.session_id as string,
     canal: data.channel as 'web' | 'whatsapp',
+    estado: data.estado as Estado,
     origen: (data.origen as string | null) ?? null,
     empezo: data.started_at as string,
     ultimoMensaje: data.last_message_at as string,

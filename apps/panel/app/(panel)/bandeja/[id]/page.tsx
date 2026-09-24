@@ -1,13 +1,14 @@
 import { notFound } from 'next/navigation'
 import { ColumnaHilos } from '../columna-hilos'
 import { fechaYHora, haceCuanto } from '@/lib/fecha'
-import { traerFicha, traerHilo, traerMensajes } from '@/lib/datos/bandeja'
+import { leerEstado, traerFicha, traerHilo, traerMensajes } from '@/lib/datos/bandeja'
 
 /** Las tres columnas: los hilos, la conversación y la ficha del contacto. */
 export default async function Hilo({ params, searchParams }: PageProps<'/bandeja/[id]'>) {
   const { id } = await params
-  const { tenant } = await searchParams
+  const { tenant, estado } = await searchParams
   const tenantSlug = typeof tenant === 'string' ? tenant : undefined
+  const filtroEstado = leerEstado(estado)
 
   const hilo = await traerHilo(id)
   /* Si RLS no deja ver este hilo, `traerHilo` devuelve null y acá sale un 404.
@@ -22,14 +23,19 @@ export default async function Hilo({ params, searchParams }: PageProps<'/bandeja
 
   return (
     <div className="flex h-dvh overflow-hidden">
-      <ColumnaHilos tenantSlug={tenantSlug} activoId={hilo.id} />
+      <ColumnaHilos tenantSlug={tenantSlug} estado={filtroEstado} activoId={hilo.id} />
 
       {/* ── el medio: la conversación ── */}
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="border-line border-b px-5 py-3">
           <h1 className="text-sm">{ficha.nombre ?? 'Sin datos'}</h1>
           <p className="text-muted text-xs">
-            {hilo.tenantNombre} · {hilo.canal === 'whatsapp' ? 'WhatsApp' : 'Web'}
+            {hilo.tenantNombre} · {hilo.canal === 'whatsapp' ? 'WhatsApp' : 'Web'} ·{' '}
+            {hilo.estado === 'humano'
+              ? 'espera que conteste una persona'
+              : hilo.estado === 'cerrada'
+                ? 'cerrada'
+                : 'la atiende el bot'}
             {hilo.origen ? ` · llegó de ${hilo.origen}` : ''}
           </p>
         </header>
