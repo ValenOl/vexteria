@@ -12,7 +12,7 @@ export default async function Bandeja({ searchParams }: PageProps<'/bandeja'>) {
         estado={leerEstado(estado)}
       />
       <div className="text-muted flex flex-1 items-center justify-center p-8 text-sm">
-        Eleg\u00ed una charla de la izquierda.
+        Elegí una charla de la izquierda.
       </div>
     </div>
   )
