@@ -236,6 +236,17 @@ problema a la vez.
 | **8** | Retirar `/admin` del core | Recién cuando el panel haga todo lo que hace hoy. |
 | **9** | WhatsApp como canal | Cuando Meta apruebe el trámite. |
 
+## Avance
+
+- [x] **0** Datos mudados y verificados (563 filas, mismos slugs) · `7727e9d`
+- [x] **1** Driver a `postgres-js` · `8522143`
+- [x] **2** Tablas del panel · `4ef9b53`
+- [x] **3** RLS, con su prueba en verde · `4ef9b53`, `a46a5f0`, `6897523`
+- [x] Producción sobre Supabase desde el 2026-09-24 (decisión X). Neon queda de
+  respaldo unos días mientras se prueba.
+- [ ] **4** `apps/panel` en Next.js con Supabase Auth ← **sigue acá**
+- [ ] Borrar Neon, cuando Supabase haya andado unos días sin problemas
+
 ## El paso 0 es el único con riesgo de verdad
 
 Hay 4 tenants vivos con sus conversaciones, leads y pedidos. Y `CLAUDE.md`

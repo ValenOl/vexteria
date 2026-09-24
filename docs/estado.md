@@ -11,8 +11,27 @@
 
 ## 🌅 ARRANCÁ ACÁ — próxima sesión
 
-> Estado al **2026-09-14**. **No queda nada técnico bloqueando.** Lo abierto es
-> comercial (leer el cierre del anuncio) y de contenido (TikTok).
+> Estado al **2026-09-24**. **La base viva es Supabase** desde hoy (decisión X).
+> Neon queda de respaldo unos días mientras se prueba. Lo que sigue es el
+> panel central: paso 4 de `odd/tasks/panel-central.md`.
+>
+> **La mudanza a Supabase (21 al 24 de septiembre)**
+> - Tablas del panel (`profiles`, `tenant_members`) y RLS en todas las tablas:
+>   `supabase/migrations/`. La prueba de RLS pasa en verde.
+> - `packages/db` cambió de `@neondatabase/serverless` a `postgres-js`.
+> - Los datos se copiaron con `pnpm mudar:datos`: 563 filas, verificadas tabla
+>   por tabla y con los mismos slugs de tenant.
+> - `DATABASE_URL` de `vexteria-core` en Vercel (Production y Preview) apunta a
+>   Supabase. Push `7727e9d`, los 5 proyectos READY, y un mensaje de prueba en
+>   producción entró en Supabase y no en Neon.
+>
+> **Mientras dura la prueba**
+> - **No borrar Neon.** Si algo falla: la URL de Neon (`DATABASE_URL_NEON` en el
+>   `.env`) va a `DATABASE_URL` en Vercel, y se redeploya.
+> - `pnpm mudar:datos` frena a propósito, porque Supabase ya tiene filas nuevas.
+> - Hay 3 conversaciones de prueba solo en Supabase, con origen
+>   `prueba-supabase` y `prueba-supabase-prod`.
+> - Mirar el log del core en Vercel ante cualquier respuesta vacía del chat.
 >
 > **En producción**
 > - Core: `https://vexteria-core.vercel.app` (`/health`, `/chat.js`, `/v1/chat`, `/admin`)
@@ -33,8 +52,7 @@
 >   inventado?" y el quiz "¿Cuántas sabés?", con sonido sintetizado y la
 >   **regla de lectura** (decisión U). Entregas en `Escritorio/Redes/TikTok`.
 >   Subido: Monopoly. Listos: dulce de leche y quiz de cultura general.
-> - Commit `e7a216b` (la fábrica) está en `main` **sin push, a propósito**: solo
->   toca `tools/`, sube con el próximo push.
+> - La fábrica de videos se mudó al repo `../vexter-redes/` el 2026-09-21.
 >
 > **Pendientes**
 > - Leer en el panel las charlas del anuncio de Instagram, que terminó el 14/9.
