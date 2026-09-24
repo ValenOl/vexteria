@@ -54,7 +54,7 @@ hecha en serio (token en env, comparación en tiempo constante, cookie httpOnly,
 ## La estructura que propongo
 
 ```
-pages-vexteria/
+vexteria/
 ├── apps/
 │   ├── core/        Hono · la API multi-tenant. NO SE TOCA.
 │   ├── panel/       Next.js · EL DASHBOARD  ← lo nuevo
@@ -74,7 +74,12 @@ importa:
   guardas de §5 y se eligió Hono justamente para no quedar atado a un hosting;
 - el **panel** es Next.js porque es una app con sesión, navegación y tablas, que
   es exactamente para lo que Next sirve;
-- los dos leen `packages/db`, así que **no hay dos verdades**.
+- **el esquema y las migraciones son únicos**, en `packages/db/src/schema.ts` y
+  `supabase/migrations/`, así que no hay dos verdades. Lo que NO comparten es el
+  transporte: el core entra con la credencial de servicio y el panel con el JWT
+  del usuario por `@supabase/ssr`. **Decisión Y**, y es obligatorio: si el panel
+  usara `getDb()` entraría como dueño de las tablas y RLS no se aplicaría. Ver la
+  trampa de RLS más abajo.
 
 ### ¿Esto rompe A2 ("Astro para los sitios, no React")?
 
@@ -163,7 +168,7 @@ el trámite esté. Si se hace al revés, el panel queda bloqueado esperando a Me
 
 | # | Qué | Por qué en ese orden |
 |---|---|---|
-| **1** | `apps/panel` en Next.js, con sesión, leyendo `packages/db` | Sin esto no hay dónde poner nada |
+| **1** | `apps/panel` en Next.js, con sesión por `@supabase/ssr` (decisión Y) | Sin esto no hay dónde poner nada |
 | **2** | La bandeja de tres columnas con el canal web | Ya hay conversaciones reales para mostrar |
 | **3** | Los campos que faltan: canal, estado, asignado a, usuarios | Migración chica, y la necesita el paso 4 |
 | **4** | Que el humano pueda responder desde la bandeja | Acá el panel pasa de mirar a servir |
