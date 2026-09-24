@@ -14,6 +14,19 @@
  *   3. consulta COMO CADA USUARIO y cuenta qué ve;
  *   4. la contraprueba: consulta con la clave de servicio y cuenta qué ve.
  *
+ * ⚠️ CORRE CONTRA UNA BASE CON DATOS REALES, así que cada aserción elige a
+ * propósito entre dos mediciones y NO se pueden intercambiar:
+ *
+ *   · el usuario común se mide SIN filtrar, contra toda la base. Tiene que ver
+ *     exactamente 1, así que si una política dejara escapar una fila de un
+ *     tenant real, acá se ve.
+ *   · el staff y la clave de servicio se miden FILTRANDO por los dos tenants
+ *     de prueba, más una comprobación de que ven algo más que eso. Un total
+ *     absoluto acá sólo valdría con la base vacía.
+ *
+ * Esto último es lo que rompió el 2026-09-24: la prueba esperaba 2 y la base
+ * ya tenía 6 tenants y 77 conversaciones. No fallaba RLS, fallaba la aserción.
+ *
  * TODO PASA DENTRO DE UNA TRANSACCIÓN QUE SE DESHACE AL FINAL. No queda nada
  * en la base: ni tenants, ni usuarios, ni conversaciones.
  *
@@ -32,8 +45,20 @@
  */
 import postgres from 'postgres'
 
+/** Lo que ve un usuario común: SÓLO su tenant. Esta cuenta va SIN filtrar a
+    propósito, contra toda la base: si una política dejara filtrar una fila de
+    un tenant real, el número se iría a más de 1 y la prueba lo cazaría. */
 const ESPERADO_PROPIO = 1
-const ESPERADO_TOTAL = 2
+
+/** Lo que ven el staff y la clave de servicio: LOS DOS tenants de prueba.
+    Esas dos cuentas SÍ van filtradas por los tenants de prueba, y no es por
+    comodidad: la base tiene los datos reales (4 tenants, decenas de
+    conversaciones), así que un `count(*)` absoluto valdría sólo con la base
+    vacía y quedaría viejo en cuanto entrara una fila. Además producción está
+    viva: una conversación que caiga durante los ~11 s de la prueba ensuciaría
+    un total absoluto. Lo que hay que verificar acá no es «ve 77
+    conversaciones», es «ve LAS DOS y no una sola». */
+const ESPERADO_AMBOS = 2
 
 function main() {
   try {
@@ -122,16 +147,33 @@ try {
     }
     console.log('  1 conversación y 1 lead por tenant')
 
-    /* ── la prueba: consultar como cada usuario ── */
+    /* Los dos tenants que creó esta prueba. Las cuentas del staff y de la clave
+       de servicio se filtran por acá: ver el comentario de ESPERADO_AMBOS. */
+    const idsDePrueba = [tA.id, tB.id]
+
+    /* ── la prueba: consultar como cada usuario ──
+       Devuelve las dos mediciones: `conv`/`lead`/`ten` son la cuenta ABSOLUTA
+       (toda la base) y `convDePrueba`/`tenDePrueba` sólo las filas de esta
+       prueba. Cada aserción usa la que le corresponde. */
     const comoUsuario = async (id: string) => {
       await tx.unsafe(`set local role authenticated`)
       await tx.unsafe(`set local request.jwt.claims = '${JSON.stringify({ sub: id, role: 'authenticated' })}'`)
       const conv = una(await tx<{ n: number }[]>`select count(*)::int as n from conversations`, 'conversaciones')
       const lead = una(await tx<{ n: number }[]>`select count(*)::int as n from leads`, 'leads')
       const ten = una(await tx<{ n: number }[]>`select count(*)::int as n from tenants`, 'tenants')
+      const convDePrueba = una(await tx<{ n: number }[]>`
+        select count(*)::int as n from conversations where tenant_id in ${tx(idsDePrueba)}`, 'conversaciones de prueba')
+      const tenDePrueba = una(await tx<{ n: number }[]>`
+        select count(*)::int as n from tenants where id in ${tx(idsDePrueba)}`, 'tenants de prueba')
       await tx.unsafe(`reset role`)
       await tx.unsafe(`set local request.jwt.claims = ''`)
-      return { conv: conv.n, lead: lead.n, ten: ten.n }
+      return {
+        conv: conv.n,
+        lead: lead.n,
+        ten: ten.n,
+        convDePrueba: convDePrueba.n,
+        tenDePrueba: tenDePrueba.n,
+      }
     }
 
     console.log('\n── LA PRUEBA: cada uno tiene que ver SÓLO lo suyo ──')
@@ -149,18 +191,29 @@ try {
     console.log('\n── el staff de Vexter tiene que ver LOS DOS ──')
     await tx`update profiles set es_staff = true where id = ${uA.id}`
     const vistaStaff = await comoUsuario(uA.id)
-    check('A, ahora staff, ve 2 conversaciones', vistaStaff.conv, ESPERADO_TOTAL)
-    check('A, ahora staff, ve 2 tenants', vistaStaff.ten, ESPERADO_TOTAL)
+    check('A, ahora staff, ve los 2 tenants de prueba', vistaStaff.tenDePrueba, ESPERADO_AMBOS)
+    check('A, ahora staff, ve las 2 conversaciones de prueba', vistaStaff.convDePrueba, ESPERADO_AMBOS)
+    /* Y que además haya dejado de estar encerrado en su propio tenant: como
+       staff tiene que ver MÁS que antes, no exactamente 2. */
+    check('A, ahora staff, ve más que su propio tenant', vistaStaff.ten > ESPERADO_PROPIO, true)
 
     /* ── LA CONTRAPRUEBA, la que más se olvida ──
        Con la clave de servicio (sin rol `authenticated`) tienen que venir
        TODAS. Si acá también filtrara, el core empezaría a fallar en
        producción: atiende a un visitante anónimo y no tiene `auth.uid()`. */
     console.log('\n── CONTRAPRUEBA: con clave de servicio tiene que ver TODO ──')
-    const servConv = una(await tx<{ n: number }[]>`select count(*)::int as n from conversations`, 'conversaciones (servicio)')
-    const servTen = una(await tx<{ n: number }[]>`select count(*)::int as n from tenants`, 'tenants (servicio)')
-    check('servicio ve las 2 conversaciones', servConv.n, ESPERADO_TOTAL)
-    check('servicio ve los 2 tenants', servTen.n, ESPERADO_TOTAL)
+    const servConv = una(await tx<{ n: number }[]>`
+      select count(*)::int as n from conversations where tenant_id in ${tx(idsDePrueba)}`, 'conversaciones (servicio)')
+    const servTen = una(await tx<{ n: number }[]>`
+      select count(*)::int as n from tenants where id in ${tx(idsDePrueba)}`, 'tenants (servicio)')
+    check('servicio ve las 2 conversaciones de prueba', servConv.n, ESPERADO_AMBOS)
+    check('servicio ve los 2 tenants de prueba', servTen.n, ESPERADO_AMBOS)
+    /* La contraprueba de la contraprueba: con clave de servicio NO puede estar
+       filtrando, así que tiene que ver los tenants reales además de los 2 de
+       prueba. Si esto da igual a 2, RLS se está aplicando donde no debe y el
+       core va a empezar a fallar en producción. */
+    const servTotal = una(await tx<{ n: number }[]>`select count(*)::int as n from tenants`, 'tenants totales (servicio)')
+    check('servicio ve además los tenants reales', servTotal.n > ESPERADO_AMBOS, true)
 
     /* se deshace todo: no queda nada en la base */
     throw new Error('ROLLBACK_A_PROPOSITO')
