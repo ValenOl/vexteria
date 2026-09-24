@@ -1,17 +1,16 @@
-/**
- * El home del panel. Por ahora es un cartel: la bandeja de tres columnas es el
- * PASO 5 de `odd/tasks/panel-central.md`, no este.
- *
- * Un paso a la vez: el 4 es sesión y sidebar, y ya está.
- */
-export default function Bandeja() {
+import { ColumnaHilos } from './columna-hilos'
+
+/** La bandeja sin hilo elegido: la lista a la izquierda y un cartel al lado. */
+export default async function Bandeja({ searchParams }: PageProps<'/bandeja'>) {
+  const { tenant } = await searchParams
+  const tenantSlug = typeof tenant === 'string' ? tenant : undefined
+
   return (
-    <div className="p-8">
-      <h1 className="text-xl">Bandeja</h1>
-      <p className="text-muted mt-2 max-w-prose text-sm">
-        Acá van los hilos de todos tus negocios, la conversación en el medio y la ficha del contacto
-        a la derecha. Es el paso 5: la sesión y el sidebar ya funcionan.
-      </p>
+    <div className="flex h-dvh overflow-hidden">
+      <ColumnaHilos tenantSlug={tenantSlug} />
+      <div className="text-muted flex flex-1 items-center justify-center p-8 text-sm">
+        Elegí una charla de la izquierda.
+      </div>
     </div>
   )
 }
