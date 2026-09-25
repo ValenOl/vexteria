@@ -269,6 +269,25 @@ problema a la vez.
     historial. Hasta que exista, el negocio contesta por el teléfono o el mail
     de la ficha, y el cartel abajo de la caja lo dice con todas las letras.
     Ojo con el presupuesto del widget: ya está en 17,4 KB sobre 15.
+- [~] **7** Perfil, usuarios e invitaciones · **MITAD HECHA**
+  · `f5e5f51`, `c84faf4`
+  - [x] Tu nombre y tu contraseña.
+  - [x] Ver quién entra a cada negocio con su rol; el dueño cambia roles y
+    saca gente. `profiles` guarda el mail (copiado de `auth.users` por
+    triggers) y se ve el de la gente con la que compartís un negocio.
+  - [ ] **INVITAR a alguien que no tiene cuenta ← sigue acá.**
+    `tenant_members.user_id` apunta a `auth.users`, así que sólo se agrega a
+    quien YA existe, y crear un usuario necesita la clave de servicio, que el
+    panel deliberadamente NO tiene. Hoy se crean desde el dashboard.
+    Dos caminos, sin decidir:
+    · **A. Tabla de invitaciones + trigger.** El dueño la anota, la persona se
+      registra sola, un trigger la convierte en membresía y rechaza el registro
+      si no hay invitación. Cero credenciales nuevas. Pide prender la
+      confirmación por mail (hoy `enable_confirmations = false`) y por lo tanto
+      SMTP.
+    · **B. La clave de servicio + `inviteUserByEmail`.** Rápido, pero esa clave
+      SALTEA RLS entero y deja una llave maestra en una app web.
+    Recomendado: A.
 - [ ] Borrar Neon, cuando Supabase haya andado unos días sin problemas
 
 ### Anotado para después, que no bloquea el paso 6
