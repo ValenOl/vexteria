@@ -185,3 +185,34 @@ export async function mensajesDeHumanoDesde(
 
   return rows
 }
+
+/**
+ * MARCA LA CONVERSACIÓN PARA QUE LA ATIENDA UNA PERSONA.
+ *
+ * Es lo único que hace falta para que el bot se calle: el paso 6b de
+ * `routes/chat.ts` mira `estado` antes de generar. De acá en adelante, en ESTA
+ * conversación, el bot no vuelve a contestar hasta que alguien la cierre o la
+ * reabra desde el panel.
+ *
+ * `asignado_a` queda en NULL a propósito: el hilo está esperando, pero todavía
+ * no lo tomó nadie. Se asigna solo cuando una persona contesta.
+ *
+ * DEVUELVE SI YA ESTABA DERIVADA, y eso importa: el `where` excluye las que ya
+ * están en `humano`, así que si no toca ninguna fila es porque ya lo estaba. Sin
+ * esto, una persona insistiendo generaría un mail de aviso por cada mensaje.
+ */
+export async function marcarParaHumano(
+  tenantId: string,
+  sessionId: string,
+): Promise<{ yaEstaba: boolean }> {
+  const db = getDb()
+  const filas = await db.execute<{ id: string }>(sql`
+    UPDATE ${conversations}
+       SET estado = 'humano'
+     WHERE tenant_id = ${tenantId}
+       AND session_id = ${sessionId}
+       AND estado <> 'humano'
+    RETURNING id
+  `)
+  return { yaEstaba: filas.length === 0 }
+}

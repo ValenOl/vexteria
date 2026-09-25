@@ -1,5 +1,6 @@
 import type { ToolSet } from 'ai'
 import { agendarLlamada } from './agendar-llamada.js'
+import { derivarAHumano } from './derivar-a-humano.js'
 import { tomarPedido } from './tomar-pedido.js'
 
 /**
@@ -26,6 +27,9 @@ export interface ToolContext {
 
 const REGISTRO = {
   agendar_llamada: agendarLlamada,
+  /* Ojo con esta: después de llamarla el bot DEJA DE CONTESTAR en ese hilo.
+     Habilitarla en un tenant que no mira el panel deja gente esperando. */
+  derivar_a_humano: derivarAHumano,
   tomar_pedido: tomarPedido,
 } as const
 

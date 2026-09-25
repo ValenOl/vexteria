@@ -185,3 +185,47 @@ export async function sendPedidoAlert(p: {
     contexto: { slug: p.tenant.slug, pedido: p.nombre },
   })
 }
+
+/**
+ * EL AVISO DE QUE ALGUIEN ESTÁ ESPERANDO A UNA PERSONA.
+ *
+ * ⚠️ ESTE MAIL ES LO QUE HACE QUE LA DERIVACIÓN SIRVA. Sin él, el hilo pasa a
+ * `humano`, el bot se calla, y el visitante queda esperando a alguien que no se
+ * enteró de nada. Es la diferencia entre derivar y abandonar.
+ *
+ * Por eso el asunto dice que hay alguien esperando AHORA, y no describe el tema:
+ * lo que tiene que provocar es que abran el panel, no que crean que ya leyeron
+ * lo importante.
+ */
+export async function sendDerivacionAlert(d: {
+  tenant: Pick<Tenant, 'slug' | 'name' | 'alertEmail'>
+  motivo: string
+  nombre?: string | null
+  contacto?: string | null
+}): Promise<void> {
+  const quien = d.nombre ?? 'Alguien'
+  const subject = `🙋 ${quien} está esperando que le contesten (${d.tenant.name})`
+
+  const text = [
+    `${quien} pidió hablar con una persona en "${d.tenant.name}".`,
+    '',
+    `Por qué: ${d.motivo}`,
+    d.contacto ? `Contacto: ${d.contacto}` : 'No dejó contacto.',
+    '',
+    'EL ASISTENTE YA DEJÓ DE CONTESTAR EN ESA CONVERSACIÓN, así que si nadie',
+    'entra al panel, esa persona no recibe respuesta de nadie.',
+    '',
+    'Entrá al panel, buscala en "Esperan persona" y contestale ahí. Le aparece',
+    'en el chat si todavía lo tiene abierto.',
+    d.contacto ? '' : 'Ojo: sin contacto, el chat es la ÚNICA forma de llegarle.',
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  await sendMail({
+    subject,
+    text,
+    to: d.tenant.alertEmail,
+    contexto: { slug: d.tenant.slug, derivacion: d.motivo.slice(0, 40) },
+  })
+}
