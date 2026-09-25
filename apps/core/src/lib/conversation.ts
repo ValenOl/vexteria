@@ -4,9 +4,13 @@ import type { ModelMessage } from 'ai'
 /** Cuántos mensajes previos se le mandan al modelo como contexto. */
 const HISTORY_LIMIT = 20
 
+export type EstadoHilo = 'abierta' | 'humano' | 'cerrada'
+
 export interface ResolvedConversation {
   id: string
   isNew: boolean
+  /** Si es `humano`, el bot NO tiene que contestar: hay alguien atendiendo. */
+  estado: EstadoHilo
 }
 
 /**
@@ -19,6 +23,10 @@ export interface ResolvedConversation {
  * El upsert va contra (tenant_id, session_id), nunca contra session_id solo:
  * el mismo sessionId en dos tenants son dos conversaciones distintas y no se
  * pueden mezclar jamás (AGENTS.md §3).
+ *
+ * Devuelve también el `estado`, y sale del MISMO `RETURNING`: saber si el hilo
+ * lo está atendiendo una persona no cuesta ni una consulta extra ni un
+ * milisegundo del camino crítico.
  */
 export async function getOrCreateConversation(
   tenantId: string,
@@ -30,19 +38,28 @@ export async function getOrCreateConversation(
   // El origen entra solo en el INSERT. El DO UPDATE toca last_message_at y
   // nada mas, asi que el primer origen queda grabado para siempre: interesa
   // que la trajo, no por donde volvio en el mensaje numero doce.
-  const result = await db.execute<{ id: string; inserted: boolean }>(sql`
+  const result = await db.execute<{ id: string; estado: EstadoHilo; inserted: boolean }>(sql`
     INSERT INTO ${conversations} (tenant_id, session_id, channel, origen)
     VALUES (${tenantId}, ${sessionId}, 'web', ${origen ?? null})
     ON CONFLICT (tenant_id, session_id)
-      DO UPDATE SET last_message_at = now()
-    RETURNING id, (xmax = 0) AS inserted
+      DO UPDATE SET
+        last_message_at = now(),
+        -- Si el hilo estaba cerrado y la persona vuelve a escribir, se
+        -- reabre. Sin esto el mensaje entra a un hilo cerrado, la bandeja no
+        -- lo muestra entre los abiertos y nadie se entera de que volvió.
+        -- Un hilo en 'humano' NO se toca: ya hay alguien atendiéndolo.
+        estado = CASE
+          WHEN conversations.estado = 'cerrada' THEN 'abierta'::public.estado_hilo
+          ELSE conversations.estado
+        END
+    RETURNING id, estado, (xmax = 0) AS inserted
   `)
 
   /* postgres-js devuelve el array directo; neon-http devolvía { rows }.
      Ver `packages/db/src/index.ts` (decisión O, 2026-09-21). */
   const row = result[0]
   if (!row) throw new Error('No se pudo crear la conversación')
-  return { id: row.id, isNew: row.inserted }
+  return { id: row.id, isNew: row.inserted, estado: row.estado }
 }
 
 /**

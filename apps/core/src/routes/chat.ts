@@ -18,6 +18,18 @@ import { checkBudget, recordUsage } from '../lib/usage.js'
 
 export const chatRoute = new Hono()
 
+/**
+ * Lo que se le contesta a alguien cuyo hilo ya está en manos de una persona.
+ *
+ * ⚠️ NO PROMETE QUE LA RESPUESTA LLEGUE POR EL WIDGET, y es a propósito: hoy el
+ * widget no tiene forma de recibir un mensaje escrito desde la bandeja (no hay
+ * polling ni SSE, sólo pide cuando la persona manda algo). Esa es la segunda
+ * mitad del paso 6. Hasta que exista, el negocio contesta por el teléfono o el
+ * mail de la ficha, así que decir "te contesto por acá" sería mentirle.
+ */
+const EN_MANOS_DE_UNA_PERSONA =
+  'Tu mensaje ya está con una persona del equipo. Te responden en cuanto puedan.'
+
 /** Errores hacia afuera: código para el widget, mensaje ya redactado para la persona. */
 function fail(code: ChatErrorBody['error'], message: string, status: 400 | 403 | 404 | 429 | 503) {
   return Response.json({ error: code, message } satisfies ChatErrorBody, { status })
@@ -75,6 +87,36 @@ chatRoute.post('/', async (c) => {
     getOrCreateConversation(tenant.id, sessionId, origen),
     loadHistory(tenant.id, sessionId),
   ])
+
+  /* 6b. ¿LO ESTÁ ATENDIENDO UNA PERSONA? Entonces el bot se calla.
+     ────────────────────────────────────────────────────────────────────────
+     Si `estado` es 'humano', alguien del equipo tomó el hilo desde la bandeja.
+     Que el bot siga contestando ahí es hablarle arriba a la persona que está
+     atendiendo, y confunde al cliente: dos voces distintas en el mismo hilo.
+
+     Acá SÍ se espera el guardado, al revés que abajo. El camino normal deja el
+     stream abierto y eso mantiene viva la función, pero acá se devuelve al
+     toque: si no se espera, la función puede terminar antes de que el INSERT
+     llegue a la base y el mensaje se pierde. Y perderlo es lo peor que puede
+     pasar, porque es justo el que la persona necesita leer en la bandeja.
+
+     El aviso NO se guarda como mensaje: no lo dijo nadie, es un acuse. Si se
+     guardara, el hilo se llenaría de ruido del bot justo en el momento en que
+     alguien lo está leyendo para contestar. */
+  if (conversation.estado === 'humano') {
+    try {
+      await saveMessage({ conversationId: conversation.id, role: 'user', content: message })
+    } catch (error) {
+      console.error('[chat] no se pudo guardar el mensaje para el humano', {
+        slug: tenant.slug,
+        error,
+      })
+    }
+
+    return new Response(EN_MANOS_DE_UNA_PERSONA, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    })
+  }
 
   /* El mensaje de la persona se guarda SIN await: no bloquea el arranque del
      modelo. Si falla, se loguea — pero la conversación no se corta por eso. */
