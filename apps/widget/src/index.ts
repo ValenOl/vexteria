@@ -163,6 +163,11 @@ function newSessionId(tenant: string): string {
 
 /* ──────────────────────────── el widget ────────────────────────────── */
 
+/** Cada cuanto se pregunta si contesto una persona. */
+const ESCUCHA_MS = 6000
+/** Vueltas seguidas sin novedad antes de cortar sola (~10 minutos). */
+const EN_VANO_MAX = 100
+
 class VexterChat {
   private readonly host: HTMLDivElement
   private readonly root: ShadowRoot
@@ -189,6 +194,18 @@ class VexterChat {
   private aperturaAvisada = false
   /** Se resuelve una sola vez, al cargar: despues la navegacion lo ensuciaria. */
   private readonly origen = detectarOrigen()
+
+  /* ── LA ESCUCHA: recibir lo que contesta una PERSONA desde el panel ──────
+     Una respuesta escrita en la bandeja se guarda en la base y no viaja sola:
+     el widget solo le habla al core cuando la persona escribe. Sin esto, el
+     negocio contesta y el visitante nunca se entera. */
+
+  /** El `setInterval` que esta preguntando, o `null` si no hay ninguno. */
+  private escucha: number | null = null
+  /** ISO del ultimo mensaje humano que ya se pinto. `''` = no hay charla aun. */
+  private ultimoVisto = ''
+  /** Vueltas seguidas sin novedad, para cortar sola y no preguntar de por vida. */
+  private enVano = 0
 
   constructor(private readonly boot: BootConfig) {
     this.sessionId = getSessionId(boot.tenant)
@@ -548,6 +565,10 @@ class VexterChat {
     // nadie va a dar. Se cancela sola.
     if (!this.open) this.askReset(false)
     if (this.open) this.input.focus()
+    // Solo se pregunta con el panel ABIERTO: si esta cerrado no hay donde
+    // pintar nada, y preguntar seria gastar por gastar.
+    if (this.open) this.escuchar()
+    else this.dejarDeEscuchar()
   }
 
   /**
@@ -598,6 +619,10 @@ class VexterChat {
 
     this.sessionId = newSessionId(this.boot.tenant)
     this.askReset(false)
+    // La charla vieja ya no existe para el widget: la marca de lo visto era de
+    // ESA conversacion y aplicarla a la nueva no significaria nada.
+    this.dejarDeEscuchar()
+    this.ultimoVisto = ''
 
     this.log.innerHTML = ''
     this.input.value = ''
@@ -606,6 +631,80 @@ class VexterChat {
     this.addMessage('assistant', this.config!.greeting)
     this.renderChips()
     this.input.focus()
+  }
+
+  /**
+   * Empieza a preguntar si alguien del negocio contesto.
+   *
+   * No arranca si no hay charla (`ultimoVisto` vacio) ni si ya hay una escucha
+   * andando: `toggle` puede llamarse muchas veces y no queremos N intervalos
+   * preguntando en paralelo.
+   */
+  private escuchar(): void {
+    if (this.escucha !== null || !this.ultimoVisto) return
+    this.enVano = 0
+    this.escucha = window.setInterval(() => void this.mirarSiContestaron(), ESCUCHA_MS)
+  }
+
+  private dejarDeEscuchar(): void {
+    if (this.escucha === null) return
+    clearInterval(this.escucha)
+    this.escucha = null
+  }
+
+  /**
+   * Una vuelta: ¿hay algo escrito por una persona desde la ultima vez?
+   *
+   * EL CORE DEVUELVE SOLO LO DE HUMANOS. Lo del bot el widget ya lo pinto al
+   * recibirlo, asi que si volviera por aca se veria dos veces.
+   *
+   * POR QUE CORTA SOLA. Una pestaña olvidada abierta toda la tarde preguntaria
+   * cada 6 segundos para siempre, y eso es carga sobre la base por nada. A las
+   * `EN_VANO_MAX` vueltas sin novedad deja de preguntar. Mandar otro mensaje o
+   * volver a abrir el panel la vuelve a encender.
+   *
+   * Un error de red NO apaga la escucha: el wifi se cae y vuelve, y apagarla
+   * dejaria a la persona esperando una respuesta que ya llego. Un error del
+   * SERVIDOR si la apaga, porque ahi insistir no va a cambiar nada.
+   */
+  private async mirarSiContestaron(): Promise<void> {
+    // Mientras el bot esta respondiendo la burbuja esta ocupada: se espera a la
+    // proxima vuelta en vez de intercalar mensajes en el medio del stream.
+    if (this.busy) return
+
+    try {
+      const res = await fetch(
+        `${this.boot.apiBase}/v1/mensajes?` +
+          new URLSearchParams({
+            tenant: this.boot.tenant,
+            sessionId: this.sessionId,
+            desde: this.ultimoVisto,
+          }),
+      )
+      if (!res.ok) {
+        this.dejarDeEscuchar()
+        return
+      }
+
+      const { mensajes } = (await res.json()) as {
+        mensajes: { content: string; creado: string }[]
+      }
+
+      if (!mensajes.length) {
+        if (++this.enVano >= EN_VANO_MAX) this.dejarDeEscuchar()
+        return
+      }
+
+      this.enVano = 0
+      for (const m of mensajes) {
+        this.addMessage('assistant', m.content)
+        // La marca avanza mensaje por mensaje y no a `now()`: si uno llegara
+        // entre la consulta y esta linea, con `now()` se perderia para siempre.
+        this.ultimoVisto = m.creado
+      }
+    } catch {
+      /* corte de red: se reintenta en la proxima vuelta */
+    }
   }
 
   private addMessage(role: 'user' | 'assistant' | 'error', text: string): HTMLDivElement {
@@ -631,6 +730,12 @@ class VexterChat {
     this.chips.innerHTML = '' // las sugerencias son solo para el primer mensaje
 
     this.addMessage('user', message)
+
+    // Desde aca hay conversacion, asi que desde aca puede llegar una respuesta
+    // humana. La marca se pone UNA vez: despues solo avanza cuando se pinta un
+    // mensaje, para no saltearse ninguno.
+    if (!this.ultimoVisto) this.ultimoVisto = new Date().toISOString()
+    this.escuchar()
 
     const bubble = this.addMessage('assistant', '')
     bubble.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>'
