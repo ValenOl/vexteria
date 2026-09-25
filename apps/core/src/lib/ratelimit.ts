@@ -23,10 +23,38 @@ const limiter = new Ratelimit({
   prefix: 'vexter:rl',
 })
 
+/**
+ * OTRO limitador, MUCHO más suelto, para la consulta de mensajes nuevos.
+ *
+ * POR QUÉ NO ALCANZA EL DE ARRIBA. Ese son 15 cada 10 minutos: es el costo de
+ * un mensaje, que dispara una llamada al modelo y se paga en dólares. Pero el
+ * widget pregunta "¿hay algo nuevo?" cada pocos segundos mientras espera una
+ * respuesta humana, y con ese límite se quedaría sin cupo en el primer minuto
+ * y ADEMÁS dejaría a la persona sin poder escribir, porque comparten la clave.
+ *
+ * Una consulta de mensajes es un SELECT con índice y no llama a ningún modelo:
+ * cuesta órdenes de magnitud menos. 150 cada 10 minutos da lugar a preguntar
+ * cada 6 segundos con margen, y sigue cortando a cualquiera que abuse.
+ *
+ * El prefijo es distinto a propósito: si compartieran clave, preguntar
+ * consumiría el cupo de escribir, que es exactamente lo que hay que evitar.
+ */
+const limiterConsulta = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(150, '10 m'),
+  analytics: true,
+  prefix: 'vexter:rl:consulta',
+})
+
 export async function checkRateLimit(tenantSlug: string, ip: string) {
   // La clave incluye el tenant: alguien abusando de una demo no deja sin
   // servicio a las otras.
   return limiter.limit(`${tenantSlug}:${ip}`)
+}
+
+/** El límite de la consulta de mensajes nuevos. Ver el comentario de arriba. */
+export async function checkRateLimitConsulta(tenantSlug: string, ip: string) {
+  return limiterConsulta.limit(`${tenantSlug}:${ip}`)
 }
 
 /**

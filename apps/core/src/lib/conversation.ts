@@ -1,4 +1,4 @@
-import { asc, conversations, eq, getDb, messages, sql } from '@vexteria/db'
+import { and, asc, conversations, eq, getDb, isNotNull, messages, sql } from '@vexteria/db'
 import type { ModelMessage } from 'ai'
 
 /** Cuántos mensajes previos se le mandan al modelo como contexto. */
@@ -106,4 +106,82 @@ export async function saveMessage(params: {
     tokensOut: params.tokensOut ?? 0,
     costUsd: (params.costUsd ?? 0).toFixed(6),
   })
+}
+
+/** Un mensaje escrito por una persona desde el panel. */
+export interface MensajeDeHumano {
+  id: string
+  content: string
+  creado: string
+}
+
+/**
+ * LOS MENSAJES QUE ESCRIBIÓ UNA PERSONA DESPUÉS DE CIERTO MOMENTO.
+ *
+ * Es la mitad de servidor de la entrega: el widget pregunta cada pocos segundos
+ * si alguien del negocio le contestó, y esto es lo que le responde.
+ *
+ * POR QUÉ SÓLO LOS DE `autor_id IS NOT NULL`. Los del bot el widget YA los
+ * pintó: los recibió como respuesta a su propio mensaje. Si se devolvieran
+ * también, la persona vería cada respuesta del bot DOS veces. Lo único que le
+ * falta al widget es lo que escribió un humano, que llegó por otro camino.
+ *
+ * `desde` es exclusivo (`>`): el widget guarda la marca del último que vio y la
+ * manda de vuelta, así nunca repite ni se saltea uno.
+ *
+ * El `limit` es un techo, no una ventana: si alguien escribió 30 mensajes de
+ * corrido, se traen 20 y el resto viene en la próxima vuelta, porque `desde`
+ * avanza. Está para que una consulta no pueda devolver una conversación entera.
+ */
+export async function mensajesDeHumanoDesde(
+  tenantId: string,
+  sessionId: string,
+  /* ISO 8601, NO un `Date`. Drizzle no sabe mapear un Date dentro de un
+     template `sql` y revienta con «The "string" argument must be of type
+     string ... Received an instance of Date». Con el ISO y un cast explícito
+     a timestamptz, Postgres hace la conversión y no hay ambigüedad. */
+  desdeIso: string,
+): Promise<MensajeDeHumano[]> {
+  const db = getDb()
+  const rows = await db
+    .select({
+      id: messages.id,
+      content: messages.content,
+      /* LA MARCA LA ARMA LA BASE, RECORTADA A MILISEGUNDOS, y no es un capricho
+         de formato: es el arreglo de un bug real.
+
+         Postgres guarda `created_at` con MICROsegundos (.580123) y un `Date`
+         de JavaScript solo llega a MILIsegundos (.580). Devolviendo el Date, el
+         widget mandaba .580 de vuelta y la base comparaba `.580123 > .580`, que
+         es verdadero: **el mismo mensaje salia en cada vuelta, para siempre**.
+         En el chat se veia la misma respuesta repitiendose cada 6 segundos.
+
+         Recortando acá y comparando abajo contra lo mismo, los dos lados hablan
+         la misma precisión y un mensaje entregado no vuelve nunca. */
+      creado: sql<string>`to_char(date_trunc('milliseconds', ${messages.createdAt}) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`,
+    })
+    .from(messages)
+    .innerJoin(conversations, eq(conversations.id, messages.conversationId))
+    /* CON OPERADORES DE DRIZZLE Y NO CON UN TEMPLATE `sql`, a diferencia de
+       `loadHistory` de arriba. No es estilo: un `Date` metido en un template
+       de Drizzle revienta con «The "string" argument must be of type string
+       ... Received an instance of Date», porque no lo mapea al tipo de la
+       columna. Los operadores sí saben que `created_at` es timestamptz.
+       (Ojo: el mismo Date en un template crudo de postgres-js anda bien. Es
+       la capa de Drizzle la que no convierte.) */
+    .where(
+      and(
+        eq(conversations.tenantId, tenantId),
+        eq(conversations.sessionId, sessionId),
+        isNotNull(messages.autorId),
+        /* Contra el valor RECORTADO, igual que el que se devuelve arriba. Si
+           acá se comparara `created_at` crudo, los microsegundos harían que el
+           último mensaje entregado vuelva a entrar en la próxima vuelta. */
+        sql`date_trunc('milliseconds', ${messages.createdAt}) > ${desdeIso}::timestamptz`,
+      ),
+    )
+    .orderBy(asc(messages.createdAt))
+    .limit(20)
+
+  return rows
 }
