@@ -1,3 +1,4 @@
+import { networkInterfaces } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import type { NextConfig } from 'next'
 
@@ -22,6 +23,33 @@ try {
   /* en Vercel y en CI no hay .env: las variables ya vienen del entorno */
 }
 
-const nextConfig: NextConfig = {}
+/**
+ * LAS IPs DE ESTA MÁQUINA, PARA PODER PROBAR DESDE WINDOWS.
+ *
+ * EL PROBLEMA. Next 16 bloquea por defecto el acceso a sus recursos de
+ * desarrollo (`/_next/*`, incluido el HMR) desde cualquier host que no sea
+ * localhost. Desarrollando en WSL2 y abriendo el navegador en Windows se entra
+ * por la IP de la interfaz, que para Next es otro origen: los chunks del
+ * cliente NO se bajan, React no hidrata, y la página queda siendo HTML muerto.
+ *
+ * El síntoma engaña feo: se ve todo bien, pero los botones no hacen nada y el
+ * teclado tampoco. Ningún error en pantalla, porque no llega a ejecutarse nada.
+ *
+ * POR QUÉ CALCULADO Y NO UNA IP ESCRITA A MANO. La IP de WSL cambia en cada
+ * reinicio, así que una constante funciona hoy y falla el martes. Esto lee las
+ * interfaces al arrancar y las autoriza todas.
+ *
+ * Es SÓLO de desarrollo: `next start` no tiene esta restricción.
+ */
+function ipsLocales(): string[] {
+  return Object.values(networkInterfaces())
+    .flat()
+    .filter((i) => i && i.family === 'IPv4' && !i.internal)
+    .map((i) => i!.address)
+}
+
+const nextConfig: NextConfig = {
+  allowedDevOrigins: ipsLocales(),
+}
 
 export default nextConfig
