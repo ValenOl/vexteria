@@ -1,0 +1,120 @@
+import { clienteDeServidor } from '@/lib/supabase/servidor'
+import { jwksDelProyecto } from '@/lib/supabase/claves'
+
+/**
+ * Los datos de la pantalla de Perfil: quién sos vos, y quién trabaja en tus
+ * negocios.
+ *
+ * TODO PASA POR RLS, igual que la bandeja. Acá no hay un solo filtro de
+ * seguridad escrito a mano: `profiles` deja ver el tuyo y el de la gente con la
+ * que compartís un negocio, y `tenant_members` filtra por `tenants_visibles()`.
+ * Si alguna vez esto trajera gente de otro cliente, el bug está en la política.
+ *
+ * POR QUÉ SE CRUZAN LOS PERFILES EN JAVASCRIPT Y NO CON UN EMBED.
+ * `tenant_members.user_id` apunta a `auth.users`, no a `profiles`, así que no
+ * hay foreign key que PostgREST pueda seguir. Se traen los perfiles de los
+ * miembros listados en UNA consulta y se cruzan acá: es el mismo patrón que
+ * usan los nombres en `traerHilos`.
+ */
+
+/* Los roles y el tipo `Miembro` viven en `roles.ts`, que NO importa nada de
+   servidor: los usan componentes cliente. Se reexportan por comodidad. */
+export { ROLES, etiquetaDeRol } from './roles'
+export type { Miembro, Rol } from './roles'
+
+import type { Miembro, Rol } from './roles'
+
+export type Yo = {
+  id: string
+  email: string
+  nombre: string | null
+  esStaff: boolean
+}
+
+export type NegocioConGente = {
+  tenantId: string
+  nombre: string
+  /** Tu rol ahí. `owner` es el único que puede tocar a los demás. */
+  miRol: Rol | null
+  miembros: Miembro[]
+}
+
+/** Quién sos. El id y el mail salen del JWT, que se verifica localmente y no
+    sale a la red; el nombre y si sos staff salen de `profiles`. */
+export async function traerYo(): Promise<Yo | null> {
+  const supabase = await clienteDeServidor()
+
+  const { data: claims } = await supabase.auth.getClaims(undefined, {
+    jwks: (await jwksDelProyecto()) ?? undefined,
+  })
+  const id = typeof claims?.claims?.sub === 'string' ? claims.claims.sub : null
+  if (!id) return null
+
+  const { data: perfil } = await supabase
+    .from('profiles')
+    .select('nombre, email, es_staff')
+    .eq('id', id)
+    .maybeSingle()
+
+  return {
+    id,
+    /* El del JWT manda: viaja firmado. El de `profiles` es una copia que
+       mantienen los triggers, y sirve para mostrar a los DEMÁS. */
+    email:
+      typeof claims?.claims?.email === 'string'
+        ? claims.claims.email
+        : ((perfil?.email as string) ?? ''),
+    nombre: (perfil?.nombre as string | null) ?? null,
+    esStaff: Boolean(perfil?.es_staff),
+  }
+}
+
+/** Los negocios que ves, con la gente que trabaja en cada uno. */
+export async function traerGenteDeMisNegocios(miId: string): Promise<NegocioConGente[]> {
+  const supabase = await clienteDeServidor()
+
+  /* No dependen entre sí: arrancan juntas. */
+  const [{ data: negocios }, { data: membresias }] = await Promise.all([
+    supabase.from('tenants').select('id, name').order('name'),
+    supabase.from('tenant_members').select('user_id, tenant_id, rol'),
+  ])
+
+  if (!negocios?.length) return []
+
+  /* Los perfiles de toda la gente listada, en UNA consulta y no una por
+     persona. Si no hay miembros no se pide nada. */
+  const ids = [...new Set((membresias ?? []).map((m) => m.user_id as string))]
+  const { data: perfiles } = ids.length
+    ? await supabase.from('profiles').select('id, nombre, email').in('id', ids)
+    : { data: [] }
+
+  const porId = new Map(
+    (perfiles ?? []).map((p) => [
+      p.id as string,
+      { nombre: (p.nombre as string | null) ?? null, email: (p.email as string | null) ?? null },
+    ]),
+  )
+
+  return negocios.map((t) => {
+    const suyos = (membresias ?? []).filter((m) => m.tenant_id === t.id)
+    return {
+      tenantId: t.id as string,
+      nombre: t.name as string,
+      miRol: (suyos.find((m) => m.user_id === miId)?.rol as Rol) ?? null,
+      miembros: suyos
+        .map((m) => ({
+          userId: m.user_id as string,
+          nombre: porId.get(m.user_id as string)?.nombre ?? null,
+          email: porId.get(m.user_id as string)?.email ?? null,
+          rol: m.rol as Rol,
+          soyYo: m.user_id === miId,
+        }))
+        /* Vos primero, después por rol y por nombre: que te encuentres de una. */
+        .sort((a, b) => {
+          if (a.soyYo !== b.soyYo) return a.soyYo ? -1 : 1
+          if (a.rol !== b.rol) return a.rol.localeCompare(b.rol)
+          return (a.nombre ?? a.email ?? '').localeCompare(b.nombre ?? b.email ?? '')
+        }),
+    }
+  })
+}
