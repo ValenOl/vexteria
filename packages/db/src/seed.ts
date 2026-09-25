@@ -485,6 +485,21 @@ const VEXTERIA = {
   ],
 
   systemPrompt: SYSTEM_PROMPT_VEXTERIA,
+  /**
+   * ⚠️ ACÁ NO VA `derivar_a_humano`, Y ES UNA DECISIÓN MEDIDA (2026-09-25).
+   *
+   * Se probó y el bot no la usó, con razón: `agendar_llamada` YA es la
+   * derivación de este bot, y es mejor para vender. Califica el lead y le da
+   * los links de videollamada y WhatsApp al instante, **y el bot sigue
+   * contestando**. `derivar_a_humano` en cambio lo DEJA MUDO. Poner las dos es
+   * tener dos caminos que compiten, y el día que ganara el mío estaríamos
+   * silenciando el bot de ventas justo con un prospecto caliente.
+   *
+   * `derivar_a_humano` es para un tenant de CLIENTE (un gimnasio, un
+   * consultorio) donde alguien pregunta algo que el bot no sabe y hay una
+   * persona atendiendo el panel. Hoy no existe ninguno: sólo hay demos, y en
+   * una demo un bot callado no vende nada.
+   */
   enabledTools: ['agendar_llamada'],
   /** Ver el comentario de arriba: el lite no llama tools de forma confiable. */
   model: 'gemini-2.5-flash',
