@@ -290,7 +290,7 @@ problema a la vez.
     Recomendado: A.
 - [ ] Borrar Neon, cuando Supabase haya andado unos días sin problemas
 
-### Anotado para después, que no bloquea el paso 6
+### Anotado para después, que no bloquea nada
 
 - **El prefetch del App Router tiene precio.** Cada charla que Next se trae por
   las dudas son 5 consultas, aunque nadie la abra: en unos pocos clics se
@@ -298,9 +298,10 @@ problema a la vez.
   12ms contra ~650ms de servidor), así que hoy NO es un problema de velocidad,
   es de carga sobre Supabase. Se controla con `prefetch={false}` en los links,
   a cambio de perder el clic instantáneo. Es un canje, no un arreglo.
-- **`packages/db/src/schema.ts` está desincronizado con la base**: no declara
-  `estado` ni `asignado_a`, que SÍ existen. El paso 6 escribe en
-  `conversations`, así que conviene mirarlo ANTES.
+- ~~`schema.ts` desincronizado~~ **HECHO** (`e1d85ee`): declara `estado`,
+  `asignado_a` y `autor_id`. Y quedó escrito arriba del archivo que el DDL lo
+  manda `supabase/migrations`: **no correr `db:generate` ni `db:migrate`**,
+  emitirían ALTERs para crear columnas que ya existen.
 
 ## El paso 0 es el único con riesgo de verdad
 
