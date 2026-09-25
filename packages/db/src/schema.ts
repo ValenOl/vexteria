@@ -23,12 +23,43 @@ import {
  * `tenant_id`. Olvidarlo no es un bug de UX — es filtrar los datos de un
  * cliente a otro. Todas las FK van con onDelete: 'cascade' para que dar de
  * baja un tenant no deje huérfanos dando vueltas.
+ *
+ * ════════════════════════════════════════════════════════════════════════
+ * ⚠️ LAS MIGRACIONES LAS MANDA `supabase/migrations`, NO DRIZZLE
+ * (decisión del 2026-09-25)
+ *
+ * Este archivo ya NO genera migraciones. Es la declaración de tipos con la
+ * que el core consulta, y nada más. **NO corras `pnpm db:generate` ni
+ * `pnpm db:migrate`.**
+ *
+ * POR QUÉ. Conviven dos sistemas apuntando a la MISMA base: las 5
+ * migraciones de `packages/db/migrations` y las de `supabase/migrations`.
+ * Desde que empezó el panel, todo el DDL nuevo (`profiles`,
+ * `tenant_members`, `estado`, `asignado_a`, RLS, `autor_id`) lo creó
+ * Supabase, porque es el único de los dos que sabe expresar row level
+ * security y referenciar `auth.users`. Drizzle nunca se enteró.
+ *
+ * Si alguien corre `db:generate` ahora, Drizzle compara este archivo contra
+ * SU propio snapshot (que no tiene nada de eso) y emite un ALTER TABLE para
+ * crear columnas QUE YA EXISTEN. Aplicarlo rompe la base.
+ *
+ * LA REGLA, entonces:
+ *   · DDL nuevo → un archivo en `supabase/migrations`, se aplica con
+ *     `pnpm sb:push`;
+ *   · después se declara ACÁ a mano, para que el core tenga los tipos.
+ *
+ * Las columnas declaradas a mano van SIN `.references()` cuando apuntan a
+ * `auth.users`: la foreign key existe en la base, pero Drizzle no conoce el
+ * esquema `auth` y trataría de crearla.
+ * ════════════════════════════════════════════════════════════════════════
  */
 
 export const planEnum = pgEnum('plan', ['starter', 'pro', 'business'])
 export const tenantStatusEnum = pgEnum('tenant_status', ['active', 'disabled'])
 export const messageRoleEnum = pgEnum('message_role', ['user', 'assistant', 'tool'])
 export const channelEnum = pgEnum('channel', ['web', 'whatsapp'])
+/** El estado del hilo en la bandeja. Lo creó `supabase/migrations`, no Drizzle. */
+export const estadoHiloEnum = pgEnum('estado_hilo', ['abierta', 'humano', 'cerrada'])
 
 /* ─────────────────────────────── tenants ─────────────────────────────── */
 
@@ -138,6 +169,17 @@ export const conversations = pgTable(
     sessionId: uuid('session_id').notNull(),
     channel: channelEnum('channel').notNull().default('web'),
     /**
+     * El estado en la bandeja. Lo mira el core ANTES de contestar: si está en
+     * `humano`, el bot se calla y deja que conteste una persona.
+     */
+    estado: estadoHiloEnum('estado').notNull().default('abierta'),
+    /**
+     * A quién se le asignó el hilo. Apunta a `auth.users`, que es de Supabase y
+     * Drizzle no conoce, así que va SIN `.references()` a propósito: la foreign
+     * key existe en la base, declarada por `supabase/migrations`.
+     */
+    asignadoA: uuid('asignado_a'),
+    /**
      * De dónde llegó la persona: `utm_source` del link si viene, si no el
      * dominio que la mandó, si no `directo`.
      *
@@ -170,6 +212,17 @@ export const messages = pgTable(
       .references(() => conversations.id, { onDelete: 'cascade' }),
     role: messageRoleEnum('role').notNull(),
     content: text('content').notNull(),
+    /**
+     * Quién lo escribió desde el panel. **NULL = lo escribió el bot**, que es el
+     * caso de todo lo que guarda el core.
+     *
+     * Existe porque un mensaje que contesta una persona también es `role:
+     * 'assistant'` (el que habla es el negocio), y sin esto la bandeja mostraría
+     * "El bot" abajo de algo que escribió un humano.
+     *
+     * Sin `.references()` por lo mismo que `conversations.asignadoA`.
+     */
+    autorId: uuid('autor_id'),
     tokensIn: integer('tokens_in').notNull().default(0),
     tokensOut: integer('tokens_out').notNull().default(0),
     /** 6 decimales: una conversación cuesta ~0.004400 USD. Con menos, redondeás a cero. */
