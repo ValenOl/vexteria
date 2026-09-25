@@ -12,12 +12,13 @@ import { responder } from './acciones'
  * mandar. Un form de servidor pelado perdería el texto ante un error, y perder
  * lo que alguien escribió es exactamente lo que no se puede hacer.
  *
- * ⚠️ EL AVISO DE ABAJO NO ES DECORACIÓN. Hoy el widget NO tiene forma de
- * recibir esto: sólo habla con el core cuando el cliente manda algo, no hay
- * polling ni SSE. O sea que lo que escribís queda en el hilo y el bot se calla,
- * pero al cliente hay que contestarle por el teléfono o el mail de la ficha.
- * Sacar ese cartel antes de construir la entrega sería mentirle al que usa el
- * panel, y el que usa el panel toma decisiones con eso.
+ * EL AVISO DE ABAJO DICE LA VERDAD, Y HAY QUE MANTENERLO ASÍ. Desde la
+ * decisión Z el widget SÍ recibe esto: pregunta cada 6 segundos mientras el
+ * visitante tiene el chat abierto. Pero **sólo mientras lo tiene abierto**: si
+ * ya cerró la página, tu mensaje lo va a esperar ahí y no le va a sonar el
+ * teléfono. Por eso el cartel no dice "ya le llegó" sino que distingue los dos
+ * casos. Quien usa el panel toma decisiones con esto: si dijera de más, alguien
+ * daría por contestado a un cliente que nunca lo leyó.
  */
 export function CajaRespuesta({ conversacionId }: { conversacionId: string }) {
   const [error, setError] = useState<string | null>(null)
@@ -79,10 +80,9 @@ export function CajaRespuesta({ conversacionId }: { conversacionId: string }) {
 
       <p className="text-muted mt-2 text-xs">
         Al responder, el hilo queda tomado por vos y el bot deja de contestar.{' '}
-        <strong className="text-foreground">
-          El cliente todavía no recibe esto en el chat
-        </strong>
-        : contactalo por el teléfono o el mail de la ficha.
+        <strong className="text-foreground">Le aparece en el chat si lo tiene abierto.</strong>{' '}
+        Si ya cerró la página, lo va a ver cuando vuelva: para algo urgente, el teléfono o el
+        mail de la ficha.
       </p>
     </footer>
   )

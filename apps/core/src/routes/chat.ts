@@ -21,14 +21,16 @@ export const chatRoute = new Hono()
 /**
  * Lo que se le contesta a alguien cuyo hilo ya está en manos de una persona.
  *
- * ⚠️ NO PROMETE QUE LA RESPUESTA LLEGUE POR EL WIDGET, y es a propósito: hoy el
- * widget no tiene forma de recibir un mensaje escrito desde la bandeja (no hay
- * polling ni SSE, sólo pide cuando la persona manda algo). Esa es la segunda
- * mitad del paso 6. Hasta que exista, el negocio contesta por el teléfono o el
- * mail de la ficha, así que decir "te contesto por acá" sería mentirle.
+ * AHORA SÍ PUEDE PROMETER QUE LLEGA POR ACÁ, y no es un detalle de redacción:
+ * quien lee esto ACABA de escribir, así que tiene el chat abierto, y desde la
+ * decisión Z el widget pregunta cada pocos segundos si alguien le contestó. La
+ * respuesta le va a aparecer en esta misma ventana.
+ *
+ * Decir dónde esperar es lo que evita que se vaya. Un "te responden" a secas
+ * deja a la persona sin saber si mirar el mail, el teléfono o la pantalla.
  */
 const EN_MANOS_DE_UNA_PERSONA =
-  'Tu mensaje ya está con una persona del equipo. Te responden en cuanto puedan.'
+  'Tu mensaje ya está con una persona del equipo. Te responde acá mismo, en un rato.'
 
 /** Errores hacia afuera: código para el widget, mensaje ya redactado para la persona. */
 function fail(code: ChatErrorBody['error'], message: string, status: 400 | 403 | 404 | 429 | 503) {

@@ -256,19 +256,21 @@ problema a la vez.
 - [x] Rendimiento de la bandeja · `0be7d01`, `a08074c`. Medido en producción:
   cada consulta en ~210ms (el piso de latencia a `us-east-2` desde Córdoba) y
   una charla en ~650ms de servidor. El proxy pasó de 200-400ms a 4ms.
-- [~] **6** Que el humano responda desde la bandeja · **MITAD HECHA**
-  · `e1d85ee`, `644b403`, `3544c51`, `c0cf747`
+- [x] **6** Que el humano responda desde la bandeja · **COMPLETO**
+  · `e1d85ee`, `644b403`, `3544c51`, `c0cf747`, `bbfa51c`, `623b41f`, `0cfd4c7`
   - [x] La caja de respuesta, firmada con `autor_id`. El hilo queda tomado y
     asignado a quien contestó.
   - [x] **El bot se calla** cuando el hilo está en `humano`. El core lo mira en
     el mismo `RETURNING` del upsert, sin consultas extra.
   - [x] El transcript distingue "Vos" / "Alguien del equipo" / "El bot".
-  - [ ] **LA ENTREGA AL CLIENTE ← sigue acá.** Hoy el mensaje queda en el hilo
-    y el cliente NO se entera: el widget sólo habla con el core cuando la
-    persona manda algo, no hay polling ni SSE, y el core no tiene endpoint de
-    historial. Hasta que exista, el negocio contesta por el teléfono o el mail
-    de la ficha, y el cartel abajo de la caja lo dice con todas las letras.
-    Ojo con el presupuesto del widget: ya está en 17,4 KB sobre 15.
+  - [x] **La entrega al cliente** (decisión Z). `GET /v1/mensajes` devuelve
+    sólo lo escrito por humanos, y el widget pregunta cada 6 s **mientras el
+    panel está abierto y hay charla empezada**, cortando sola a los ~10 min sin
+    novedad. Con su propio rate limit (150/10 min, prefijo aparte). Verificado
+    de punta a punta en el navegador.
+    **Límite conocido**: sólo llega si el visitante tiene el chat abierto. Si ya
+    cerró la página, lo ve cuando vuelve. El cartel de la caja lo dice.
+    El presupuesto del widget subió a **19 KB**, y ahora lo ROMPE el build.
 - [~] **7** Perfil, usuarios e invitaciones · **MITAD HECHA**
   · `f5e5f51`, `c84faf4`
   - [x] Tu nombre y tu contraseña.
