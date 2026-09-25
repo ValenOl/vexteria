@@ -249,8 +249,27 @@ problema a la vez.
 - [x] **3** RLS, con su prueba en verde · `4ef9b53`, `a46a5f0`, `6897523`
 - [x] Producción sobre Supabase desde el 2026-09-24 (decisión X). Neon queda de
   respaldo unos días mientras se prueba.
-- [ ] **4** `apps/panel` en Next.js con Supabase Auth ← **sigue acá**
+- [x] **4** `apps/panel` en Next.js con Supabase Auth · `c4c6345`
+- [x] **5** La bandeja de tres columnas · `defb594`, `edcd5c1`, `d0637a4`.
+  Verificada contra datos reales: 20 peticiones, cero errores, los 4 filtros
+  de negocio y los 3 de estado.
+- [x] Rendimiento de la bandeja · `0be7d01`, `a08074c`. Medido en producción:
+  cada consulta en ~210ms (el piso de latencia a `us-east-2` desde Córdoba) y
+  una charla en ~650ms de servidor. El proxy pasó de 200-400ms a 4ms.
+- [ ] **6** Que el humano responda desde la bandeja ← **sigue acá**
 - [ ] Borrar Neon, cuando Supabase haya andado unos días sin problemas
+
+### Anotado para después, que no bloquea el paso 6
+
+- **El prefetch del App Router tiene precio.** Cada charla que Next se trae por
+  las dudas son 5 consultas, aunque nadie la abra: en unos pocos clics se
+  midieron ~21 renders completos. Hace que el clic se sienta instantáneo (8 a
+  12ms contra ~650ms de servidor), así que hoy NO es un problema de velocidad,
+  es de carga sobre Supabase. Se controla con `prefetch={false}` en los links,
+  a cambio de perder el clic instantáneo. Es un canje, no un arreglo.
+- **`packages/db/src/schema.ts` está desincronizado con la base**: no declara
+  `estado` ni `asignado_a`, que SÍ existen. El paso 6 escribe en
+  `conversations`, así que conviene mirarlo ANTES.
 
 ## El paso 0 es el único con riesgo de verdad
 
