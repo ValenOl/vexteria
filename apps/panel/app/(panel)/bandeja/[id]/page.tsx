@@ -1,7 +1,13 @@
 import { notFound } from 'next/navigation'
 import { ColumnaHilos } from '../columna-hilos'
 import { fechaYHora, haceCuanto } from '@/lib/fecha'
-import { leerEstado, traerFicha, traerHilo, traerMensajes } from '@/lib/datos/bandeja'
+import {
+  datosDeLaLista,
+  leerEstado,
+  traerFicha,
+  traerHilo,
+  traerMensajes,
+} from '@/lib/datos/bandeja'
 
 /** Las tres columnas: los hilos, la conversación y la ficha del contacto. */
 export default async function Hilo({ params, searchParams }: PageProps<'/bandeja/[id]'>) {
@@ -10,20 +16,42 @@ export default async function Hilo({ params, searchParams }: PageProps<'/bandeja
   const tenantSlug = typeof tenant === 'string' ? tenant : undefined
   const filtroEstado = leerEstado(estado)
 
+  /* TODO LO QUE NO DEPENDE DE NADA ARRANCA ACÁ, JUNTO Y SIN ESPERAR. Es el
+     arreglo de rendimiento del 2026-09-25: antes esto eran cuatro etapas en fila
+     india y ~1,5s. Dos de las esperas eran falsas:
+
+       · la columna izquierda no depende del hilo elegido, le alcanza la URL;
+       · `traerMensajes` sólo necesita el id de la conversación, y ese id ES el
+         de la URL. Esperaba a `traerHilo` para pedirle algo que ya teníamos.
+
+     El `catch` vacío es para el caso en que `notFound()` corte abajo: sin él
+     quedarían promesas rechazadas sin dueño. No se pierde ningún error, porque el
+     `await` de más abajo tiene su propio manejo. */
+  const datos = datosDeLaLista(tenantSlug, filtroEstado)
+  const pMensajes = traerMensajes(id)
+  datos.catch(() => {})
+  pMensajes.catch(() => {})
+
   const hilo = await traerHilo(id)
   /* Si RLS no deja ver este hilo, `traerHilo` devuelve null y acá sale un 404.
      Es lo correcto: un id de otro cliente tiene que ser indistinguible de un id
      que no existe. Decir "existe pero no podés verlo" ya es filtrar información. */
   if (!hilo) notFound()
 
+  /* `traerFicha` sí depende del hilo de verdad: necesita el `session_id`. */
   const [mensajes, ficha] = await Promise.all([
-    traerMensajes(hilo.id),
+    pMensajes,
     traerFicha(hilo.sessionId, hilo.empezo),
   ])
 
   return (
     <div className="flex h-dvh overflow-hidden">
-      <ColumnaHilos tenantSlug={tenantSlug} estado={filtroEstado} activoId={hilo.id} />
+      <ColumnaHilos
+        datos={datos}
+        tenantSlug={tenantSlug}
+        estado={filtroEstado}
+        activoId={hilo.id}
+      />
 
       {/* ── el medio: la conversación ── */}
       <section className="flex min-w-0 flex-1 flex-col">

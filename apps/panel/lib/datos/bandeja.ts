@@ -16,6 +16,17 @@ import { clienteDeServidor } from '@/lib/supabase/servidor'
  * `pedidos` son **text**, así que un join en SQL necesita cast. Se traen las
  * fichas de los hilos listados en UNA consulta por tabla y se cruzan en
  * JavaScript: son 3 consultas fijas, no una por hilo.
+ *
+ * EL TENANT SÍ VA EMBEBIDO, y es la excepción a lo de arriba. Ahí sí hay foreign
+ * key (`conversations_tenant_id_tenants_id_fk`, verificada en `pg_constraint`),
+ * así que PostgREST lo trae en la MISMA consulta con `tenants(name)`. Antes eran
+ * dos idas y vueltas por pantalla, una en `traerHilo` y otra en `traerHilos`.
+ * A ~180ms de latencia cada una (base en `us-east-2`, usuario en Córdoba), eso
+ * era medio segundo regalado.
+ *
+ * El embed pasa por RLS igual que todo lo demás, y no se cae: `tenants` y
+ * `conversations` usan la MISMA función `tenants_visibles()`, así que si el hilo
+ * se ve, su negocio también.
  */
 
 const CUANTOS_HILOS = 100
@@ -76,7 +87,14 @@ export type Mensaje = {
   creado: string
 }
 
-/** Los negocios que el usuario puede mirar. Para el filtro de la izquierda. */
+/**
+ * Los negocios que el usuario puede mirar. Para los chips del filtro.
+ *
+ * ⚠️ NO se puede sacar de los hilos que ya trajimos, aunque tiente: los chips
+ * tienen que listar TODOS los negocios visibles, y la lista de hilos viene
+ * filtrada. Si filtrás por "Cerradas" y un negocio no tiene ninguna cerrada, su
+ * chip desaparecería y no habría forma de volver. Esta consulta se queda.
+ */
 export async function traerTenants(): Promise<Tenant[]> {
   const supabase = await clienteDeServidor()
   const { data } = await supabase.from('tenants').select('id, slug, name').order('name')
@@ -89,7 +107,7 @@ export async function traerHilos(tenantId?: string, estado?: Estado): Promise<Hi
 
   let consulta = supabase
     .from('conversations')
-    .select('id, tenant_id, session_id, channel, estado, origen, last_message_at')
+    .select('id, tenant_id, session_id, channel, estado, origen, last_message_at, tenants(name)')
     .order('last_message_at', { ascending: false })
     .limit(CUANTOS_HILOS)
 
@@ -106,10 +124,9 @@ export async function traerHilos(tenantId?: string, estado?: Estado): Promise<Hi
      string, que es lo que PostgREST manda igual. */
   const sesiones = hilos.map((h) => h.session_id as string)
 
-  const [{ data: leads }, { data: pedidos }, { data: tenants }] = await Promise.all([
+  const [{ data: leads }, { data: pedidos }] = await Promise.all([
     supabase.from('leads').select('session_id, nombre').in('session_id', sesiones),
     supabase.from('pedidos').select('session_id, nombre').in('session_id', sesiones),
-    supabase.from('tenants').select('id, name'),
   ])
 
   const nombrePorSesion = new Map<string, string>()
@@ -118,14 +135,10 @@ export async function traerHilos(tenantId?: string, estado?: Estado): Promise<Hi
   for (const p of pedidos ?? []) nombrePorSesion.set(p.session_id as string, p.nombre as string)
   for (const l of leads ?? []) nombrePorSesion.set(l.session_id as string, l.nombre as string)
 
-  const nombreDeTenant = new Map<string, string>(
-    (tenants ?? []).map((t) => [t.id as string, t.name as string]),
-  )
-
   return hilos.map((h) => ({
     id: h.id as string,
     tenantId: h.tenant_id as string,
-    tenantNombre: nombreDeTenant.get(h.tenant_id as string) ?? '—',
+    tenantNombre: nombreDeTenant(h.tenants),
     sessionId: h.session_id as string,
     canal: h.channel as 'web' | 'whatsapp',
     estado: h.estado as Estado,
@@ -160,22 +173,18 @@ export async function traerHilo(conversacionId: string) {
 
   const { data } = await supabase
     .from('conversations')
-    .select('id, tenant_id, session_id, channel, estado, origen, started_at, last_message_at')
+    .select(
+      'id, tenant_id, session_id, channel, estado, origen, started_at, last_message_at, tenants(name)',
+    )
     .eq('id', conversacionId)
     .maybeSingle()
 
   if (!data) return null
 
-  const { data: tenant } = await supabase
-    .from('tenants')
-    .select('name, slug')
-    .eq('id', data.tenant_id as string)
-    .maybeSingle()
-
   return {
     id: data.id as string,
     tenantId: data.tenant_id as string,
-    tenantNombre: (tenant?.name as string) ?? '—',
+    tenantNombre: nombreDeTenant(data.tenants),
     sessionId: data.session_id as string,
     canal: data.channel as 'web' | 'whatsapp',
     estado: data.estado as Estado,
@@ -220,4 +229,67 @@ export async function traerFicha(sessionId: string, empezo: string): Promise<Fic
     })),
     primeraVez: empezo,
   }
+}
+
+/**
+ * El nombre del negocio, sacado del embed de PostgREST.
+ *
+ * Por qué no se lee `x.tenants.name` derecho: sin los tipos generados de la base
+ * el cliente no sabe si un embed por foreign key viene como objeto o como
+ * arreglo, y PostgREST devuelve objeto para un to-one pero arreglo para un
+ * to-many. Se aceptan los dos y se termina el tema en un solo lugar.
+ *
+ * El guión es para cuando no hay nada, que con la foreign key `not null` no
+ * debería pasar nunca. Es un cartel, no un error a tapar.
+ */
+function nombreDeTenant(embebido: unknown): string {
+  const t = Array.isArray(embebido) ? embebido[0] : embebido
+  const nombre = (t as { name?: unknown } | null | undefined)?.name
+  return typeof nombre === 'string' ? nombre : '—'
+}
+
+export type DatosLista = { tenants: Tenant[]; hilos: Hilo[]; elegido?: Tenant }
+
+/**
+ * LOS DATOS DE LA COLUMNA IZQUIERDA, EN UNA SOLA LLAMADA QUE SE PUEDE ARRANCAR
+ * TEMPRANO. Acá está el arreglo de rendimiento del 2026-09-25.
+ *
+ * EL PROBLEMA QUE RESUELVE. Medido con reloj, una charla eran CUATRO etapas en
+ * fila india: `traerHilo` (374ms), después mensajes y ficha en paralelo (331ms),
+ * después `traerTenants` (226ms) y recién al final `traerHilos` (458ms). Total
+ * ~1,5s. Pero la columna izquierda NO depende del hilo elegido: le alcanza con el
+ * slug y el estado, que vienen de la URL. Estaba esperando de gusto, porque
+ * `ColumnaHilos` es un hijo y no se renderizaba hasta que la página terminaba de
+ * pedir SUS datos.
+ *
+ * LA SOLUCIÓN. Esto devuelve una promesa que la página arranca ANTES de esperar
+ * nada, y se la pasa a `ColumnaHilos` para que la espere allá adentro. Las dos
+ * cadenas corren superpuestas en vez de una atrás de la otra.
+ *
+ * POR QUÉ EL `if` DEL SLUG Y NO UN `Promise.all` SIEMPRE. `traerHilos` necesita
+ * el UUID del negocio, y el UUID sale de traducir el slug con `traerTenants`. Esa
+ * dependencia es real... pero SÓLO cuando hay filtro por negocio. Sin filtro, que
+ * es el caso normal, no hay nada que traducir y las dos salen juntas. Así la
+ * cadena crítica del caso común es una sola consulta, no dos.
+ *
+ * (La alternativa era filtrar por slug dentro de la misma consulta con
+ * `tenants!inner(name)` y `tenants.slug=eq.X`. La sintaxis es válida, se probó
+ * contra la API, pero rinde lo mismo que esto y cambia la semántica de un filtro
+ * que hoy funciona. No se toca lo que anda para ganar cero.)
+ */
+export async function datosDeLaLista(
+  tenantSlug: string | undefined,
+  estado: Estado | undefined,
+): Promise<DatosLista> {
+  const pTenants = traerTenants()
+
+  /* Sin filtro por negocio no hay slug que traducir: las dos en paralelo. */
+  if (!tenantSlug) {
+    const [tenants, hilos] = await Promise.all([pTenants, traerHilos(undefined, estado)])
+    return { tenants, hilos }
+  }
+
+  const tenants = await pTenants
+  const elegido = tenants.find((t) => t.slug === tenantSlug)
+  return { tenants, hilos: await traerHilos(elegido?.id, estado), elegido }
 }

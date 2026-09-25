@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { haceCuanto } from '@/lib/fecha'
-import { ESTADOS, traerHilos, traerTenants, type Estado } from '@/lib/datos/bandeja'
+import { ESTADOS, type DatosLista, type Estado } from '@/lib/datos/bandeja'
 
 /**
  * La columna izquierda: los hilos de todos los negocios, más nuevos arriba, con
@@ -11,19 +11,26 @@ import { ESTADOS, traerHilos, traerTenants, type Estado } from '@/lib/datos/band
  * NO reciben `searchParams`, y los filtros viven ahí. Hacerlo cliente sólo para
  * leer la URL sería mandar JavaScript al navegador para algo que el servidor ya
  * sabe.
+ *
+ * ⚠️ RECIBE UNA PROMESA, NO LOS DATOS, y no es capricho: es el arreglo de
+ * rendimiento del 2026-09-25. Si este componente pidiera sus datos él mismo, no
+ * arrancaría hasta que la página terminara de pedir los suyos, y eran ~700ms
+ * esperando de gusto (la lista no depende del hilo elegido). La página arranca
+ * `datosDeLaLista(...)` sin esperarla y la promesa se espera acá adentro, así las
+ * dos cadenas corren superpuestas. Ver el comentario de `datosDeLaLista`.
  */
 export async function ColumnaHilos({
+  datos,
   tenantSlug,
   estado,
   activoId,
 }: {
+  datos: Promise<DatosLista>
   tenantSlug?: string
   estado?: Estado
   activoId?: string
 }) {
-  const tenants = await traerTenants()
-  const elegido = tenants.find((t) => t.slug === tenantSlug)
-  const hilos = await traerHilos(elegido?.id, estado)
+  const { tenants, hilos, elegido } = await datos
 
   /* Los filtros se combinan, así que cada link mantiene el otro. */
   const url = (cambios: { tenant?: string | null; estado?: string | null }) => {
