@@ -256,7 +256,19 @@ problema a la vez.
 - [x] Rendimiento de la bandeja · `0be7d01`, `a08074c`. Medido en producción:
   cada consulta en ~210ms (el piso de latencia a `us-east-2` desde Córdoba) y
   una charla en ~650ms de servidor. El proxy pasó de 200-400ms a 4ms.
-- [ ] **6** Que el humano responda desde la bandeja ← **sigue acá**
+- [~] **6** Que el humano responda desde la bandeja · **MITAD HECHA**
+  · `e1d85ee`, `644b403`, `3544c51`, `c0cf747`
+  - [x] La caja de respuesta, firmada con `autor_id`. El hilo queda tomado y
+    asignado a quien contestó.
+  - [x] **El bot se calla** cuando el hilo está en `humano`. El core lo mira en
+    el mismo `RETURNING` del upsert, sin consultas extra.
+  - [x] El transcript distingue "Vos" / "Alguien del equipo" / "El bot".
+  - [ ] **LA ENTREGA AL CLIENTE ← sigue acá.** Hoy el mensaje queda en el hilo
+    y el cliente NO se entera: el widget sólo habla con el core cuando la
+    persona manda algo, no hay polling ni SSE, y el core no tiene endpoint de
+    historial. Hasta que exista, el negocio contesta por el teléfono o el mail
+    de la ficha, y el cartel abajo de la caja lo dice con todas las letras.
+    Ojo con el presupuesto del widget: ya está en 17,4 KB sobre 15.
 - [ ] Borrar Neon, cuando Supabase haya andado unos días sin problemas
 
 ### Anotado para después, que no bloquea el paso 6
