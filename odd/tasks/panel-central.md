@@ -290,6 +290,25 @@ problema a la vez.
     · **B. La clave de servicio + `inviteUserByEmail`.** Rápido, pero esa clave
       SALTEA RLS entero y deja una llave maestra en una app web.
     Recomendado: A.
+- [~] **8** Retirar `/admin` del core · **RECIÉN ARRANCA**
+  · `11dc87f`
+  - [x] **La ficha del negocio** (`/negocio/[slug]`), la sección "Números" de
+    `/admin`: charlas por día (14 días), por dónde llegaron (30 días, cruzado
+    con leads por `session_id`, igual patrón que `bandeja.ts`), y la
+    temperatura de los leads. Se llega tocando el nombre del negocio desde la
+    bandeja. Todo pasa por RLS — sin la clave de servicio que usa `/admin`.
+    **A propósito NO se portó**: costo y margen. `usage_daily.cost_usd` no
+    tiene restricción de columna en RLS, así que si se mostrara acá un DUEÑO
+    DE UN NEGOCIO CLIENTE vería cuánto le cuesta a Vexter atenderlo. Queda en
+    `/admin` hasta que haya una decisión explícita de armar una vista
+    sólo-staff.
+  - [ ] **Leads y pedidos EN LISTA ← sigue acá.** Hoy sólo se ven adentro de
+    cada charla (la ficha de la columna derecha de la bandeja). `/admin` los
+    muestra a TODOS juntos, ordenados, con acciones (WhatsApp, llamar, copiar,
+    marcar como contactado) — es la vista para trabajar la cartera, no para
+    atender una charla puntual.
+  - [ ] Charlas "sin datos" (ni lead ni pedido) — hoy sólo en `/admin`.
+  - [ ] Recién con todo lo de arriba se puede apagar `/admin` de verdad.
 - [ ] Borrar Neon, cuando Supabase haya andado unos días sin problemas
 
 ### Anotado para después, que no bloquea nada
