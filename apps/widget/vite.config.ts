@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib'
 import { transform } from 'esbuild'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -49,8 +50,57 @@ function minifyCss(): Plugin {
  * de terceros que pueden ser de 2014. Un `type="module"` ahí es pedirle
  * problemas al cliente. Un IIFE anda en todos lados.
  */
+/**
+ * EL PRESUPUESTO DE TAMAÑO, VERIFICADO POR EL BUILD.
+ *
+ * POR QUÉ NO ALCANZA CON ESCRIBIRLO. El límite era 15 KB, se pasó a 17,4 el
+ * 2026-09-10 con los arreglos de celular, y estuvo quince días roto sin que
+ * nadie se enterara: `chunkSizeWarningLimit` sólo imprime un aviso que se
+ * pierde entre el resto de la salida. Un presupuesto que se pasa y nadie mueve
+ * deja de ser un presupuesto.
+ *
+ * Esto ROMPE EL BUILD. Si el widget se pasa, no se publica, y quien lo pasó
+ * tiene que decidir a conciencia: recortar, o subir el número acá con su fecha
+ * y su motivo. Las dos son respuestas válidas; no decidir no lo es.
+ *
+ * SE MIDE EL CRUDO Y SE INFORMA EL GZIP. El crudo es el que se controla al
+ * escribir código; el gzip es el que viaja de verdad y siempre es ~1/3.
+ */
+const PRESUPUESTO = 19 * 1024
+
+function presupuesto(): Plugin {
+  return {
+    name: 'vexter-presupuesto',
+    closeBundle: {
+      // `sequential` para que corra después de que el archivo esté escrito.
+      sequential: true,
+      async handler() {
+        const { readFile } = await import('node:fs/promises')
+        const ruta = new URL('./dist/chat.js', import.meta.url)
+        const js = await readFile(ruta)
+        const gz = gzipSync(js, { level: 9 }).length
+        const kb = (n: number) => `${(n / 1024).toFixed(1)} KB`
+
+        if (js.length > PRESUPUESTO) {
+          this.error(
+            `el widget pesa ${kb(js.length)} y el presupuesto es ${kb(PRESUPUESTO)} ` +
+              `(${js.length - PRESUPUESTO} bytes de más).\n` +
+              `  Recortá, o subí PRESUPUESTO en vite.config.ts dejando escrito por qué.`,
+          )
+        }
+
+        const queda = PRESUPUESTO - js.length
+        console.log(
+          `  presupuesto: ${kb(js.length)} de ${kb(PRESUPUESTO)} · gzip ${kb(gz)} · quedan ${kb(queda)}`,
+        )
+      },
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [minifyCss()],
+  plugins: [minifyCss(), presupuesto()],
+
   build: {
     lib: {
       entry: 'src/index.ts',
