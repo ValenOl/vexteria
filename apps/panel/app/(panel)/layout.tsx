@@ -1,19 +1,28 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { clienteDeServidor } from '@/lib/supabase/servidor'
+import { jwksDelProyecto } from '@/lib/supabase/claves'
 import { salir } from './acciones'
 
 /**
  * EL LAYOUT PROTEGIDO. Acá está la verificación de verdad.
  *
- * `proxy.ts` ya redirigió al login si no había cookie de sesión, pero eso es un
- * chequeo OPTIMISTA y no alcanza: corre sobre la cookie, no valida nada. Este
- * `getUser()` sí le pregunta a Supabase Auth si el token es válido.
+ * `proxy.ts` ya redirigió al login si el token no verificaba, pero ese chequeo
+ * corre antes del render y no decide permisos. Acá se verifica de nuevo, pegado
+ * a los datos, que es donde tiene que estar.
  *
- * Por qué `getUser()` y NO `getSession()`: `getSession()` lee la cookie y la
- * cree. En el servidor eso es confiar en algo que el cliente puede escribir.
- * `getUser()` verifica contra Supabase. Es LA confusión clásica de @supabase/ssr
- * y la que convierte un panel en un colador.
+ * POR QUÉ `getClaims()` Y NO `getUser()` (2026-09-25, cambio de rendimiento).
+ * Esta era la SEGUNDA llamada de red por request, escondida adentro del
+ * "application-code" de las mediciones: el proxy pagaba una y este layout otra.
+ * `getClaims()` verifica la firma del JWT localmente con la clave asimétrica del
+ * proyecto, así que sigue siendo verificación real y cuesta cero red.
+ *
+ * ⚠️ LO QUE NO HAY QUE HACER ES `getSession()`, que lee la cookie y la cree. En
+ * el servidor eso es confiar en algo que el cliente puede escribir, y es LA
+ * confusión clásica de @supabase/ssr, la que convierte un panel en un colador.
+ * `getClaims()` no tiene ese problema: si la firma no cierra, no pasa.
+ *
+ * El email sale del JWT, no de una consulta: viaja firmado adentro del token.
  *
  * Lo que este layout NO hace es filtrar por tenant: de eso se encarga row level
  * security en la base, porque el JWT del usuario viaja en cada consulta
@@ -21,11 +30,13 @@ import { salir } from './acciones'
  */
 export default async function LayoutDelPanel({ children }: LayoutProps<'/'>) {
   const supabase = await clienteDeServidor()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { data } = await supabase.auth.getClaims(undefined, {
+    jwks: (await jwksDelProyecto()) ?? undefined,
+  })
 
-  if (!user) redirect('/login')
+  if (!data?.claims?.sub) redirect('/login')
+
+  const email = typeof data.claims.email === 'string' ? data.claims.email : ''
 
   return (
     <div className="flex min-h-dvh">
@@ -45,8 +56,8 @@ export default async function LayoutDelPanel({ children }: LayoutProps<'/'>) {
         </nav>
 
         <div className="mt-auto pt-6">
-          <p className="text-muted truncate text-xs" title={user.email ?? ''}>
-            {user.email}
+          <p className="text-muted truncate text-xs" title={email}>
+            {email}
           </p>
           <form action={salir}>
             <button type="submit" className="text-muted mt-1 text-xs underline hover:no-underline">

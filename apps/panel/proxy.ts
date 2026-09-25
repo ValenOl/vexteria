@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './lib/supabase/entorno'
+import { jwksDelProyecto } from './lib/supabase/claves'
 
 /**
  * EN NEXT 16 ESTO SE LLAMA PROXY, NO MIDDLEWARE.
@@ -21,10 +22,22 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from './lib/supabase/entorno'
  * La verificación de verdad vive en `app/(panel)/layout.tsx`, pegada a los
  * datos, y el aislamiento por tenant lo hace row level security en la base.
  *
- * El `getUser()` de acá es el que dispara el refresco del token, así que la
- * llamada a Supabase Auth es el precio de mantener la sesión viva. Si algún día
- * pesa, la salida es `getClaims()`, que valida el JWT localmente con la clave
- * asimétrica del proyecto y no sale a la red.
+ * POR QUÉ `getClaims()` Y NO `getUser()` (2026-09-25, cambio de rendimiento).
+ *
+ * `getUser()` salía a la red a preguntarle a Supabase Auth si el token vale, y
+ * eso costaba 200 a 400ms de CADA request (un pico medido de 1698ms). Como el
+ * proxy corre en todas las rutas, ese peaje se pagaba en todas las páginas.
+ *
+ * `getClaims()` verifica la FIRMA del JWT localmente con la clave pública
+ * asimétrica del proyecto (ES256, verificado en el JWKS). No es "confiar en la
+ * cookie" como haría `getSession()`: es criptografía, y un token manipulado no
+ * pasa. El JWKS se le pasa cacheado a nivel de módulo, porque si no lo iría a
+ * buscar en cada request (ver `lib/supabase/claves.ts`).
+ *
+ * EL REFRESCO DEL TOKEN NO SE PIERDE. `getClaims()` sin argumento llama por
+ * dentro a `getSession()`, que si el token está por vencer dispara
+ * `_callRefreshToken` y escribe las cookies nuevas por el `setAll` de abajo.
+ * Verificado en el `dist` de auth-js 2.117.1, no asumido.
  */
 export async function proxy(request: NextRequest) {
   let respuesta = NextResponse.next({ request })
@@ -49,19 +62,21 @@ export async function proxy(request: NextRequest) {
     },
   })
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const { data } = await supabase.auth.getClaims(undefined, {
+    jwks: (await jwksDelProyecto()) ?? undefined,
+  })
+  /* `sub` es el id del usuario. Si el token no verifica, `data` viene null. */
+  const haySesion = Boolean(data?.claims?.sub)
 
   const { pathname } = request.nextUrl
 
-  if (!user && pathname !== '/login') {
+  if (!haySesion && pathname !== '/login') {
     const aLogin = request.nextUrl.clone()
     aLogin.pathname = '/login'
     return NextResponse.redirect(aLogin)
   }
 
-  if (user && pathname === '/login') {
+  if (haySesion && pathname === '/login') {
     const aBandeja = request.nextUrl.clone()
     aBandeja.pathname = '/bandeja'
     return NextResponse.redirect(aBandeja)
