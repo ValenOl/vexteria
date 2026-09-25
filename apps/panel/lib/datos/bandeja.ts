@@ -85,6 +85,15 @@ export type Mensaje = {
   role: 'user' | 'assistant' | 'tool'
   content: string
   creado: string
+  /**
+   * Quién lo escribió desde el panel. **`null` = lo escribió el bot**, que es
+   * el caso de todo lo que guarda el core.
+   *
+   * Un mensaje contestado por una persona también es `role: 'assistant'` (el
+   * que habla es el negocio), así que esto es lo ÚNICO que los distingue. Sin
+   * esto el hilo diría "El bot" abajo de algo que escribió un humano.
+   */
+  autorId: string | null
 }
 
 /**
@@ -154,7 +163,7 @@ export async function traerMensajes(conversacionId: string): Promise<Mensaje[]> 
 
   const { data } = await supabase
     .from('messages')
-    .select('id, role, content, created_at')
+    .select('id, role, content, created_at, autor_id')
     .eq('conversation_id', conversacionId)
     .order('created_at', { ascending: true })
 
@@ -163,6 +172,7 @@ export async function traerMensajes(conversacionId: string): Promise<Mensaje[]> 
     role: m.role as Mensaje['role'],
     content: m.content as string,
     creado: m.created_at as string,
+    autorId: (m.autor_id as string | null) ?? null,
   }))
 }
 

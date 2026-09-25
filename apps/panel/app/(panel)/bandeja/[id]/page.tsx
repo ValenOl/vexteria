@@ -1,5 +1,8 @@
 import { notFound } from 'next/navigation'
 import { ColumnaHilos } from '../columna-hilos'
+import { CajaRespuesta } from '../caja-respuesta'
+import { clienteDeServidor } from '@/lib/supabase/servidor'
+import { jwksDelProyecto } from '@/lib/supabase/claves'
 import { fechaYHora, haceCuanto } from '@/lib/fecha'
 import {
   datosDeLaLista,
@@ -32,6 +35,13 @@ export default async function Hilo({ params, searchParams }: PageProps<'/bandeja
   datos.catch(() => {})
   pMensajes.catch(() => {})
 
+  /* Quién está mirando, para que el hilo diga "Vos" y no "Otra persona".
+     Es verificación LOCAL del JWT, no sale a la red, así que no suma latencia
+     a la cadena (ver lib/supabase/claves.ts). */
+  const supabase = await clienteDeServidor()
+  const pYo = supabase.auth.getClaims(undefined, { jwks: (await jwksDelProyecto()) ?? undefined })
+  pYo.catch(() => {})
+
   const hilo = await traerHilo(id)
   /* Si RLS no deja ver este hilo, `traerHilo` devuelve null y acá sale un 404.
      Es lo correcto: un id de otro cliente tiene que ser indistinguible de un id
@@ -39,10 +49,12 @@ export default async function Hilo({ params, searchParams }: PageProps<'/bandeja
   if (!hilo) notFound()
 
   /* `traerFicha` sí depende del hilo de verdad: necesita el `session_id`. */
-  const [mensajes, ficha] = await Promise.all([
+  const [mensajes, ficha, yo] = await Promise.all([
     pMensajes,
     traerFicha(hilo.sessionId, hilo.empezo),
+    pYo,
   ])
+  const miId = typeof yo.data?.claims?.sub === 'string' ? yo.data.claims.sub : null
 
   return (
     <div className="flex h-dvh overflow-hidden">
@@ -72,17 +84,11 @@ export default async function Hilo({ params, searchParams }: PageProps<'/bandeja
           {mensajes.length === 0 ? (
             <p className="text-muted text-sm">Esta charla no tiene mensajes guardados.</p>
           ) : (
-            mensajes.map((m) => <Burbuja key={m.id} mensaje={m} />)
+            mensajes.map((m) => <Burbuja key={m.id} mensaje={m} miId={miId} />)
           )}
         </div>
 
-        {/* La caja para escribir es el PASO 6 ("que el humano responda desde la
-            bandeja"). No se pone un input muerto: un campo que no manda nada es
-            peor que no tenerlo, porque alguien va a escribir y perder el texto. */}
-        <footer className="border-line text-muted border-t px-5 py-3 text-xs">
-          Responder desde acá es el paso 6. Por ahora el contacto va por el teléfono o el mail de la
-          ficha.
-        </footer>
+        <CajaRespuesta conversacionId={hilo.id} />
       </section>
 
       {/* ── la derecha: la ficha. ESTE ES EL CRM ── */}
@@ -154,7 +160,13 @@ export default async function Hilo({ params, searchParams }: PageProps<'/bandeja
   )
 }
 
-function Burbuja({ mensaje }: { mensaje: { role: string; content: string; creado: string } }) {
+function Burbuja({
+  mensaje,
+  miId,
+}: {
+  mensaje: { role: string; content: string; creado: string; autorId: string | null }
+  miId: string | null
+}) {
   /* `tool` son las llamadas a herramientas del bot (anotar un pedido, guardar un
      lead). No son parte de la charla pero sirven para entender qué pasó, así que
      se muestran distintas y en chico. */
@@ -167,6 +179,9 @@ function Burbuja({ mensaje }: { mensaje: { role: string; content: string; creado
   }
 
   const esPersona = mensaje.role === 'user'
+  /* `autorId` es lo ÚNICO que distingue una respuesta del bot de una escrita a
+     mano: las dos son `role: 'assistant'`, porque en las dos habla el negocio. */
+  const loEscribioAlguien = mensaje.autorId !== null
 
   return (
     <div className={esPersona ? 'flex justify-start' : 'flex justify-end'}>
@@ -179,7 +194,14 @@ function Burbuja({ mensaje }: { mensaje: { role: string; content: string; creado
           {mensaje.content}
         </div>
         <p className="text-muted mt-1 text-[11px]">
-          {esPersona ? 'La persona' : 'El bot'} · {fechaYHora(mensaje.creado)}
+          {esPersona
+            ? 'La persona'
+            : loEscribioAlguien
+              ? mensaje.autorId === miId
+                ? 'Vos'
+                : 'Alguien del equipo'
+              : 'El bot'}{' '}
+          · {fechaYHora(mensaje.creado)}
         </p>
       </div>
     </div>
