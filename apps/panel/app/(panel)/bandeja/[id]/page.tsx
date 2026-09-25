@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ColumnaHilos } from '../columna-hilos'
 import { CajaRespuesta } from '../caja-respuesta'
@@ -70,7 +71,10 @@ export default async function Hilo({ params, searchParams }: PageProps<'/bandeja
         <header className="border-line border-b px-5 py-3">
           <h1 className="text-sm">{ficha.nombre ?? 'Sin datos'}</h1>
           <p className="text-muted text-xs">
-            {hilo.tenantNombre} · {hilo.canal === 'whatsapp' ? 'WhatsApp' : 'Web'} ·{' '}
+            <Link href={`/negocio/${hilo.tenantSlug}`} className="hover:underline">
+              {hilo.tenantNombre}
+            </Link>{' '}
+            · {hilo.canal === 'whatsapp' ? 'WhatsApp' : 'Web'} ·{' '}
             {hilo.estado === 'humano'
               ? 'espera que conteste una persona'
               : hilo.estado === 'cerrada'
@@ -108,7 +112,11 @@ export default async function Hilo({ params, searchParams }: PageProps<'/bandeja
 
         <dl className="text-muted mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
           <dt>Negocio</dt>
-          <dd className="text-foreground">{hilo.tenantNombre}</dd>
+          <dd className="text-foreground">
+            <Link href={`/negocio/${hilo.tenantSlug}`} className="hover:underline">
+              {hilo.tenantNombre}
+            </Link>
+          </dd>
 
           {ficha.rubro ? (
             <>

@@ -19,7 +19,7 @@ import { clienteDeServidor } from '@/lib/supabase/servidor'
  *
  * EL TENANT SÍ VA EMBEBIDO, y es la excepción a lo de arriba. Ahí sí hay foreign
  * key (`conversations_tenant_id_tenants_id_fk`, verificada en `pg_constraint`),
- * así que PostgREST lo trae en la MISMA consulta con `tenants(name)`. Antes eran
+ * así que PostgREST lo trae en la MISMA consulta con `tenants(name, slug)`. Antes eran
  * dos idas y vueltas por pantalla, una en `traerHilo` y otra en `traerHilos`.
  * A ~180ms de latencia cada una (base en `us-east-2`, usuario en Córdoba), eso
  * era medio segundo regalado.
@@ -60,6 +60,8 @@ export type Hilo = {
   id: string
   tenantId: string
   tenantNombre: string
+  /** Para linkear a la ficha del negocio (`/negocio/[slug]`). */
+  tenantSlug: string
   sessionId: string
   canal: 'web' | 'whatsapp'
   estado: Estado
@@ -116,7 +118,7 @@ export async function traerHilos(tenantId?: string, estado?: Estado): Promise<Hi
 
   let consulta = supabase
     .from('conversations')
-    .select('id, tenant_id, session_id, channel, estado, origen, last_message_at, tenants(name)')
+    .select('id, tenant_id, session_id, channel, estado, origen, last_message_at, tenants(name, slug)')
     .order('last_message_at', { ascending: false })
     .limit(CUANTOS_HILOS)
 
@@ -148,6 +150,7 @@ export async function traerHilos(tenantId?: string, estado?: Estado): Promise<Hi
     id: h.id as string,
     tenantId: h.tenant_id as string,
     tenantNombre: nombreDeTenant(h.tenants),
+    tenantSlug: slugDeTenant(h.tenants),
     sessionId: h.session_id as string,
     canal: h.channel as 'web' | 'whatsapp',
     estado: h.estado as Estado,
@@ -184,7 +187,7 @@ export async function traerHilo(conversacionId: string) {
   const { data } = await supabase
     .from('conversations')
     .select(
-      'id, tenant_id, session_id, channel, estado, origen, started_at, last_message_at, tenants(name)',
+      'id, tenant_id, session_id, channel, estado, origen, started_at, last_message_at, tenants(name, slug)',
     )
     .eq('id', conversacionId)
     .maybeSingle()
@@ -195,6 +198,7 @@ export async function traerHilo(conversacionId: string) {
     id: data.id as string,
     tenantId: data.tenant_id as string,
     tenantNombre: nombreDeTenant(data.tenants),
+    tenantSlug: slugDeTenant(data.tenants),
     sessionId: data.session_id as string,
     canal: data.channel as 'web' | 'whatsapp',
     estado: data.estado as Estado,
@@ -256,6 +260,13 @@ function nombreDeTenant(embebido: unknown): string {
   const t = Array.isArray(embebido) ? embebido[0] : embebido
   const nombre = (t as { name?: unknown } | null | undefined)?.name
   return typeof nombre === 'string' ? nombre : '—'
+}
+
+/** El slug del mismo embed. Ver el comentario de `nombreDeTenant`. */
+function slugDeTenant(embebido: unknown): string {
+  const t = Array.isArray(embebido) ? embebido[0] : embebido
+  const slug = (t as { slug?: unknown } | null | undefined)?.slug
+  return typeof slug === 'string' ? slug : ''
 }
 
 export type DatosLista = { tenants: Tenant[]; hilos: Hilo[]; elegido?: Tenant }
