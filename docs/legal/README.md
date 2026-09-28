@@ -40,8 +40,12 @@ Valentín:
 4. Un **mail de contacto que reciba correo**: vexter.com.ar no tiene MX.
 
 Técnico (lo que prometen los textos y hoy no existe):
-5. **Borrado automático a los 12 meses** de charlas, contactos e historial de
-   ingresos.
+5. ~~**Borrado automático a los 12 meses**~~ **HECHO** (2026-09-28):
+   `borrar_datos_vencidos()` corre con pg_cron todos los días a las 06:00 UTC,
+   borra charla + lead + pedido de cada sesión sin actividad en 12 meses, el
+   historial de ingresos de más de 12 meses y las invitaciones vencidas hace
+   más de 30 días, y deja una fila en `borrados`. `pnpm probar:borrado`.
+   Falta: el borrado a los 30 días de la baja de un cliente.
 6. **Exportar los datos de un cliente** al darse de baja.
 7. Publicar `/privacidad` y `/terminos` en vexter.com.ar y linkearlos desde el
    pie del sitio y desde el panel.

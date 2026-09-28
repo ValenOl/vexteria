@@ -147,8 +147,11 @@ contractuales tipo aprobadas por la AAIP.
 Cuando un negocio cliente se da de baja, sus charlas y contactos se borran a
 los 30 días, salvo que pida antes una copia.
 
-> [PENDIENTE TÉCNICO] El borrado automático a los 12 meses todavía no existe:
-> hay que programarlo antes de publicar esta política.
+> [NOTA INTERNA, sacar al publicar] El borrado a los 12 meses lo hace la base
+> todos los días (`borrar_datos_vencidos`, migración
+> `20260928260000_borrado_automatico.sql`). La "última actividad" de un
+> contacto incluye la última vez que el negocio lo marcó como contactado. El
+> borrado a los 30 días de la baja de un cliente todavía NO existe.
 
 ## 9. Tus derechos
 
