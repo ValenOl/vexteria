@@ -14,7 +14,7 @@ import { marcarContactado } from './acciones'
  * copia acá: "Ver la charla" lleva a la bandeja, que ya la muestra entera.
  */
 export function VistaCartera({ cartera, slug }: { cartera: Cartera; slug: string }) {
-  const [pestana, setPestana] = useState<'leads' | 'pedidos'>(
+  const [pestana, setPestana] = useState<'leads' | 'pedidos' | 'sinDatos'>(
     cartera.leads.length || !cartera.pedidos.length ? 'leads' : 'pedidos',
   )
   const [busqueda, setBusqueda] = useState('')
@@ -22,6 +22,8 @@ export function VistaCartera({ cartera, slug }: { cartera: Cartera; slug: string
 
   const leads = q ? cartera.leads.filter((l) => l.buscable.includes(q)) : cartera.leads
   const pedidos = q ? cartera.pedidos.filter((p) => p.buscable.includes(q)) : cartera.pedidos
+  const sinDatos = q ? cartera.sinDatos.filter((c) => c.buscable.includes(q)) : cartera.sinDatos
+  const visibles = pestana === 'leads' ? leads : pestana === 'pedidos' ? pedidos : sinDatos
   const pendientes = (xs: { contactado: unknown }[]) => xs.filter((x) => !x.contactado).length
 
   return (
@@ -37,6 +39,11 @@ export function VistaCartera({ cartera, slug }: { cartera: Cartera; slug: string
           onClick={() => setPestana('pedidos')}
           texto={`Pedidos · ${pendientes(cartera.pedidos)} por confirmar`}
         />
+        <Pestana
+          activa={pestana === 'sinDatos'}
+          onClick={() => setPestana('sinDatos')}
+          texto={`Sin datos · ${cartera.sinDatos.length}`}
+        />
         <input
           type="search"
           value={busqueda}
@@ -51,19 +58,48 @@ export function VistaCartera({ cartera, slug }: { cartera: Cartera; slug: string
         <p className="text-muted mt-3 text-xs">Tu rol en este negocio es de sólo mirar: no podés marcar.</p>
       ) : null}
 
+      {pestana === 'sinDatos' ? (
+        <p className="text-muted mt-3 text-xs">
+          Charlas donde la persona preguntó y se fue sin dejar contacto ni pedido. Sirven para ver
+          qué busca la gente y dónde el bot no logró cerrar.
+        </p>
+      ) : null}
+
       <ul className="border-line mt-3 border-t">
         {pestana === 'leads'
           ? leads.map((l) => (
               <Fila key={l.id} tabla="leads" item={l} slug={slug} puedoMarcar={cartera.puedoMarcar} />
             ))
-          : pedidos.map((p) => (
-              <Fila key={p.id} tabla="pedidos" item={p} slug={slug} puedoMarcar={cartera.puedoMarcar} />
-            ))}
+          : pestana === 'pedidos'
+            ? pedidos.map((p) => (
+                <Fila key={p.id} tabla="pedidos" item={p} slug={slug} puedoMarcar={cartera.puedoMarcar} />
+              ))
+            : sinDatos.map((c) => (
+                <li key={c.conversacionId} className="border-line border-b py-3 last:border-b-0">
+                  <p className="text-sm">
+                    {c.pregunta ? `“${c.pregunta.slice(0, 160)}${c.pregunta.length > 160 ? '…' : ''}”` : 'Sin mensaje de la persona'}
+                  </p>
+                  <div className="text-muted mt-1 flex flex-wrap items-center gap-x-3 text-xs">
+                    <span>{c.mensajes} mensajes</span>
+                    {c.origen ? <span>llegó de {c.origen}</span> : null}
+                    <span>{c.ultimo}</span>
+                    <Link href={`/bandeja/${c.conversacionId}`} className="text-foreground ml-auto underline">
+                      Ver la charla
+                    </Link>
+                  </div>
+                </li>
+              ))}
       </ul>
 
-      {(pestana === 'leads' ? leads : pedidos).length === 0 ? (
+      {visibles.length === 0 ? (
         <p className="text-muted mt-3 text-sm">
-          {q ? 'Nada coincide con la búsqueda.' : pestana === 'leads' ? 'Todavía no hay leads.' : 'Todavía no hay pedidos.'}
+          {q
+            ? 'Nada coincide con la búsqueda.'
+            : pestana === 'leads'
+              ? 'Todavía no hay leads.'
+              : pestana === 'pedidos'
+                ? 'Todavía no hay pedidos.'
+                : 'Ninguna charla quedó sin datos.'}
         </p>
       ) : null}
     </div>

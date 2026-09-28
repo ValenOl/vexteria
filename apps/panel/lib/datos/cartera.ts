@@ -45,9 +45,22 @@ export type PedidoEnCartera = Comun & {
   preferencia: string
 }
 
+/** Una charla que no dejó ni lead ni pedido: alguien preguntó y se fue. */
+export type CharlaSinDatos = {
+  conversacionId: string
+  /** Ya formateada en el servidor, por la hidratación. */
+  ultimo: string
+  mensajes: number
+  /** Lo primero que escribió la persona: dice de un vistazo qué buscaba. */
+  pregunta: string | null
+  origen: string | null
+  buscable: string
+}
+
 export type Cartera = {
   leads: LeadEnCartera[]
   pedidos: PedidoEnCartera[]
+  sinDatos: CharlaSinDatos[]
   /** Si puede marcar: dueño o agente. El que "sólo mira" ve pero no marca, y
       RLS se lo impediría igual. */
   puedoMarcar: boolean
@@ -61,7 +74,7 @@ const FORMA_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export async function traerCartera(tenantId: string, miId: string, esStaff: boolean): Promise<Cartera> {
   const supabase = await clienteDeServidor()
 
-  const [{ data: leads }, { data: pedidos }, { data: yo }] = await Promise.all([
+  const [{ data: leads }, { data: pedidos }, { data: yo }, sinDatos] = await Promise.all([
     supabase
       .from('leads')
       .select(
@@ -84,6 +97,7 @@ export async function traerCartera(tenantId: string, miId: string, esStaff: bool
       .eq('tenant_id', tenantId)
       .eq('user_id', miId)
       .maybeSingle(),
+    traerSinDatos(tenantId),
   ])
 
   const filas = [...(leads ?? []), ...(pedidos ?? [])]
@@ -166,6 +180,74 @@ export async function traerCartera(tenantId: string, miId: string, esStaff: bool
         }
       })
       .sort(pendientesPrimero),
+    sinDatos,
     puedoMarcar: esStaff || ['owner', 'agent'].includes((yo?.rol as Rol | undefined) ?? ''),
   }
+}
+
+/**
+ * Las charlas "sin datos": las últimas `TOPE` del negocio que tienen mensajes
+ * pero no dejaron ni lead ni pedido. Misma definición que `/admin` (una charla
+ * que terminó en pedido NO está sin datos, aunque no haya lead).
+ *
+ * DOS CONSULTAS Y NO UNA POR CHARLA:
+ *   1. las charlas, cada una con su cantidad de mensajes (`messages(count)`) y
+ *      el primer mensaje de la persona, embebidos por PostgREST;
+ *   2. qué sesiones de ESAS charlas tienen lead o pedido. Se pregunta por esas
+ *      sesiones y no por "los últimos 200 leads": si no, una charla reciente
+ *      con un lead viejo se contaría como sin datos.
+ */
+async function traerSinDatos(tenantId: string): Promise<CharlaSinDatos[]> {
+  const supabase = await clienteDeServidor()
+
+  const { data: charlas } = await supabase
+    .from('conversations')
+    .select(
+      'id, session_id, last_message_at, origen, mensajes:messages(count), primero:messages(content, role, created_at)',
+    )
+    .eq('tenant_id', tenantId)
+    .eq('primero.role', 'user')
+    .order('last_message_at', { ascending: false })
+    .order('created_at', { referencedTable: 'primero', ascending: true })
+    .limit(1, { referencedTable: 'primero' })
+    .limit(TOPE)
+
+  const filas = (charlas ?? []) as unknown as {
+    id: string
+    session_id: string
+    last_message_at: string
+    origen: string | null
+    mensajes: { count: number }[]
+    primero: { content: string }[]
+  }[]
+  if (!filas.length) return []
+
+  const sesiones = filas.map((c) => String(c.session_id))
+  const [{ data: conLead }, { data: conPedido }] = await Promise.all([
+    supabase.from('leads').select('session_id').eq('tenant_id', tenantId).in('session_id', sesiones),
+    supabase.from('pedidos').select('session_id').eq('tenant_id', tenantId).in('session_id', sesiones),
+  ])
+  const conDatos = new Set([...(conLead ?? []), ...(conPedido ?? [])].map((x) => String(x.session_id)))
+
+  const fecha = new Intl.DateTimeFormat('es-AR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Argentina/Buenos_Aires',
+  })
+
+  return filas
+    .filter((c) => !conDatos.has(String(c.session_id)) && (c.mensajes[0]?.count ?? 0) > 0)
+    .map((c) => {
+      const pregunta = c.primero[0]?.content ?? null
+      return {
+        conversacionId: c.id,
+        ultimo: fecha.format(new Date(c.last_message_at)),
+        mensajes: c.mensajes[0]?.count ?? 0,
+        pregunta,
+        origen: c.origen,
+        buscable: `${pregunta ?? ''} ${c.origen ?? ''}`.toLowerCase(),
+      }
+    })
 }
