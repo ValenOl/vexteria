@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { traerNegocio, traerNumeros } from '@/lib/datos/negocio'
 import { traerCartera } from '@/lib/datos/cartera'
 import { traerYo } from '@/lib/datos/perfil'
+import { traerCostos, usd } from '@/lib/datos/costos'
 import { VistaCartera } from './cartera'
 
 /**
@@ -25,9 +26,12 @@ export default async function Negocio({ params }: PageProps<'/negocio/[slug]'>) 
      tiene que ser indistinguible de un slug que no existe. */
   if (!negocio) notFound()
 
-  const [numeros, cartera] = await Promise.all([
+  const [numeros, cartera, costos] = await Promise.all([
     traerNumeros(negocio.id),
     traerCartera(negocio.id, yo.id, yo.esStaff),
+    /* Sólo se pide si sos staff. Si un cliente lo pidiera igual, la base le
+       contesta 42501: esto ahorra la llamada, no es el control. */
+    yo.esStaff ? traerCostos(negocio.id) : Promise.resolve(null),
   ])
   const techo = Math.max(1, ...numeros.charlasPorDia.map((d) => d.charlas))
 
@@ -137,6 +141,31 @@ export default async function Negocio({ params }: PageProps<'/negocio/[slug]'>) 
           <Pill etiqueta="frío" valor={numeros.temperatura.frio} clase="border-line text-muted" />
         </div>
       </section>
+
+      {costos ? (
+        <section className="border-line rounded border border-dashed p-4">
+          <h2 className="text-sm">
+            Costos y margen <span className="text-muted">· sólo Vexter, el cliente no lo ve</span>
+          </h2>
+          <p className="mt-2 text-sm">
+            {usd(costos.costoUsd)} gastados en {costos.dias} días · {usd(costos.porCharla)} por charla ·{' '}
+            {costos.mensajes} mensajes.
+          </p>
+          <p className="mt-2 text-sm">
+            Un cliente con 500 charlas por mes costaría <strong>{usd(costos.costoCliente)}</strong>.
+            Contra los <strong>USD {costos.precio}</strong> que paga, el margen es{' '}
+            <strong className={costos.margen > 0.5 ? '' : 'text-accent'}>
+              {(costos.margen * 100).toFixed(0)}%
+            </strong>
+            .
+          </p>
+          <p className="text-muted mt-2 text-xs">
+            La proyección sale del promedio de hoy: {costos.mensajesPorCharla.toFixed(1)} mensajes por
+            charla. Modelo {costos.modelo ?? 'sin dato'}
+            {costos.topeDiarioUsd != null ? ` · tope diario ${usd(costos.topeDiarioUsd)}` : ''}.
+          </p>
+        </section>
+      ) : null}
     </div>
   )
 }

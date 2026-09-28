@@ -9,13 +9,10 @@ import { clienteDeServidor } from '@/lib/supabase/servidor'
  * mira sólo ve el suyo. Es el paso 8 del panel — retirar `/admin` recién cuando
  * el panel haga todo lo que hace hoy (`odd/tasks/panel-central.md`).
  *
- * ⚠️ LO QUE A PROPÓSITO NO SE PORTA: costo, margen y la comparación con lo que
- * paga el cliente. `usage_daily.cost_usd` es visible por RLS a cualquiera con
- * acceso al tenant — no hay restricción de columna como la de `profiles` — así
- * que si esto se mostrara acá, un DUEÑO DE UN NEGOCIO CLIENTE vería cuánto le
- * cuesta a Vexter atenderlo y cuál es el margen. Eso es información de Valentín,
- * no del negocio. Se queda en `/admin` hasta que haya una decisión explícita de
- * mostrarlo (y ahí habría que armar una vista sólo-staff, no ésta).
+ * Costo y margen NO salen de acá: viven en `costos.ts`, que sólo le responde al
+ * staff. Desde `20260928220000_cerrar_costos_y_config.sql` `authenticated` ya
+ * no puede leer `cost_usd` ni los tokens (antes sí, y un dueño cliente podía
+ * calcular el margen de Vexter pidiéndolos directo a la API).
  *
  * TODO PASA POR RLS, igual que `bandeja.ts`. `tenant_id = ...` de acá es de
  * INTERFAZ (ya estás mirando ese negocio), no de seguridad.
