@@ -1,27 +1,34 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { traerNegocio, traerNumeros } from '@/lib/datos/negocio'
+import { traerCartera } from '@/lib/datos/cartera'
+import { traerYo } from '@/lib/datos/perfil'
+import { VistaCartera } from './cartera'
 
 /**
- * LA FICHA DEL NEGOCIO: el paso 8 del panel, primera mitad.
+ * LA FICHA DEL NEGOCIO: el paso 8 del panel.
  *
  * `odd/tasks/panel-central.md` dice que las métricas "viven en la ficha del
  * tenant", no en el sidebar (que son DOS ítems y no crece). Esta es esa ficha.
- * Retirar `/admin` del core (paso 8) necesita que el panel haga todo lo que
- * `/admin` hace hoy: esto cubre la sección "Números". Los leads y los pedidos
- * en LISTA (no sólo dentro de cada charla) quedan para después.
+ * Retirar `/admin` del core necesita que el panel haga todo lo que `/admin`
+ * hace hoy: esto cubre la sección "Números" y la cartera (leads y pedidos en
+ * lista, con el tilde de "ya lo contacté" compartido por el equipo).
  *
  * Se llega tocando el nombre del negocio desde la bandeja.
  */
 export default async function Negocio({ params }: PageProps<'/negocio/[slug]'>) {
   const { slug } = await params
 
-  const negocio = await traerNegocio(slug)
+  const [negocio, yo] = await Promise.all([traerNegocio(slug), traerYo()])
+  if (!yo) redirect('/login')
   /* Mismo argumento que en la bandeja: si RLS no te deja ver este negocio,
      tiene que ser indistinguible de un slug que no existe. */
   if (!negocio) notFound()
 
-  const numeros = await traerNumeros(negocio.id)
+  const [numeros, cartera] = await Promise.all([
+    traerNumeros(negocio.id),
+    traerCartera(negocio.id, yo.id, yo.esStaff),
+  ])
   const techo = Math.max(1, ...numeros.charlasPorDia.map((d) => d.charlas))
 
   return (
@@ -32,6 +39,15 @@ export default async function Negocio({ params }: PageProps<'/negocio/[slug]'>) 
         </Link>
         <h1 className="mt-1 text-xl">{negocio.name}</h1>
       </div>
+
+      <section>
+        <h2 className="text-sm">La cartera</h2>
+        <p className="text-muted mt-1 mb-3 text-xs">
+          La gente que dejó sus datos. Marcá cuando ya la contactaste: lo ve todo el equipo, con
+          quién y cuándo.
+        </p>
+        <VistaCartera cartera={cartera} slug={negocio.slug} />
+      </section>
 
       <section>
         <h2 className="text-sm">Últimos 30 días</h2>
