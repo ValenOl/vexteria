@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { clienteDeServidor } from '@/lib/supabase/servidor'
 import { jwksDelProyecto } from '@/lib/supabase/claves'
+import { BotonEnviar } from '../boton-enviar'
 import { completarBienvenida } from './acciones'
 
 const MENSAJES: Record<string, string> = {
@@ -10,9 +11,15 @@ const MENSAJES: Record<string, string> = {
 }
 
 /**
- * La primera entrada: nombre y contraseña. El proxy manda acá a todo el que
- * tenga `pendiente_bienvenida` en el token, y no lo deja ir a otro lado hasta
- * completarlo. Ver `acciones.ts` para el porqué.
+ * La primera entrada: nombre y contraseña. Llega acá quien canjea el link de
+ * una invitación (/auth/confirmar) con `profiles.bienvenida_pendiente` prendida.
+ * Ver `acciones.ts` para el porqué.
+ *
+ * NO SE FUERZA EN CADA PÁGINA, y es a propósito: costaría una consulta más por
+ * request (~210 ms) en todo el panel. No hace falta: quien tiene la marca no
+ * tiene contraseña (el trigger la borró), así que la ÚNICA forma de entrar es
+ * el link, y el link siempre trae acá. Si alguien la saltea escribiendo otra
+ * URL, se queda sin contraseña y sin nombre, y no gana acceso a nada.
  */
 export default async function Bienvenida({ searchParams }: PageProps<'/bienvenida'>) {
   const supabase = await clienteDeServidor()
@@ -21,8 +28,12 @@ export default async function Bienvenida({ searchParams }: PageProps<'/bienvenid
   })
   if (!data?.claims?.sub) redirect('/login')
 
-  const metadata = data.claims.user_metadata as { pendiente_bienvenida?: unknown } | undefined
-  if (metadata?.pendiente_bienvenida !== true) redirect('/bandeja')
+  const { data: perfil } = await supabase
+    .from('profiles')
+    .select('bienvenida_pendiente')
+    .eq('id', data.claims.sub)
+    .maybeSingle()
+  if (!perfil?.bienvenida_pendiente) redirect('/bandeja')
 
   const email = typeof data.claims.email === 'string' ? data.claims.email : ''
   const { error } = await searchParams
@@ -71,9 +82,9 @@ export default async function Bienvenida({ searchParams }: PageProps<'/bienvenid
             </p>
           ) : null}
 
-          <button type="submit" className="bg-accent mt-2 rounded px-3 py-2 text-white hover:opacity-90">
-            Entrar al panel
-          </button>
+          <div className="mt-2">
+            <BotonEnviar texto="Entrar al panel" trabajando="Guardando..." />
+          </div>
         </form>
       </div>
     </main>

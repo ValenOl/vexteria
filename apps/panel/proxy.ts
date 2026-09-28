@@ -81,22 +81,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(aLogin)
   }
 
-  /* La primera entrada de un invitado: hasta que ponga nombre y contraseña no
-     va a ningún otro lado. La marca viaja en el JWT (`user_metadata`), así que
-     esto no cuesta una consulta. No es un control de seguridad: el que protege
-     es el borrado de la contraseña al confirmar (ver la migración). */
-  const metadata = data?.claims?.user_metadata as { pendiente_bienvenida?: unknown } | undefined
-  if (
-    haySesion &&
-    metadata?.pendiente_bienvenida === true &&
-    pathname !== '/bienvenida' &&
-    !esConfirmar
-  ) {
-    const aBienvenida = request.nextUrl.clone()
-    aBienvenida.pathname = '/bienvenida'
-    aBienvenida.search = ''
-    return NextResponse.redirect(aBienvenida)
-  }
+  /* La primera entrada de un invitado (/bienvenida) NO se decide acá: la marca
+     vive en `profiles` y no en el JWT, porque GoTrue reescribe la metadata del
+     usuario. La decide /auth/confirmar al canjear el link. */
 
   if (haySesion && pathname === '/login') {
     const aBandeja = request.nextUrl.clone()

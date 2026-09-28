@@ -1,3 +1,4 @@
+import { BotonEnviar } from '../../boton-enviar'
 import { confirmar } from './acciones'
 
 /**
@@ -32,12 +33,7 @@ export default async function Confirmar({ searchParams }: PageProps<'/auth/confi
             <form action={confirmar} className="mt-8">
               <input type="hidden" name="token_hash" value={hash} />
               <input type="hidden" name="type" value={tipo} />
-              <button
-                type="submit"
-                className="bg-accent w-full rounded px-3 py-2 text-white hover:opacity-90"
-              >
-                Entrar
-              </button>
+              <BotonEnviar texto="Entrar" trabajando="Entrando..." />
             </form>
           </>
         ) : (

@@ -35,21 +35,23 @@ export async function completarBienvenida(formulario: FormData) {
   const id = typeof data?.claims?.sub === 'string' ? data.claims.sub : null
   if (!id) redirect('/login')
 
-  const { error: errorClave } = await supabase.auth.updateUser({
-    password,
-    data: { pendiente_bienvenida: false },
-  })
+  const { error: errorClave } = await supabase.auth.updateUser({ password })
   if (errorClave) {
     console.error('[bienvenida] no se pudo guardar la contraseña', errorClave.message)
     redirect('/bienvenida?error=no')
   }
 
-  /* `profiles.nombre` es la única columna que un usuario puede escribir
-     (privilegio de columna), y la política sólo deja la propia fila. */
-  const { error: errorNombre } = await supabase.from('profiles').update({ nombre }).eq('id', id)
-  if (errorNombre) console.error('[bienvenida] no se pudo guardar el nombre', errorNombre.message)
+  /* `nombre` y `bienvenida_pendiente` son las únicas columnas que un usuario
+     puede escribir (privilegio de columna), y la política sólo deja la propia
+     fila. La marca se apaga recién acá, con la contraseña ya guardada. */
+  const { error: errorPerfil } = await supabase
+    .from('profiles')
+    .update({ nombre, bienvenida_pendiente: false })
+    .eq('id', id)
+  if (errorPerfil) {
+    console.error('[bienvenida] no se pudo guardar el perfil', errorPerfil.message)
+    redirect('/bienvenida?error=no')
+  }
 
-  /* Un token nuevo sin la marca, para que el proxy deje de mandar acá. */
-  await supabase.auth.refreshSession()
   redirect('/bandeja')
 }
