@@ -22,7 +22,17 @@ Legal (con el abogado):
    Estados Unidos (instrumento), datos de salud en consultorios, menores,
    limitación de responsabilidad, contrato de encargo firmado o no.
 2. Inscribir las bases de datos en el Registro Nacional de Bases de Datos de la
-   AAIP (artículo 21 de la Ley 25.326).
+   AAIP (artículo 21 de la Ley 25.326). Verificado en argentina.gob.ar el
+   2026-09-28: **gratis, online por Trámites a Distancia (TAD) con clave
+   fiscal nivel 2 o más, y no vence** (sólo se actualiza si cambia algo).
+   Dos pasos: (a) "Inscribir un responsable de bases de datos personales
+   privadas", que da el número de responsable; (b) "Inscripción de bases de
+   datos privadas", una por base, que da el certificado con el número de
+   inscripción (va en el punto 13 de la política). A confirmar con el abogado:
+   cuántas bases declarar (en principio, los contactos del asistente propio de
+   Vexter y las cuentas del panel) y si Vexter, como encargado, tiene que
+   declarar algo de los datos de los visitantes de sus clientes (en principio
+   los inscribe cada cliente, que es el responsable).
 
 Valentín:
 3. Completar los `[COMPLETAR]`: CUIT, domicilio, precio y topes del plan, medio
