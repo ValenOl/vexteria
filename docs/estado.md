@@ -121,8 +121,17 @@ npx vercel api '/v6/deployments?limit=14&target=production'
 
 Ojo también con el MCP de Vercel: da 404 para estos proyectos. Usá `vercel api`.
 
-**Pendiente de mirar**: `vexteria-demo-odonto` aparece `CANCELED` en los deploys de
-git del 10 y el 11 de septiembre. Causa sin confirmar.
+**Un deploy `CANCELED` no es una falla** (confirmado el 2026-09-28). Los
+proyectos tienen `enableAffectedProjectsDeployments: true`: Vercel cancela el
+build de los que el commit no toca, y siguen sirviendo su versión anterior. El
+deploy lo dice en `errorMessage`: "The deployment was canceled because the
+commit didn't affect this project". Era la causa de los `CANCELED` de
+`vexteria-demo-odonto` del 10 y el 11 de septiembre. O sea: el push DISPARA los
+6, pero sólo construyen los que cambiaron. Para mirarlo:
+
+```bash
+npx vercel api '/v6/deployments?limit=2&target=production&projectId=vexteria-core'
+```
 
 **Y por eso mismo, si el cambio toca la base, el orden es sagrado:**
 
