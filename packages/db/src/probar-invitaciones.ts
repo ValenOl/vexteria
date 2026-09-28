@@ -40,6 +40,12 @@ const MIGRACIONES = [
                 where table_schema = 'public' and table_name = 'tenant_members'
                   and column_name = 'aceptada_en') as si`,
   },
+  {
+    archivo: '20260928180000_bienvenida_en_profiles.sql',
+    aplicada: `select exists (select 1 from information_schema.columns
+                where table_schema = 'public' and table_name = 'profiles'
+                  and column_name = 'bienvenida_pendiente') as si`,
+  },
 ]
 const migracion = (archivo: string) =>
   new URL(`../../../supabase/migrations/${archivo}`, import.meta.url)
@@ -309,15 +315,35 @@ try {
     check('...y CUÁNDO entró', auditoria.en instanceof Date, true)
 
     const cuenta = una(
-      await tx<{ clave: string | null; pendiente: string | null }[]>`
-        select encrypted_password as clave, raw_user_meta_data ->> 'pendiente_bienvenida' as pendiente
-          from auth.users where id = ${nueva.id}`,
+      await tx<{ clave: string | null; pendiente: boolean }[]>`
+        select u.encrypted_password as clave, p.bienvenida_pendiente as pendiente
+          from auth.users u join profiles p on p.id = u.id
+         where u.id = ${nueva.id}`,
       'cuenta',
     )
     /* Se registró con la clave 'x': al confirmar, esa clave NO puede sobrevivir
        (es la del intruso en el caso que cierra la migración). */
     check('al confirmar se BORRA la contraseña con la que se registró', cuenta.clave, '')
-    check('...y queda marcada para pasar por /bienvenida', cuenta.pendiente, 'true')
+    /* En `profiles` y no en la metadata de auth.users: GoTrue reescribe la
+       metadata entera después de confirmar (ver la migración del arreglo). */
+    check('...y queda marcada para pasar por /bienvenida (en profiles)', cuenta.pendiente, true)
+    await tx`update auth.users set raw_user_meta_data = '{"email_verified": true}' where id = ${nueva.id}`
+    check(
+      '...y la marca SOBREVIVE a que GoTrue reescriba la metadata',
+      una(await tx<{ p: boolean }[]>`select bienvenida_pendiente as p from profiles where id = ${nueva.id}`, 'marca').p,
+      true,
+    )
+    await como(nueva.id, (s) => s`update profiles set bienvenida_pendiente = false where id = ${nueva.id}`)
+    check(
+      'la persona la apaga al completar la bienvenida',
+      una(await tx<{ p: boolean }[]>`select bienvenida_pendiente as p from profiles where id = ${nueva.id}`, 'marca').p,
+      false,
+    )
+    await debeFallar('...pero no puede tocar la de otro', 'sin cambios', async () => {
+      await como(nueva.id, (s) => s`update profiles set bienvenida_pendiente = true where id = ${ownerA.id}`)
+      const { p } = una(await tx<{ p: boolean }[]>`select bienvenida_pendiente as p from profiles where id = ${ownerA.id}`, 'otro')
+      if (!p) throw Object.assign(new Error('sin cambios'), { code: 'sin cambios' })
+    })
 
     console.log('\n── LA AUDITORÍA NO SE REESCRIBE DESDE EL PANEL ──')
     await debeFallar('el dueño NO puede cambiar `invitada_por`', '42501', () =>
