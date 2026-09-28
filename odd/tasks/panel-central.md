@@ -271,25 +271,36 @@ problema a la vez.
     **Límite conocido**: sólo llega si el visitante tiene el chat abierto. Si ya
     cerró la página, lo ve cuando vuelve. El cartel de la caja lo dice.
     El presupuesto del widget subió a **19 KB**, y ahora lo ROMPE el build.
-- [~] **7** Perfil, usuarios e invitaciones · **MITAD HECHA**
-  · `f5e5f51`, `c84faf4`
+- [~] **7** Perfil, usuarios e invitaciones · **CÓDIGO LISTO, FALTA APLICAR**
+  · `f5e5f51`, `c84faf4` · invitaciones: código listo el 2026-09-28
   - [x] Tu nombre y tu contraseña.
   - [x] Ver quién entra a cada negocio con su rol; el dueño cambia roles y
     saca gente. `profiles` guarda el mail (copiado de `auth.users` por
     triggers) y se ve el de la gente con la que compartís un negocio.
-  - [ ] **INVITAR a alguien que no tiene cuenta ← sigue acá.**
-    `tenant_members.user_id` apunta a `auth.users`, así que sólo se agrega a
-    quien YA existe, y crear un usuario necesita la clave de servicio, que el
-    panel deliberadamente NO tiene. Hoy se crean desde el dashboard.
-    Dos caminos, sin decidir:
-    · **A. Tabla de invitaciones + trigger.** El dueño la anota, la persona se
-      registra sola, un trigger la convierte en membresía y rechaza el registro
-      si no hay invitación. Cero credenciales nuevas. Pide prender la
-      confirmación por mail (hoy `enable_confirmations = false`) y por lo tanto
-      SMTP.
-    · **B. La clave de servicio + `inviteUserByEmail`.** Rápido, pero esa clave
-      SALTEA RLS entero y deja una llave maestra en una app web.
-    Recomendado: A.
+  - [~] **INVITAR a alguien que no tiene cuenta** · **ELEGIDA LA OPCIÓN A**
+    (2026-09-28: tabla de invitaciones + trigger, rechazo en la base, 7 días).
+    La B (clave de servicio + `inviteUserByEmail`) se descartó: esa clave
+    SALTEA RLS entero y deja una llave maestra en una app web.
+    - [x] Migración `20260928120000_invitaciones.sql`, **NO APLICADA TODAVÍA**.
+      Probada con `pnpm probar:invitaciones` (29 comprobaciones, en una
+      transacción que se deshace; sirve antes y después de aplicarla).
+    - [x] Panel: formulario y lista de pendientes en Perfil, `/registro`, y el
+      link a `/registro` en el login. typecheck, lint y build en verde.
+    - [x] Guarda en `invitar`: se niega si Supabase no exige confirmar el mail.
+    - [ ] **Aplicar**: `supabase db push` (lo corre Valentín con `!`).
+    - [ ] **SMTP en Supabase** (Auth → SMTP) con Resend: `smtp.resend.com`,
+      usuario `resend`, clave = `RESEND_API_KEY`, remitente del dominio
+      verificado. Sin esto el mail de confirmación puede no salir.
+    - [ ] Plantilla "Confirm signup" en castellano, y Site URL = la del panel.
+    - [ ] Probar de punta a punta en el navegador con un mail real.
+    **Límite conocido**: no sale ningún mail de invitación. El dueño tiene que
+    avisarle a la persona; la pantalla le da el link de `/registro`. Mejora
+    posible: un endpoint en el core que mande el aviso por Resend.
+    **Ojo con la puerta lateral**: desde el trigger, "Add user" del dashboard de
+    Supabase también pide invitación previa. Un `insert` desde el SQL Editor
+    no (la compuerta es `current_user = 'supabase_auth_admin'`).
+    **Hallazgo**: `disable_signup` estaba en `false` en producción, o sea que
+    hoy cualquiera puede crear una cuenta por la API. Esta migración lo cierra.
 - [~] **8** Retirar `/admin` del core · **RECIÉN ARRANCA**
   · `11dc87f`
   - [x] **La ficha del negocio** (`/negocio/[slug]`), la sección "Números" de

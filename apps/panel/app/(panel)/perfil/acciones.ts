@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { clienteDeServidor } from '@/lib/supabase/servidor'
 import { jwksDelProyecto } from '@/lib/supabase/claves'
-import type { Rol } from '@/lib/datos/roles'
+import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/entorno'
+import { ROLES, type Rol } from '@/lib/datos/roles'
 
 export type Resultado = { ok: true; mensaje?: string } | { ok: false; error: string }
 
@@ -110,6 +111,123 @@ export async function cambiarRol(
 
   revalidatePath('/perfil')
   return { ok: true, mensaje: 'Rol cambiado.' }
+}
+
+/** Un mail con forma de mail. No prueba que exista: eso lo prueba el mail de
+    confirmación cuando la persona se registra. */
+const FORMA_DE_MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/**
+ * ¿Supabase exige confirmar el mail al registrarse?
+ *
+ * Las invitaciones sólo son seguras SI la respuesta es sí: sin confirmación,
+ * cualquiera escribe el mail de otra persona en /registro y el trigger lo suma
+ * al negocio (ver la cabecera de la migración de invitaciones). En vez de
+ * confiar en que nadie apague ese ajuste, se le PREGUNTA a Supabase antes de
+ * cada invitación: `/auth/v1/settings` es público y `mailer_autoconfirm` dice
+ * si las cuentas nacen ya confirmadas.
+ *
+ * FALLA CERRADO: si no se puede consultar, o la respuesta es rara, se devuelve
+ * `false` y no se invita. Es preferible negar una invitación legítima un rato
+ * que dejar abierto el agujero.
+ */
+async function confirmacionDeMailExigida(): Promise<boolean> {
+  try {
+    const r = await fetch(`${SUPABASE_URL()}/auth/v1/settings`, {
+      headers: { apikey: SUPABASE_ANON_KEY() },
+      signal: AbortSignal.timeout(5000),
+      cache: 'no-store',
+    })
+    if (!r.ok) return false
+    const s = (await r.json()) as { mailer_autoconfirm?: unknown }
+    return s.mailer_autoconfirm === false
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Invitar a alguien al negocio.
+ *
+ * NO MANDA NINGÚN MAIL, y es a propósito de esta primera versión: el panel no
+ * tiene la clave de Resend (la tiene el core) ni la clave de servicio de
+ * Supabase. Lo único que hace es ANOTAR la invitación; la persona la usa
+ * registrándose en /registro con ese mismo mail, y ahí sí le llega el mail de
+ * confirmación de Supabase. Por eso el dueño tiene que avisarle: la pantalla le
+ * da el link para pasárselo.
+ *
+ * Todo el control de permisos está en la base (`invitaciones`): sólo un dueño de
+ * ESE negocio puede insertar, y la firma (`invitada_por`) la tiene que poner
+ * quien está logueado. Acá sólo se normaliza y se traducen los errores.
+ */
+export async function invitar(tenantId: string, email: string, rol: Rol): Promise<Resultado> {
+  /* La base exige minúsculas y sin espacios (check), así que se normaliza acá:
+     "Lucía@Gmail.com " y "lucia@gmail.com" son la misma persona. */
+  const limpio = email.trim().toLowerCase()
+  if (!FORMA_DE_MAIL.test(limpio)) return { ok: false, error: 'Ese mail no parece válido.' }
+  if (!ROLES.some((r) => r.valor === rol)) return { ok: false, error: 'Elegí un rol.' }
+
+  const id = await miId()
+  if (!id) return { ok: false, error: 'Se venció la sesión. Entrá de nuevo.' }
+
+  if (!(await confirmacionDeMailExigida())) {
+    console.error(
+      '[perfil] invitar rechazado: Supabase no exige confirmar el mail (o no se pudo consultar). ' +
+        'Auth → Sign In / Providers → Email → "Confirm email" tiene que estar prendido.',
+    )
+    return {
+      ok: false,
+      error: 'Las invitaciones están apagadas por un problema de configuración. Avisale a Vexter.',
+    }
+  }
+
+  const supabase = await clienteDeServidor()
+
+  /* Una invitación VENCIDA del mismo mail chocaría con el índice único y no
+     dejaría volver a invitar. Se limpia antes; la política de delete es la
+     misma del dueño, así que si no lo sos, esto no borra nada. */
+  await supabase
+    .from('invitaciones')
+    .delete()
+    .eq('tenant_id', tenantId)
+    .eq('email', limpio)
+    .lt('vence_en', new Date().toISOString())
+
+  const { error } = await supabase
+    .from('invitaciones')
+    .insert({ tenant_id: tenantId, email: limpio, rol, invitada_por: id })
+
+  if (error) {
+    if (error.code === '23505') {
+      return { ok: false, error: 'Ya hay una invitación pendiente para ese mail.' }
+    }
+    if (error.code === '42501') {
+      return { ok: false, error: 'Sólo el dueño del negocio puede invitar.' }
+    }
+    console.error('[perfil] no se pudo invitar', error)
+    return { ok: false, error: 'No se pudo invitar. Probá de nuevo.' }
+  }
+
+  revalidatePath('/perfil')
+  return { ok: true, mensaje: `Listo. ${limpio} ya puede crear su cuenta.` }
+}
+
+/** Anular una invitación pendiente. Si la persona ya la usó no hay nada que
+    anular: la invitación se consume sola al confirmar el mail. */
+export async function cancelarInvitacion(invitacionId: string): Promise<Resultado> {
+  const id = await miId()
+  if (!id) return { ok: false, error: 'Se venció la sesión. Entrá de nuevo.' }
+
+  const supabase = await clienteDeServidor()
+  const { error } = await supabase.from('invitaciones').delete().eq('id', invitacionId)
+
+  if (error) {
+    console.error('[perfil] no se pudo cancelar la invitación', error)
+    return { ok: false, error: 'No se pudo cancelar. ¿Seguís siendo dueño de ese negocio?' }
+  }
+
+  revalidatePath('/perfil')
+  return { ok: true, mensaje: 'Invitación cancelada.' }
 }
 
 /** Sacar a alguien de un negocio. Misma protección que `cambiarRol`: no podés

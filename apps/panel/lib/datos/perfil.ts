@@ -20,9 +20,9 @@ import { jwksDelProyecto } from '@/lib/supabase/claves'
 /* Los roles y el tipo `Miembro` viven en `roles.ts`, que NO importa nada de
    servidor: los usan componentes cliente. Se reexportan por comodidad. */
 export { ROLES, etiquetaDeRol } from './roles'
-export type { Miembro, Rol } from './roles'
+export type { Invitacion, Miembro, Rol } from './roles'
 
-import type { Miembro, Rol } from './roles'
+import type { Invitacion, Miembro, Rol } from './roles'
 
 export type Yo = {
   id: string
@@ -37,6 +37,8 @@ export type NegocioConGente = {
   /** Tu rol ahí. `owner` es el único que puede tocar a los demás. */
   miRol: Rol | null
   miembros: Miembro[]
+  /** Pendientes de aceptar. Vacío para quien no es dueño: RLS no se las deja ver. */
+  invitaciones: Invitacion[]
 }
 
 /** Quién sos. El id y el mail salen del JWT, que se verifica localmente y no
@@ -74,9 +76,13 @@ export async function traerGenteDeMisNegocios(miId: string): Promise<NegocioConG
   const supabase = await clienteDeServidor()
 
   /* No dependen entre sí: arrancan juntas. */
-  const [{ data: negocios }, { data: membresias }] = await Promise.all([
+  const [{ data: negocios }, { data: membresias }, { data: pendientes }] = await Promise.all([
     supabase.from('tenants').select('id, name').order('name'),
     supabase.from('tenant_members').select('user_id, tenant_id, rol'),
+    supabase
+      .from('invitaciones')
+      .select('id, tenant_id, email, rol, vence_en')
+      .order('creada_en', { ascending: false }),
   ])
 
   if (!negocios?.length) return []
@@ -95,12 +101,31 @@ export async function traerGenteDeMisNegocios(miId: string): Promise<NegocioConG
     ]),
   )
 
+  const ahora = Date.now()
+  const diaYMes = new Intl.DateTimeFormat('es-AR', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'America/Argentina/Buenos_Aires',
+  })
+
   return negocios.map((t) => {
     const suyos = (membresias ?? []).filter((m) => m.tenant_id === t.id)
     return {
       tenantId: t.id as string,
       nombre: t.name as string,
       miRol: (suyos.find((m) => m.user_id === miId)?.rol as Rol) ?? null,
+      invitaciones: (pendientes ?? [])
+        .filter((i) => i.tenant_id === t.id)
+        .map((i) => {
+          const vence = new Date(i.vence_en as string)
+          return {
+            id: i.id as string,
+            email: i.email as string,
+            rol: i.rol as Rol,
+            vence: diaYMes.format(vence),
+            vencida: vence.getTime() <= ahora,
+          }
+        }),
       miembros: suyos
         .map((m) => ({
           userId: m.user_id as string,

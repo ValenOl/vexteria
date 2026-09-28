@@ -24,6 +24,18 @@ export function etiquetaDeRol(rol: Rol): string {
   return ROLES.find((r) => r.valor === rol)?.etiqueta ?? rol
 }
 
+/** Una invitación pendiente: alguien a quien el dueño anotó y que todavía no
+    confirmó su mail. Sólo la ve el dueño del negocio (RLS). */
+export type Invitacion = {
+  id: string
+  email: string
+  rol: Rol
+  /** Ya formateada en el servidor ("5 oct"): formatear una fecha en el cliente
+      con la zona del navegador desfasa el HTML y rompe la hidratación. */
+  vence: string
+  vencida: boolean
+}
+
 export type Miembro = {
   userId: string
   nombre: string | null

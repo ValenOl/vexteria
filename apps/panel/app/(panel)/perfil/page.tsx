@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { ROLES, etiquetaDeRol, traerGenteDeMisNegocios, traerYo } from '@/lib/datos/perfil'
-import { FilaMiembro, FormContrasena, FormNombre } from './formularios'
+import { FilaInvitacion, FilaMiembro, FormContrasena, FormInvitar, FormNombre } from './formularios'
 
 /**
  * PERFIL: tus datos, tu contraseña, y quién trabaja en tus negocios.
@@ -15,11 +15,11 @@ import { FilaMiembro, FormContrasena, FormNombre } from './formularios'
  * de permisos escrito a mano, y es a propósito: el día que alguien se olvide de
  * uno, la base sigue diciendo que no.
  *
- * ⚠️ LO QUE FALTA: INVITAR a alguien que todavía no tiene cuenta.
- * `tenant_members.user_id` apunta a `auth.users`, así que sólo se puede agregar
- * a quien YA existe, y crear un usuario necesita la clave de servicio, que el
- * panel deliberadamente no tiene (ver `lib/supabase/entorno.ts`). Hoy los
- * usuarios se crean desde el dashboard de Supabase.
+ * INVITAR a alguien sin cuenta (opción A): el dueño anota un mail en
+ * `invitaciones`, la persona se registra en /registro con ESE mail, y un
+ * trigger la suma al negocio recién cuando confirma el mail. El panel no toca
+ * `auth.users` ni tiene la clave de servicio (ver `lib/supabase/entorno.ts`).
+ * La migración y su razonamiento están en `supabase/migrations/*_invitaciones.sql`.
  */
 export default async function Perfil() {
   const yo = await traerYo()
@@ -61,50 +61,60 @@ export default async function Perfil() {
           ))}
         </dl>
 
-        <div className="mt-6 space-y-6">
+        <div className="mt-6 space-y-10">
           {negocios.length === 0 ? (
             <p className="text-muted text-sm">No estás en ningún negocio todavía.</p>
           ) : (
-            negocios.map((n) => (
-              <div key={n.tenantId}>
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="text-sm">{n.nombre}</h3>
-                  <span className="text-muted shrink-0 text-xs">
-                    {n.miRol ? `sos ${etiquetaDeRol(n.miRol)}` : 'no sos miembro'}
-                  </span>
-                </div>
+            negocios.map((n) => {
+              /* El dueño manda. El staff de Vexter también: `rol_en` le devuelve
+                 'owner' en todos los negocios, así que si acá se mostrara
+                 deshabilitado estaríamos mintiendo sobre lo que la base sí le
+                 permite. */
+              const puedoMandar = n.miRol === 'owner' || yo.esStaff
 
-                {n.miembros.length === 0 ? (
-                  <p className="text-muted border-line mt-2 border-t pt-3 text-xs">
-                    Nadie tiene acceso a este negocio todavía.
-                    {yo.esStaff ? ' Los usuarios se crean desde el dashboard de Supabase.' : ''}
-                  </p>
-                ) : (
-                  <ul className="border-line mt-2 border-t">
-                    {n.miembros.map((m) => (
-                      <FilaMiembro
-                        key={m.userId}
-                        miembro={m}
-                        tenantId={n.tenantId}
-                        /* El dueño manda. El staff de Vexter también: `rol_en`
-                           le devuelve 'owner' en todos los negocios, así que si
-                           acá se mostrara deshabilitado estaríamos mintiendo
-                           sobre lo que la base sí le permite. */
-                        puedoMandar={n.miRol === 'owner' || yo.esStaff}
-                      />
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))
+              return (
+                <div key={n.tenantId}>
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h3 className="text-sm">{n.nombre}</h3>
+                    <span className="text-muted shrink-0 text-xs">
+                      {n.miRol ? `sos ${etiquetaDeRol(n.miRol)}` : 'no sos miembro'}
+                    </span>
+                  </div>
+
+                  {n.miembros.length === 0 ? (
+                    <p className="text-muted border-line mt-2 border-t pt-3 text-xs">
+                      Nadie tiene acceso a este negocio todavía.
+                    </p>
+                  ) : (
+                    <ul className="border-line mt-2 border-t">
+                      {n.miembros.map((m) => (
+                        <FilaMiembro
+                          key={m.userId}
+                          miembro={m}
+                          tenantId={n.tenantId}
+                          puedoMandar={puedoMandar}
+                        />
+                      ))}
+                    </ul>
+                  )}
+
+                  {n.invitaciones.length > 0 ? (
+                    <div className="mt-4">
+                      <h4 className="text-muted text-xs">Invitaciones pendientes</h4>
+                      <ul className="border-line mt-1 border-t">
+                        {n.invitaciones.map((i) => (
+                          <FilaInvitacion key={i.id} invitacion={i} />
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+
+                  {puedoMandar ? <FormInvitar tenantId={n.tenantId} /> : null}
+                </div>
+              )
+            })
           )}
         </div>
-
-        <p className="text-muted mt-8 text-xs">
-          <strong className="text-foreground">Todavía no se puede invitar desde acá.</strong> Para
-          sumar a alguien que no tiene cuenta hay que crearla en el dashboard de Supabase. Las
-          invitaciones por mail son lo que falta del paso 7.
-        </p>
       </section>
     </div>
   )

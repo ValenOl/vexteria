@@ -70,13 +70,18 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
-  if (!haySesion && pathname !== '/login') {
+  /* Las dos pantallas que se abren SIN sesión. `/registro` es para quien
+     recibió una invitación; que se pueda abrir no da acceso a nada: la base
+     rechaza el alta si no hay invitación para ese mail. */
+  const esPublica = pathname === '/login' || pathname === '/registro'
+
+  if (!haySesion && !esPublica) {
     const aLogin = request.nextUrl.clone()
     aLogin.pathname = '/login'
     return NextResponse.redirect(aLogin)
   }
 
-  if (haySesion && pathname === '/login') {
+  if (haySesion && esPublica) {
     const aBandeja = request.nextUrl.clone()
     aBandeja.pathname = '/bandeja'
     return NextResponse.redirect(aBandeja)
