@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { entrar } from './acciones'
 
 const MENSAJES: Record<string, string> = {
@@ -56,7 +57,12 @@ export default async function Login({ searchParams }: PageProps<'/login'>) {
           </button>
         </form>
 
-        <p className="text-muted mt-6 text-sm">
+        <p className="mt-6 text-sm">
+          <Link href="/recuperar" className="underline">
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </p>
+        <p className="text-muted mt-2 text-sm">
           ¿Te invitaron? Entrá con el link que te llegó por mail.
         </p>
       </div>

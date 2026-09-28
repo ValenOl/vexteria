@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import type { EmailOtpType } from '@supabase/supabase-js'
 import { clienteDeServidor } from '@/lib/supabase/servidor'
 
-const TIPOS: EmailOtpType[] = ['email', 'signup', 'magiclink', 'invite']
+const TIPOS: EmailOtpType[] = ['email', 'signup', 'magiclink', 'invite', 'recovery']
 
 /**
  * Canjear el link del mail por una sesión.
@@ -37,5 +37,9 @@ export async function confirmar(formulario: FormData) {
     .eq('id', data.user.id)
     .maybeSingle()
 
-  redirect(perfil?.bienvenida_pendiente ? '/bienvenida' : '/bandeja')
+  /* La bienvenida manda: si nunca puso nombre ni contraseña, la pone ahí
+     aunque haya llegado por el link de recuperación. Si ya la había hecho y
+     viene a recuperar, a elegir la contraseña nueva. */
+  if (perfil?.bienvenida_pendiente) redirect('/bienvenida')
+  redirect(tipo === 'recovery' ? '/nueva-clave' : '/bandeja')
 }

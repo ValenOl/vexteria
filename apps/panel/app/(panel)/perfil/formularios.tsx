@@ -8,6 +8,7 @@ import {
   cancelarInvitacion,
   guardarNombre,
   invitar,
+  mandarAcceso,
   reenviarInvitacion,
   sacarDelNegocio,
 } from './acciones'
@@ -262,6 +263,20 @@ export function FilaMiembro({
             {miembro.invitadoPor ? `, invitado por ${miembro.invitadoPor}` : ''}
           </p>
         ) : null}
+        {miembro.ingresos.length ? (
+          <details className="text-muted text-xs">
+            <summary className="cursor-pointer">
+              Último ingreso: {miembro.ingresos[0]!.cuando} · {miembro.ingresos[0]!.dispositivo}
+            </summary>
+            <ul className="mt-1 space-y-0.5 pl-3">
+              {miembro.ingresos.map((i, n) => (
+                <li key={n}>
+                  {i.cuando} · {i.dispositivo}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
         <Aviso aviso={aviso} />
       </div>
 
@@ -299,6 +314,21 @@ export function FilaMiembro({
             className="text-muted hover:text-accent shrink-0 text-xs underline disabled:opacity-50"
           >
             Sacar
+          </button>
+
+          <button
+            type="button"
+            disabled={trabajando}
+            title="Le llega un mail para poner una contraseña nueva. Vos no ves el link."
+            onClick={() =>
+              empezar(async () => {
+                const r = await mandarAcceso(miembro.userId, tenantId)
+                mostrar(r.ok, r.ok ? (r.mensaje ?? 'Listo.') : r.error)
+              })
+            }
+            className="text-muted hover:text-foreground shrink-0 text-xs underline disabled:opacity-50"
+          >
+            Mandar link de acceso
           </button>
         </>
       ) : (

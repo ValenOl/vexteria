@@ -47,4 +47,7 @@ export type Miembro = {
       Null en las membresías anteriores al 2026-09-28 o creadas a mano. */
   invitadoPor: string | null
   entro: string | null
+  /** Los últimos ingresos, del más nuevo al más viejo, ya formateados. Vacío si
+      RLS no te deja verlos (no sos su dueño ni staff) o si nunca entró. */
+  ingresos: { cuando: string; dispositivo: string }[]
 }

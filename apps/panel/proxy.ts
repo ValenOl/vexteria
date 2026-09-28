@@ -74,8 +74,10 @@ export async function proxy(request: NextRequest) {
      SIN sesión (la sesión la crea esa página) y también CON sesión, porque el
      que invita puede probar el link en su propio navegador. */
   const esConfirmar = pathname === '/auth/confirmar'
+  /* "¿Olvidaste tu contraseña?": la abre justamente quien no puede entrar. */
+  const esRecuperar = pathname === '/recuperar'
 
-  if (!haySesion && pathname !== '/login' && !esConfirmar) {
+  if (!haySesion && pathname !== '/login' && !esConfirmar && !esRecuperar) {
     const aLogin = request.nextUrl.clone()
     aLogin.pathname = '/login'
     return NextResponse.redirect(aLogin)

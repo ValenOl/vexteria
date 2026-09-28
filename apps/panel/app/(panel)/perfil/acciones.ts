@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 import { clienteDeServidor } from '@/lib/supabase/servidor'
 import { jwksDelProyecto } from '@/lib/supabase/claves'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/entorno'
+import { mandarRecuperacion } from '@/lib/supabase/recuperacion'
 import { ROLES, type Rol } from '@/lib/datos/roles'
 
 export type Resultado = { ok: true; mensaje?: string } | { ok: false; error: string }
@@ -262,6 +263,40 @@ export async function invitar(tenantId: string, email: string, rol: Rol): Promis
     }
   }
   return { ok: true, mensaje: `Listo. Le mandamos el mail a ${limpio}.` }
+}
+
+/**
+ * Mandarle a alguien del equipo un link para poner una contraseña nueva (la
+ * perdió, o nunca terminó la bienvenida).
+ *
+ * Es el mail de RECUPERACIÓN de Supabase y le llega a la persona, no al dueño:
+ * el dueño no ve el link ni puede entrar con él. Por eso alcanza con chequear
+ * acá que quien lo pide sea dueño de ESE negocio (o staff) y que la persona
+ * sea de ese negocio; lo que se protege es que no se use para mandarle mails
+ * a cualquiera desde vexter.com.ar.
+ */
+export async function mandarAcceso(userId: string, tenantId: string): Promise<Resultado> {
+  const id = await miId()
+  if (!id) return { ok: false, error: 'Se venció la sesión. Entrá de nuevo.' }
+
+  const supabase = await clienteDeServidor()
+  /* Todo por RLS: si no compartís el negocio, estas consultas vienen vacías. */
+  const [{ data: yo }, { data: soyStaff }, { data: miembro }, { data: perfil }] = await Promise.all([
+    supabase.from('tenant_members').select('rol').eq('tenant_id', tenantId).eq('user_id', id).maybeSingle(),
+    supabase.from('profiles').select('es_staff').eq('id', id).maybeSingle(),
+    supabase.from('tenant_members').select('user_id').eq('tenant_id', tenantId).eq('user_id', userId).maybeSingle(),
+    supabase.from('profiles').select('email').eq('id', userId).maybeSingle(),
+  ])
+
+  if (yo?.rol !== 'owner' && !soyStaff?.es_staff) {
+    return { ok: false, error: 'Sólo el dueño del negocio puede mandar el link.' }
+  }
+  if (!miembro || !perfil?.email) return { ok: false, error: 'Esa persona no está en este negocio.' }
+
+  if (!(await mandarRecuperacion(perfil.email as string))) {
+    return { ok: false, error: 'No salió. Supabase deja un mail por minuto: probá en un rato.' }
+  }
+  return { ok: true, mensaje: `Le mandamos el link a ${perfil.email}.` }
 }
 
 /** Volver a mandar el mail de una invitación pendiente (se venció el link de

@@ -23,6 +23,7 @@ export { ROLES, etiquetaDeRol } from './roles'
 export type { Invitacion, Miembro, Rol } from './roles'
 
 import type { Invitacion, Miembro, Rol } from './roles'
+import { dispositivo } from './dispositivo'
 
 export type Yo = {
   id: string
@@ -99,9 +100,44 @@ export async function traerGenteDeMisNegocios(miId: string): Promise<NegocioConG
       ),
     ),
   ]
-  const { data: perfiles } = ids.length
-    ? await supabase.from('profiles').select('id, nombre, email').in('id', ids)
-    : { data: [] }
+  /* Los perfiles y los ingresos de toda esa gente, en paralelo. Los ingresos
+     los filtra RLS (`puedo_ver_ingresos_de`): el dueño ve los de su equipo,
+     el staff los de todos, los demás sólo los propios. Un techo de filas en
+     vez de uno por persona: son pocos miembros y pocos ingresos por día. */
+  const miembrosIds = [...new Set((membresias ?? []).map((m) => m.user_id as string))]
+  const [{ data: perfiles }, { data: registros }] = await Promise.all([
+    ids.length
+      ? supabase.from('profiles').select('id, nombre, email').in('id', ids)
+      : Promise.resolve({ data: [] as { id: string; nombre: string | null; email: string | null }[] }),
+    miembrosIds.length
+      ? supabase
+          .from('ingresos')
+          .select('user_id, creado_en, user_agent')
+          .in('user_id', miembrosIds)
+          .order('creado_en', { ascending: false })
+          .limit(500)
+      : Promise.resolve({ data: [] as { user_id: string; creado_en: string; user_agent: string | null }[] }),
+  ])
+
+  const fechaYHora = new Intl.DateTimeFormat('es-AR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Argentina/Buenos_Aires',
+  })
+  /** Los últimos `POR_PERSONA` de cada uno. Ya vienen del más nuevo al más viejo. */
+  const POR_PERSONA = 10
+  const ingresosPorId = new Map<string, { cuando: string; dispositivo: string }[]>()
+  for (const r of registros ?? []) {
+    const lista = ingresosPorId.get(r.user_id as string) ?? []
+    if (lista.length >= POR_PERSONA) continue
+    lista.push({
+      cuando: fechaYHora.format(new Date(r.creado_en as string)),
+      dispositivo: dispositivo(r.user_agent as string | null),
+    })
+    ingresosPorId.set(r.user_id as string, lista)
+  }
 
   const porId = new Map(
     (perfiles ?? []).map((p) => [
@@ -151,6 +187,7 @@ export async function traerGenteDeMisNegocios(miId: string): Promise<NegocioConG
                 'alguien que ya no está')
             : null,
           entro: m.aceptada_en ? diaYMes.format(new Date(m.aceptada_en as string)) : null,
+          ingresos: ingresosPorId.get(m.user_id as string) ?? [],
         }))
         /* Vos primero, después por rol y por nombre: que te encuentres de una. */
         .sort((a, b) => {
