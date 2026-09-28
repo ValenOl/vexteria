@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { createClient } from '@supabase/supabase-js'
 import { clienteDeServidor } from '@/lib/supabase/servidor'
 import { jwksDelProyecto } from '@/lib/supabase/claves'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/entorno'
@@ -121,7 +122,7 @@ const FORMA_DE_MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  * ¿Supabase exige confirmar el mail al registrarse?
  *
  * Las invitaciones sólo son seguras SI la respuesta es sí: sin confirmación,
- * cualquiera escribe el mail de otra persona en /registro y el trigger lo suma
+ * cualquiera crea por la API la cuenta de un mail invitado y el trigger la suma
  * al negocio (ver la cabecera de la migración de invitaciones). En vez de
  * confiar en que nadie apague ese ajuste, se le PREGUNTA a Supabase antes de
  * cada invitación: `/auth/v1/settings` es público y `mailer_autoconfirm` dice
@@ -147,18 +148,48 @@ async function confirmacionDeMailExigida(): Promise<boolean> {
 }
 
 /**
+ * Le manda a `email` el link de acceso de Supabase (el mail que sale por Resend
+ * desde no-reply@vexter.com.ar, con la plantilla que apunta a /auth/confirmar).
+ * Si la cuenta no existe, Supabase la crea en ese momento, y el trigger
+ * `exigir_invitacion` sólo lo deja si hay una invitación vigente.
+ *
+ * ⚠️ CON UN CLIENTE APARTE Y NO CON `clienteDeServidor()`, y es obligatorio.
+ * El cliente de servidor lleva la sesión del DUEÑO en las cookies y usa el
+ * flujo PKCE: pedir el link con él guardaría el `code_verifier` en el
+ * navegador del que invita, y el link sólo funcionaría ahí, no en el del
+ * invitado. Este cliente no guarda nada y no toca la sesión de nadie. El link
+ * que llega usa `token_hash`, que se verifica en cualquier navegador.
+ *
+ * Supabase deja pedir un link por mail cada 60 segundos: si se reenvía antes,
+ * vuelve error y la pantalla lo dice.
+ */
+async function mandarLinkDeAcceso(email: string): Promise<boolean> {
+  const suelto = createClient(SUPABASE_URL(), SUPABASE_ANON_KEY(), {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+  const { error } = await suelto.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
+  if (error) {
+    console.error('[perfil] no salió el link de acceso', error.status, error.message)
+    return false
+  }
+  return true
+}
+
+/**
  * Invitar a alguien al negocio.
  *
- * NO MANDA NINGÚN MAIL, y es a propósito de esta primera versión: el panel no
- * tiene la clave de Resend (la tiene el core) ni la clave de servicio de
- * Supabase. Lo único que hace es ANOTAR la invitación; la persona la usa
- * registrándose en /registro con ese mismo mail, y ahí sí le llega el mail de
- * confirmación de Supabase. Por eso el dueño tiene que avisarle: la pantalla le
- * da el link para pasárselo.
+ * Anota la invitación y le MANDA EL MAIL con el link de acceso: la persona hace
+ * clic, entra, y en /bienvenida pone su nombre y su contraseña. No hay que
+ * pasarle ningún link a mano.
+ *
+ * Si el mail ya tenía una cuenta confirmada, el trigger
+ * `invitar_a_cuenta_existente` la suma al negocio en el acto y no hace falta
+ * mandar nada: entra con la contraseña que ya tiene.
  *
  * Todo el control de permisos está en la base (`invitaciones`): sólo un dueño de
  * ESE negocio puede insertar, y la firma (`invitada_por`) la tiene que poner
- * quien está logueado. Acá sólo se normaliza y se traducen los errores.
+ * quien está logueado. Acá sólo se normaliza, se manda el mail y se traducen los
+ * errores.
  */
 export async function invitar(tenantId: string, email: string, rol: Rol): Promise<Resultado> {
   /* La base exige minúsculas y sin espacios (check), así que se normaliza acá:
@@ -193,15 +224,17 @@ export async function invitar(tenantId: string, email: string, rol: Rol): Promis
     .eq('email', limpio)
     .lt('vence_en', new Date().toISOString())
 
-  const { error } = await supabase
+  const { data: anotada, error } = await supabase
     .from('invitaciones')
     .insert({ tenant_id: tenantId, email: limpio, rol, invitada_por: id })
+    .select('id')
+    .single()
 
-  if (error) {
-    if (error.code === '23505') {
-      return { ok: false, error: 'Ya hay una invitación pendiente para ese mail.' }
+  if (error || !anotada) {
+    if (error?.code === '23505') {
+      return { ok: false, error: 'Ya hay una invitación pendiente para ese mail. Podés reenviarla.' }
     }
-    if (error.code === '42501') {
+    if (error?.code === '42501') {
       return { ok: false, error: 'Sólo el dueño del negocio puede invitar.' }
     }
     console.error('[perfil] no se pudo invitar', error)
@@ -209,7 +242,51 @@ export async function invitar(tenantId: string, email: string, rol: Rol): Promis
   }
 
   revalidatePath('/perfil')
-  return { ok: true, mensaje: `Listo. ${limpio} ya puede crear su cuenta.` }
+
+  /* Si la persona ya tenía cuenta, el trigger la sumó y borró la invitación en
+     el mismo insert. El `RETURNING` igual devuelve la fila, así que se pregunta
+     si sigue existiendo. */
+  const { data: sigue } = await supabase
+    .from('invitaciones')
+    .select('id')
+    .eq('id', anotada.id)
+    .maybeSingle()
+  if (!sigue) {
+    return { ok: true, mensaje: `${limpio} ya tenía cuenta: quedó sumado al negocio.` }
+  }
+
+  if (!(await mandarLinkDeAcceso(limpio))) {
+    return {
+      ok: false,
+      error: 'La invitación quedó anotada, pero el mail no salió. Probá "Reenviar" en un minuto.',
+    }
+  }
+  return { ok: true, mensaje: `Listo. Le mandamos el mail a ${limpio}.` }
+}
+
+/** Volver a mandar el mail de una invitación pendiente (se venció el link de
+    1 hora, cayó en spam, lo borró). La invitación en sí dura 7 días. */
+export async function reenviarInvitacion(invitacionId: string): Promise<Resultado> {
+  const id = await miId()
+  if (!id) return { ok: false, error: 'Se venció la sesión. Entrá de nuevo.' }
+
+  const supabase = await clienteDeServidor()
+  /* RLS: sólo el dueño de ese negocio la ve. Si no la ve, no hay a quién mandar. */
+  const { data: inv } = await supabase
+    .from('invitaciones')
+    .select('email, vence_en')
+    .eq('id', invitacionId)
+    .maybeSingle()
+
+  if (!inv) return { ok: false, error: 'Esa invitación ya no existe.' }
+  if (new Date(inv.vence_en as string).getTime() <= Date.now()) {
+    return { ok: false, error: 'La invitación venció. Cancelala e invitá de nuevo.' }
+  }
+
+  if (!(await mandarLinkDeAcceso(inv.email as string))) {
+    return { ok: false, error: 'No salió. Supabase deja un mail por minuto: probá en un rato.' }
+  }
+  return { ok: true, mensaje: 'Mail reenviado.' }
 }
 
 /** Anular una invitación pendiente. Si la persona ya la usó no hay nada que

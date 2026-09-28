@@ -78,7 +78,7 @@ export async function traerGenteDeMisNegocios(miId: string): Promise<NegocioConG
   /* No dependen entre sí: arrancan juntas. */
   const [{ data: negocios }, { data: membresias }, { data: pendientes }] = await Promise.all([
     supabase.from('tenants').select('id, name').order('name'),
-    supabase.from('tenant_members').select('user_id, tenant_id, rol'),
+    supabase.from('tenant_members').select('user_id, tenant_id, rol, invitada_por, aceptada_en'),
     supabase
       .from('invitaciones')
       .select('id, tenant_id, email, rol, vence_en')
@@ -89,7 +89,14 @@ export async function traerGenteDeMisNegocios(miId: string): Promise<NegocioConG
 
   /* Los perfiles de toda la gente listada, en UNA consulta y no una por
      persona. Si no hay miembros no se pide nada. */
-  const ids = [...new Set((membresias ?? []).map((m) => m.user_id as string))]
+  const ids = [
+    ...new Set(
+      (membresias ?? []).flatMap((m) =>
+        /* también quien invitó, para mostrar su nombre en la auditoría */
+        [m.user_id as string, m.invitada_por as string | null].filter((x): x is string => Boolean(x)),
+      ),
+    ),
+  ]
   const { data: perfiles } = ids.length
     ? await supabase.from('profiles').select('id, nombre, email').in('id', ids)
     : { data: [] }
@@ -133,6 +140,14 @@ export async function traerGenteDeMisNegocios(miId: string): Promise<NegocioConG
           email: porId.get(m.user_id as string)?.email ?? null,
           rol: m.rol as Rol,
           soyYo: m.user_id === miId,
+          invitadoPor: m.invitada_por
+            ? m.invitada_por === miId
+              ? 'vos'
+              : (porId.get(m.invitada_por as string)?.nombre ??
+                porId.get(m.invitada_por as string)?.email ??
+                'alguien que ya no está')
+            : null,
+          entro: m.aceptada_en ? diaYMes.format(new Date(m.aceptada_en as string)) : null,
         }))
         /* Vos primero, después por rol y por nombre: que te encuentres de una. */
         .sort((a, b) => {

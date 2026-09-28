@@ -70,18 +70,35 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
-  /* Las dos pantallas que se abren SIN sesión. `/registro` es para quien
-     recibió una invitación; que se pueda abrir no da acceso a nada: la base
-     rechaza el alta si no hay invitación para ese mail. */
-  const esPublica = pathname === '/login' || pathname === '/registro'
+  /* `/auth/confirmar` es adonde lleva el link del mail de invitación: se abre
+     SIN sesión (la sesión la crea esa página) y también CON sesión, porque el
+     que invita puede probar el link en su propio navegador. */
+  const esConfirmar = pathname === '/auth/confirmar'
 
-  if (!haySesion && !esPublica) {
+  if (!haySesion && pathname !== '/login' && !esConfirmar) {
     const aLogin = request.nextUrl.clone()
     aLogin.pathname = '/login'
     return NextResponse.redirect(aLogin)
   }
 
-  if (haySesion && esPublica) {
+  /* La primera entrada de un invitado: hasta que ponga nombre y contraseña no
+     va a ningún otro lado. La marca viaja en el JWT (`user_metadata`), así que
+     esto no cuesta una consulta. No es un control de seguridad: el que protege
+     es el borrado de la contraseña al confirmar (ver la migración). */
+  const metadata = data?.claims?.user_metadata as { pendiente_bienvenida?: unknown } | undefined
+  if (
+    haySesion &&
+    metadata?.pendiente_bienvenida === true &&
+    pathname !== '/bienvenida' &&
+    !esConfirmar
+  ) {
+    const aBienvenida = request.nextUrl.clone()
+    aBienvenida.pathname = '/bienvenida'
+    aBienvenida.search = ''
+    return NextResponse.redirect(aBienvenida)
+  }
+
+  if (haySesion && pathname === '/login') {
     const aBandeja = request.nextUrl.clone()
     aBandeja.pathname = '/bandeja'
     return NextResponse.redirect(aBandeja)

@@ -15,11 +15,12 @@ import { FilaInvitacion, FilaMiembro, FormContrasena, FormInvitar, FormNombre } 
  * de permisos escrito a mano, y es a propósito: el día que alguien se olvide de
  * uno, la base sigue diciendo que no.
  *
- * INVITAR a alguien sin cuenta (opción A): el dueño anota un mail en
- * `invitaciones`, la persona se registra en /registro con ESE mail, y un
- * trigger la suma al negocio recién cuando confirma el mail. El panel no toca
+ * INVITAR a alguien sin cuenta: el dueño anota un mail en `invitaciones` y el
+ * panel le manda el link de acceso de Supabase. La persona hace clic
+ * (/auth/confirmar), un trigger la suma al negocio dejando constancia de quién
+ * la invitó, y en /bienvenida pone su nombre y su contraseña. El panel no toca
  * `auth.users` ni tiene la clave de servicio (ver `lib/supabase/entorno.ts`).
- * La migración y su razonamiento están en `supabase/migrations/*_invitaciones.sql`.
+ * El razonamiento está en `supabase/migrations/*_invitaciones*.sql`.
  */
 export default async function Perfil() {
   const yo = await traerYo()

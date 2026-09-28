@@ -8,6 +8,7 @@ import {
   cancelarInvitacion,
   guardarNombre,
   invitar,
+  reenviarInvitacion,
   sacarDelNegocio,
 } from './acciones'
 
@@ -123,22 +124,6 @@ export function FormInvitar({ tenantId }: { tenantId: string }) {
   const rolElegido = useRef<HTMLSelectElement>(null)
   const [invitando, empezar] = useTransition()
   const { aviso, mostrar } = useAviso()
-  /* El link se arma con el origen del navegador, al invitar: así sirve igual en
-     local, en preview y en producción, sin una variable de entorno más. */
-  const [link, setLink] = useState<string | null>(null)
-  const [copiado, setCopiado] = useState(false)
-
-  async function copiar() {
-    if (!link) return
-    try {
-      await navigator.clipboard.writeText(link)
-      setCopiado(true)
-      setTimeout(() => setCopiado(false), 2500)
-    } catch {
-      /* Sin permiso al portapapeles (http, o el navegador lo bloquea): el link
-         ya está a la vista y se puede seleccionar a mano. */
-    }
-  }
 
   return (
     <div className="border-line mt-4 border-t pt-4">
@@ -178,10 +163,7 @@ export function FormInvitar({ tenantId }: { tenantId: string }) {
                 caja.current?.value ?? '',
                 (rolElegido.current?.value ?? 'agent') as Rol,
               )
-              if (r.ok) {
-                if (caja.current) caja.current.value = ''
-                setLink(`${window.location.origin}/registro`)
-              }
+              if (r.ok && caja.current) caja.current.value = ''
               mostrar(r.ok, r.ok ? (r.mensaje ?? 'Listo.') : r.error)
             })
           }
@@ -190,26 +172,10 @@ export function FormInvitar({ tenantId }: { tenantId: string }) {
           {invitando ? 'Invitando...' : 'Invitar'}
         </button>
       </div>
+      <p className="text-muted mt-2 text-xs">
+        Le llega un mail con un link para entrar. La primera vez pone su nombre y su contraseña.
+      </p>
       <Aviso aviso={aviso} />
-
-      {link ? (
-        <div className="border-line mt-3 rounded border p-3 text-xs">
-          <p>
-            <strong>Avisale a la persona.</strong> No le llega ningún mail todavía: tiene que crear
-            su cuenta con ESE mail en este link, y confirmarlo.
-          </p>
-          <div className="mt-2 flex items-center gap-3">
-            <code className="text-muted min-w-0 flex-1 truncate">{link}</code>
-            <button
-              type="button"
-              onClick={copiar}
-              className="text-muted hover:text-foreground shrink-0 underline"
-            >
-              {copiado ? 'Copiado' : 'Copiar'}
-            </button>
-          </div>
-        </div>
-      ) : null}
     </div>
   )
 }
@@ -230,6 +196,21 @@ export function FilaInvitacion({ invitacion }: { invitacion: Invitacion }) {
         <Aviso aviso={aviso} />
       </div>
       <span className="text-muted shrink-0 text-xs">{invitacion.vencida ? 'Vencida' : 'Pendiente'}</span>
+      {invitacion.vencida ? null : (
+        <button
+          type="button"
+          disabled={trabajando}
+          onClick={() =>
+            empezar(async () => {
+              const r = await reenviarInvitacion(invitacion.id)
+              mostrar(r.ok, r.ok ? (r.mensaje ?? 'Listo.') : r.error)
+            })
+          }
+          className="text-muted hover:text-foreground shrink-0 text-xs underline disabled:opacity-50"
+        >
+          Reenviar
+        </button>
+      )}
       <button
         type="button"
         disabled={trabajando}
@@ -274,6 +255,12 @@ export function FilaMiembro({
         </p>
         {miembro.nombre && miembro.email ? (
           <p className="text-muted truncate text-xs">{miembro.email}</p>
+        ) : null}
+        {miembro.entro ? (
+          <p className="text-muted truncate text-xs">
+            Entró el {miembro.entro}
+            {miembro.invitadoPor ? `, invitado por ${miembro.invitadoPor}` : ''}
+          </p>
         ) : null}
         <Aviso aviso={aviso} />
       </div>

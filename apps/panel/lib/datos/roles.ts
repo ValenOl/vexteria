@@ -43,4 +43,8 @@ export type Miembro = {
   rol: Rol
   /** Sos vos. Se usa para no dejarte sacarte a vos mismo del negocio. */
   soyYo: boolean
+  /** La auditoría: quién la sumó (nombre o mail) y cuándo entró, ya formateado.
+      Null en las membresías anteriores al 2026-09-28 o creadas a mano. */
+  invitadoPor: string | null
+  entro: string | null
 }

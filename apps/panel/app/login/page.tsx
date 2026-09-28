@@ -1,9 +1,9 @@
-import Link from 'next/link'
 import { entrar } from './acciones'
 
 const MENSAJES: Record<string, string> = {
   faltan: 'Completá el mail y la contraseña.',
   credenciales: 'El mail y la contraseña no coinciden.',
+  link: 'El link del mail venció o ya se usó. Pedile a quien te invitó que te lo reenvíe.',
 }
 
 export default async function Login({ searchParams }: PageProps<'/login'>) {
@@ -57,10 +57,7 @@ export default async function Login({ searchParams }: PageProps<'/login'>) {
         </form>
 
         <p className="text-muted mt-6 text-sm">
-          ¿Te invitaron?{' '}
-          <Link href="/registro" className="text-foreground underline">
-            Creá tu cuenta
-          </Link>
+          ¿Te invitaron? Entrá con el link que te llegó por mail.
         </p>
       </div>
     </main>
