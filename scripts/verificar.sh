@@ -22,7 +22,7 @@ code() { # $1 = url, $2..= extra curl args
 head_ "1. El servidor responde"
 if [ "$(code "$BASE/health")" = "200" ]; then ok "/health → 200"; else bad "/health no responde. ¿Levantaste el server?"; exit 1; fi
 
-head_ "2. Config pública del tenant (llega a Neon)"
+head_ "2. Config pública del tenant (llega a la base)"
 CONFIG=$(curl -s -m 30 "$BASE/v1/config/$TENANT")
 if echo "$CONFIG" | grep -q '"slug"'; then
   ok "Tenant encontrado en la base"

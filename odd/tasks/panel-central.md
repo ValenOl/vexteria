@@ -333,7 +333,14 @@ problema a la vez.
   Vexter; y se editaba su propia configuración (se subió el tope de gasto de 3
   a 9999 USD y cambió el modelo, en una prueba que se deshizo). Ahora son
   privilegios de columna. Pruebas: `probar:contactado` y `probar:costos`.
-- [ ] Borrar Neon, cuando Supabase haya andado unos días sin problemas
+- [x] **Neon borrado** el 2026-09-28. Antes se verificó que producción escribe
+  en Supabase con un mensaje real al chat (origen `prueba-borrar-neon`). Se
+  borró el script `mudar-datos.ts`; ya no hay vuelta atrás a Neon.
+- [x] Pendientes del paso 7 (2026-09-28): **historial de ingresos** (trigger
+  sobre `auth.sessions`, lo ve el dueño de su equipo; si falla, el login pasa
+  igual) y **recuperar la contraseña** ("¿Olvidaste tu contraseña?" en el
+  login y "Mandar link de acceso" del dueño, los dos a `/nueva-clave`, que
+  cierra las otras sesiones). `pnpm probar:ingresos`.
 
 ### Anotado para después, que no bloquea nada
 

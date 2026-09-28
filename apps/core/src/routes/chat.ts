@@ -45,7 +45,7 @@ chatRoute.post('/', async (c) => {
   }
   const { tenant: slug, sessionId, message, origen } = parsed.data
 
-  /* 2. TANDA 1 — tenant+consumo (Neon) y rate limit (Upstash) EN PARALELO.
+  /* 2. TANDA 1 — tenant+consumo (Supabase) y rate limit (Upstash) EN PARALELO.
      Son servicios distintos y ninguno depende del otro: esperarlos en serie
      era regalar cientos de milisegundos en el camino crítico. */
   const [found, rl] = await Promise.all([

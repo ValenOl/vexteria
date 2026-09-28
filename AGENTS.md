@@ -93,7 +93,7 @@ Estas no se discuten sin una decisión explícita registrada en la sección 9.
 | Rate limit | **Upstash Redis** + `@upstash/ratelimit` | Free tier: 500K comandos/mes, sin tarjeta. A ~2 comandos por mensaje = 250K mensajes/mes gratis. Plan B: contadores en Postgres. |
 | Sitios | **Astro** | Ver A2. |
 | Widget | **TS vanilla + Shadow DOM**, Vite en modo librería | Shadow DOM aísla el CSS: se inyecta en webs ajenas sin romperlas ni romperse. Vanilla para quedar bajo 15KB. **Build real al 2026-09-17: 17,6 KB, arriba del presupuesto** (`apps/widget/dist/chat.js`). |
-| Hosting | **Vercel** | Astro nativo, Hono como función, Neon + Upstash desde el Marketplace. |
+| Hosting | **Vercel** | Astro nativo, Hono como función, Upstash desde el Marketplace. La base es Supabase, cuenta aparte (Neon se borró el 2026-09-28). |
 | Monorepo | **pnpm workspaces + Turborepo** | |
 
 > ⚠️ **Vercel Hobby es solo para proyectos NO comerciales.** Este proyecto factura → hace falta **Vercel Pro (~$20 USD/mes)**. Costo fijo, cubierto con 2 clientes de «El asistente».
@@ -148,7 +148,7 @@ en `docs/estado.md`.
 
 **Pendiente antes del cliente 1 que paga:** que un abogado de datos arme una
 plantilla de política de privacidad, y definir cuánto tiempo se retienen los
-mensajes en `messages` (Neon). Detalle en `docs/estado.md`.
+mensajes en `messages` (Supabase). Detalle en `docs/estado.md`.
 
 ## 3b. El pedido de turno
 

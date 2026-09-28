@@ -25,13 +25,12 @@
 >   Supabase. Push `7727e9d`, los 5 proyectos READY, y un mensaje de prueba en
 >   producción entró en Supabase y no en Neon.
 >
-> **Mientras dura la prueba**
-> - **No borrar Neon.** Si algo falla: la URL de Neon (`DATABASE_URL_NEON` en el
->   `.env`) va a `DATABASE_URL` en Vercel, y se redeploya.
-> - `pnpm mudar:datos` frena a propósito, porque Supabase ya tiene filas nuevas.
-> - Hay 3 conversaciones de prueba solo en Supabase, con origen
->   `prueba-supabase` y `prueba-supabase-prod`.
-> - Mirar el log del core en Vercel ante cualquier respuesta vacía del chat.
+> **La prueba terminó: Neon se borró el 2026-09-28.** Supabase anduvo desde el
+> 24 con tráfico real y todo lo del panel encima. Ya no hay vuelta atrás a
+> Neon: el script `mudar:datos` se borró (queda en el historial de git) y
+> `DATABASE_URL_NEON` sobra en el `.env`.
+> - Hay 3 conversaciones de prueba con origen `prueba-supabase` y
+>   `prueba-supabase-prod`.
 >
 > **En producción**
 > - Core: `https://vexteria-core.vercel.app` (`/health`, `/chat.js`, `/v1/chat`, `/v1/mensajes`)

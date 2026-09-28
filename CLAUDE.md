@@ -146,7 +146,7 @@ Además, cuando algo falla en runtime, en este orden:
 - Widget embebible, 14.4 KB / 5.0 KB gzip, aislado con Shadow DOM.
 - Cadena de modelos con respaldo automático.
 - Contabilidad real de tokens y costo en `usage_daily`.
-- Los 4 tenants cargados en Neon.
+- Los 4 tenants cargados en Supabase (se mudaron de Neon el 2026-09-24; Neon se borró el 2026-09-28).
 
 ## Cuándo usar SDD
 
