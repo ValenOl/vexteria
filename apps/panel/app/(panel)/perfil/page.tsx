@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ROLES, etiquetaDeRol, traerGenteDeMisNegocios, traerYo } from '@/lib/datos/perfil'
 import { FilaInvitacion, FilaMiembro, FormContrasena, FormInvitar, FormNombre } from './formularios'
@@ -76,7 +77,15 @@ export default async function Perfil() {
               return (
                 <div key={n.tenantId}>
                   <div className="flex items-baseline justify-between gap-4">
-                    <h3 className="text-sm">{n.nombre}</h3>
+                    <h3 className="text-sm">
+                      <Link
+                        href={`/negocio/${n.slug}`}
+                        className="underline hover:no-underline"
+                        title="Ver la ficha del negocio: números y cartera"
+                      >
+                        {n.nombre}
+                      </Link>
+                    </h3>
                     <span className="text-muted shrink-0 text-xs">
                       {n.miRol ? `sos ${etiquetaDeRol(n.miRol)}` : 'no sos miembro'}
                     </span>

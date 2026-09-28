@@ -67,6 +67,14 @@ export async function ColumnaHilos({
             </Chip>
           ))}
         </div>
+
+        {/* Con un negocio elegido, el acceso a su ficha (números y cartera de
+            leads y pedidos). Antes sólo se llegaba desde adentro de una charla. */}
+        {elegido && tenantSlug ? (
+          <Link href={`/negocio/${tenantSlug}`} className="block text-xs underline">
+            Ver la ficha de {elegido.name} →
+          </Link>
+        ) : null}
       </div>
 
       <ul className="flex-1 overflow-y-auto">

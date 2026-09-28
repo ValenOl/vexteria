@@ -33,6 +33,8 @@ export type Yo = {
 
 export type NegocioConGente = {
   tenantId: string
+  /** Para linkear a la ficha del negocio (`/negocio/[slug]`). */
+  slug: string
   nombre: string
   /** Tu rol ahí. `owner` es el único que puede tocar a los demás. */
   miRol: Rol | null
@@ -77,7 +79,7 @@ export async function traerGenteDeMisNegocios(miId: string): Promise<NegocioConG
 
   /* No dependen entre sí: arrancan juntas. */
   const [{ data: negocios }, { data: membresias }, { data: pendientes }] = await Promise.all([
-    supabase.from('tenants').select('id, name').order('name'),
+    supabase.from('tenants').select('id, slug, name').order('name'),
     supabase.from('tenant_members').select('user_id, tenant_id, rol, invitada_por, aceptada_en'),
     supabase
       .from('invitaciones')
@@ -119,6 +121,7 @@ export async function traerGenteDeMisNegocios(miId: string): Promise<NegocioConG
     const suyos = (membresias ?? []).filter((m) => m.tenant_id === t.id)
     return {
       tenantId: t.id as string,
+      slug: t.slug as string,
       nombre: t.name as string,
       miRol: (suyos.find((m) => m.user_id === miId)?.rol as Rol) ?? null,
       invitaciones: (pendientes ?? [])

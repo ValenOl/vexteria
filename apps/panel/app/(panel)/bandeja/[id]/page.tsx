@@ -71,7 +71,11 @@ export default async function Hilo({ params, searchParams }: PageProps<'/bandeja
         <header className="border-line border-b px-5 py-3">
           <h1 className="text-sm">{ficha.nombre ?? 'Sin datos'}</h1>
           <p className="text-muted text-xs">
-            <Link href={`/negocio/${hilo.tenantSlug}`} className="hover:underline">
+            <Link
+              href={`/negocio/${hilo.tenantSlug}`}
+              className="underline hover:no-underline"
+              title="Ver la ficha del negocio: números y cartera"
+            >
               {hilo.tenantNombre}
             </Link>{' '}
             · {hilo.canal === 'whatsapp' ? 'WhatsApp' : 'Web'} ·{' '}
@@ -113,7 +117,7 @@ export default async function Hilo({ params, searchParams }: PageProps<'/bandeja
         <dl className="text-muted mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
           <dt>Negocio</dt>
           <dd className="text-foreground">
-            <Link href={`/negocio/${hilo.tenantSlug}`} className="hover:underline">
+            <Link href={`/negocio/${hilo.tenantSlug}`} className="underline hover:no-underline">
               {hilo.tenantNombre}
             </Link>
           </dd>
