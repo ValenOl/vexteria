@@ -25,10 +25,24 @@
 import { readFileSync } from 'node:fs'
 import postgres from 'postgres'
 
-const MIGRACION = new URL(
-  '../../../supabase/migrations/20260928120000_invitaciones.sql',
-  import.meta.url,
-)
+/* Las migraciones que prueba este archivo, en orden, cada una con la consulta
+   que dice si ya está aplicada. Las que falten se aplican dentro de la
+   transacción que se deshace, así que la prueba sirve antes y después del
+   `supabase db push`. */
+const MIGRACIONES = [
+  {
+    archivo: '20260928120000_invitaciones.sql',
+    aplicada: `select to_regclass('public.invitaciones') is not null as si`,
+  },
+  {
+    archivo: '20260928160000_invitaciones_por_mail.sql',
+    aplicada: `select exists (select 1 from information_schema.columns
+                where table_schema = 'public' and table_name = 'tenant_members'
+                  and column_name = 'aceptada_en') as si`,
+  },
+]
+const migracion = (archivo: string) =>
+  new URL(`../../../supabase/migrations/${archivo}`, import.meta.url)
 
 function conectar() {
   try {
@@ -62,16 +76,16 @@ const CLAIMS = (id: string) => JSON.stringify({ sub: id, role: 'authenticated' }
 
 try {
   await sql.begin(async (tx) => {
-    /* ── la migración: se aplica sólo si todavía no está ── */
-    const yaEsta = una(
-      await tx<{ t: string | null }[]>`select to_regclass('public.invitaciones')::text as t`,
-      'to_regclass',
-    )
-    if (yaEsta.t === null) {
-      await tx.unsafe(readFileSync(MIGRACION, 'utf8'))
-      console.log('\n(la migración no estaba aplicada: se aplicó dentro de la transacción)')
-    } else {
-      console.log('\n(la migración ya está aplicada: se prueba tal cual está)')
+    /* ── las migraciones: se aplican sólo las que todavía no están ── */
+    console.log('')
+    for (const m of MIGRACIONES) {
+      const { si } = una(await tx.unsafe<{ si: boolean }[]>(m.aplicada), m.archivo)
+      if (si) {
+        console.log(`(${m.archivo}: ya aplicada, se prueba tal cual está)`)
+      } else {
+        await tx.unsafe(readFileSync(migracion(m.archivo), 'utf8'))
+        console.log(`(${m.archivo}: no estaba, se aplicó dentro de la transacción)`)
+      }
     }
 
     /* ── el escenario ──
@@ -207,6 +221,15 @@ try {
       ),
       true,
     )
+    check(
+      'el trigger que borra la contraseña al confirmar trae la misma compuerta',
+      /current_user\s*=\s*'supabase_auth_admin'/i.test(
+        una(await tx<{ d: string }[]>`
+          select pg_get_triggerdef(oid) as d from pg_trigger
+           where tgname = 'preparar_primera_entrada'`, 'trigger').d,
+      ),
+      true,
+    )
 
     await tx.unsafe(`
       create temp table compuerta (x int);
@@ -228,7 +251,12 @@ try {
     await tx.unsafe(`
       drop trigger exigir_invitacion_al_registrarse on auth.users;
       create trigger exigir_invitacion_al_registrarse before insert on auth.users
-        for each row execute function public.exigir_invitacion();`)
+        for each row execute function public.exigir_invitacion();
+      drop trigger preparar_primera_entrada on auth.users;
+      create trigger preparar_primera_entrada before update of email_confirmed_at on auth.users
+        for each row
+        when (old.email_confirmed_at is null and new.email_confirmed_at is not null)
+        execute function public.preparar_primera_entrada();`)
 
     /* Los usuarios que crea `usuario()` de arriba ya existen; de acá en más
        todo alta pasa por el trigger. */
@@ -270,6 +298,47 @@ try {
       0,
     )
 
+    console.log('\n── LA AUDITORÍA Y LA PRIMERA ENTRADA ──')
+    const auditoria = una(
+      await tx<{ por: string | null; en: Date | null }[]>`
+        select invitada_por as por, aceptada_en as en from tenant_members
+         where user_id = ${nueva.id} and tenant_id = ${tA.id}`,
+      'auditoría',
+    )
+    check('la membresía guarda QUIÉN invitó', auditoria.por, ownerA.id)
+    check('...y CUÁNDO entró', auditoria.en instanceof Date, true)
+
+    const cuenta = una(
+      await tx<{ clave: string | null; pendiente: string | null }[]>`
+        select encrypted_password as clave, raw_user_meta_data ->> 'pendiente_bienvenida' as pendiente
+          from auth.users where id = ${nueva.id}`,
+      'cuenta',
+    )
+    /* Se registró con la clave 'x': al confirmar, esa clave NO puede sobrevivir
+       (es la del intruso en el caso que cierra la migración). */
+    check('al confirmar se BORRA la contraseña con la que se registró', cuenta.clave, '')
+    check('...y queda marcada para pasar por /bienvenida', cuenta.pendiente, 'true')
+
+    console.log('\n── LA AUDITORÍA NO SE REESCRIBE DESDE EL PANEL ──')
+    await debeFallar('el dueño NO puede cambiar `invitada_por`', '42501', () =>
+      como(ownerA.id, (s) =>
+        s`update tenant_members set invitada_por = ${ownerB.id}
+           where user_id = ${nueva.id} and tenant_id = ${tA.id}`),
+    )
+    await debeFallar('el dueño NO puede cambiar `aceptada_en`', '42501', () =>
+      como(ownerA.id, (s) =>
+        s`update tenant_members set aceptada_en = now() - interval '1 year'
+           where user_id = ${nueva.id} and tenant_id = ${tA.id}`),
+    )
+    await como(ownerA.id, (s) =>
+      s`update tenant_members set rol = 'viewer' where user_id = ${nueva.id} and tenant_id = ${tA.id}`)
+    check('...pero el ROL sí lo cambia', (await miembros(nueva.id))[0]?.rol, 'viewer')
+    await debeFallar('el dueño NO puede insertar una membresía con auditoría inventada', '42501', () =>
+      como(ownerA.id, (s) =>
+        s`insert into tenant_members (user_id, tenant_id, rol, invitada_por)
+          values (${ownerB.id}, ${tA.id}, 'viewer', ${ownerB.id})`),
+    )
+
     console.log('\n── LOS BORDES ──')
     /* vencida */
     await tx`insert into invitaciones (tenant_id, email, invitada_por, vence_en)
@@ -287,6 +356,13 @@ try {
     /* una cuenta que ya existía y ya confirmó */
     await como(ownerA.id, (s) => invitar(s, tA.id, 'existente@prueba.local', ownerA.id, 'viewer'))
     check('invitar a una cuenta que YA existe la suma en el acto', (await miembros(existente.id)).length, 1)
+    check(
+      '...dejando constancia de quién la invitó',
+      una(await tx<{ por: string | null }[]>`
+        select invitada_por as por from tenant_members
+         where user_id = ${existente.id} and tenant_id = ${tA.id}`, 'auditoría existente').por,
+      ownerA.id,
+    )
     check(
       '...y no queda una invitación muerta',
       una(await tx<{ n: number }[]>`select count(*)::int n from invitaciones where email = 'existente@prueba.local'`, 'inv').n,
@@ -311,7 +387,8 @@ try {
         select count(*)::int n
           from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
          where ns.nspname = 'public'
-           and p.proname in ('aceptar_invitaciones', 'exigir_invitacion', 'invitar_a_cuenta_existente')
+           and p.proname in ('aceptar_invitaciones', 'exigir_invitacion', 'invitar_a_cuenta_existente',
+                             'preparar_primera_entrada')
            and p.prorettype <> 'trigger'::regtype`,
       'funciones expuestas',
     )
