@@ -1,13 +1,12 @@
 import { clienteDeServidor } from '@/lib/supabase/servidor'
 
 /**
- * LOS NÚMEROS DE UN NEGOCIO: la mitad de `/admin` que le faltaba al panel.
+ * LOS NÚMEROS DE UN NEGOCIO.
  *
- * `/admin` (`apps/core/src/routes/admin.ts`) es la herramienta interna de
- * Valentín y mira TODOS los tenants juntos, sin RLS, con la clave de servicio.
- * Esto es lo mismo pero recortado a UN negocio, y con RLS de verdad: quien lo
- * mira sólo ve el suyo. Es el paso 8 del panel — retirar `/admin` recién cuando
- * el panel haga todo lo que hace hoy (`odd/tasks/panel-central.md`).
+ * Portado del viejo `/admin` del core (apagado el 2026-09-28, sigue en el
+ * historial de git), que miraba TODOS los tenants juntos, sin RLS, con la clave
+ * de servicio. Esto es lo mismo recortado a UN negocio, y con RLS de verdad:
+ * quien lo mira sólo ve el suyo.
  *
  * Costo y margen NO salen de acá: viven en `costos.ts`, que sólo le responde al
  * staff. Desde `20260928220000_cerrar_costos_y_config.sql` `authenticated` ya

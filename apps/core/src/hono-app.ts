@@ -1,7 +1,6 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
-import { adminRoute } from './routes/admin.js'
 import { chatRoute } from './routes/chat.js'
 import { configRoute } from './routes/config.js'
 import { mensajesRoute } from './routes/mensajes.js'
@@ -37,9 +36,9 @@ app.route('/v1/chat', chatRoute)
 app.route('/v1/config', configRoute)
 app.route('/v1/mensajes', mensajesRoute)
 
-// El panel privado. Fuera de /v1/* a propósito: no lleva el CORS abierto de
-// arriba, así que ningún sitio ajeno puede leerlo desde el navegador de nadie.
-app.route('/admin', adminRoute)
+// `/admin` (el panel privado de leads) se apagó el 2026-09-28: lo reemplaza el
+// panel (`apps/panel`, panel.vexter.com.ar), que hace lo mismo con sesión por
+// usuario y RLS en vez de una llave compartida. Queda en el historial de git.
 
 app.onError((err, c) => {
   console.error('[core] error no controlado', err)

@@ -34,7 +34,10 @@
 > - Mirar el log del core en Vercel ante cualquier respuesta vacía del chat.
 >
 > **En producción**
-> - Core: `https://vexteria-core.vercel.app` (`/health`, `/chat.js`, `/v1/chat`, `/admin`)
+> - Core: `https://vexteria-core.vercel.app` (`/health`, `/chat.js`, `/v1/chat`, `/v1/mensajes`)
+> - Panel: `https://panel.vexter.com.ar`. **`/admin` del core se apagó el 2026-09-28**: todo lo que
+>   hacía está en la ficha de cada negocio del panel (números, leads, pedidos, sin datos, y costos sólo
+>   para el staff).
 > - `https://vexteria-demo-odonto.vercel.app` · tenant `demo-odonto-delvalle`
 > - `https://vexteria-demo-gym.vercel.app` · tenant `demo-gym-forma`
 > - `https://vexteria-demo-inmo.vercel.app` · tenant `demo-inmo-norte`
@@ -154,8 +157,8 @@ código pide una columna que todavía no existe, Postgres tira `42703` y **cada
 1. **Esperar y leer los resultados.** El umbral lo fijó Valentín antes de mandar:
    **2 respuestas de 20 = hay negocio. 0 de 20 = la oferta está mal, y NO se
    arregla construyendo otra función.** Ya hay 2.
-2. **El anuncio**: no mirar métricas hasta el día 3. Después, `/admin` →
-   "Por dónde llegaron" → fila `instagram`. Charlas **con** leads = funciona;
+2. **El anuncio**: no mirar métricas hasta el día 3. Después, la ficha del
+   negocio en el panel (antes `/admin`) → "Por dónde llegaron" → fila `instagram`. Charlas **con** leads = funciona;
    charlas **sin** leads = falla el bot de ventas; sin charlas = falla el creativo.
 3. **Cuando alguien diga que sí: armarle el tenant.** Sigue sin medirse cuánto
    tarda, y es el pendiente más caro. Si un prospecto contesta y la demo tarda

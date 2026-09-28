@@ -309,25 +309,30 @@ problema a la vez.
     **Pendiente**: un historial de ingresos visible (hoy sólo existe
     `last_sign_in_at` en `auth.users`), y "reenviar acceso" a un miembro que
     perdió su contraseña.
-- [~] **8** Retirar `/admin` del core · **RECIÉN ARRANCA**
-  · `11dc87f`
-  - [x] **La ficha del negocio** (`/negocio/[slug]`), la sección "Números" de
-    `/admin`: charlas por día (14 días), por dónde llegaron (30 días, cruzado
-    con leads por `session_id`, igual patrón que `bandeja.ts`), y la
-    temperatura de los leads. Se llega tocando el nombre del negocio desde la
-    bandeja. Todo pasa por RLS — sin la clave de servicio que usa `/admin`.
-    **A propósito NO se portó**: costo y margen. `usage_daily.cost_usd` no
-    tiene restricción de columna en RLS, así que si se mostrara acá un DUEÑO
-    DE UN NEGOCIO CLIENTE vería cuánto le cuesta a Vexter atenderlo. Queda en
-    `/admin` hasta que haya una decisión explícita de armar una vista
-    sólo-staff.
-  - [ ] **Leads y pedidos EN LISTA ← sigue acá.** Hoy sólo se ven adentro de
-    cada charla (la ficha de la columna derecha de la bandeja). `/admin` los
-    muestra a TODOS juntos, ordenados, con acciones (WhatsApp, llamar, copiar,
-    marcar como contactado) — es la vista para trabajar la cartera, no para
-    atender una charla puntual.
-  - [ ] Charlas "sin datos" (ni lead ni pedido) — hoy sólo en `/admin`.
-  - [ ] Recién con todo lo de arriba se puede apagar `/admin` de verdad.
+- [x] **8** Retirar `/admin` del core · **COMPLETO** (2026-09-28)
+  · `11dc87f`, `44ffe99`, `c533ec0`, `0894ff4`, `1dabcbc`, `4cb677d`, `24aeaff`
+  - [x] **La ficha del negocio** (`/negocio/[slug]`): charlas por día,
+    por dónde llegaron y temperatura de los leads. Se llega desde Perfil (el
+    nombre del negocio), la bandeja filtrada por negocio o una charla.
+  - [x] **La cartera**, en la ficha: leads y pedidos en lista con buscador,
+    pendientes primero, WhatsApp, Llamar o Mail, Copiar y Ver la charla. El
+    tilde de "contactado" vive en la base y lo ve todo el equipo, con quién y
+    cuándo (lo firma el trigger `sellar_contactado`, no el panel). En `/admin`
+    vivía en el localStorage.
+  - [x] **Charlas "sin datos"**, tercera pestaña de la cartera, con la primera
+    pregunta de la persona. Mejor que `/admin`: compara contra las sesiones de
+    esas mismas charlas, no contra los últimos 200 leads.
+  - [x] **Costos y margen**, en la ficha, SÓLO para el staff, por la función
+    `costos_del_negocio()`, que exige `es_staff`.
+  - [x] **`/admin` apagado**: se borró `apps/core/src/routes/admin.ts` y
+    `ADMIN_TOKEN`. Queda en el historial de git.
+  **Tres agujeros de permisos cerrados en el camino**, todos del mismo tipo
+  (RLS decide QUÉ FILAS, pero las políticas no limitaban QUÉ COLUMNAS):
+  un agente podía editar cualquier columna de un lead o un pedido; un dueño
+  cliente leía los costos (`usage_daily`, `messages`) y con eso el margen de
+  Vexter; y se editaba su propia configuración (se subió el tope de gasto de 3
+  a 9999 USD y cambió el modelo, en una prueba que se deshizo). Ahora son
+  privilegios de columna. Pruebas: `probar:contactado` y `probar:costos`.
 - [ ] Borrar Neon, cuando Supabase haya andado unos días sin problemas
 
 ### Anotado para después, que no bloquea nada

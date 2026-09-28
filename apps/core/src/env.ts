@@ -60,13 +60,6 @@ const schema = z.object({
     .url()
     .optional()
     .describe('Link wa.me con el número de Valentín, ej. https://wa.me/549...'),
-
-  /** Llave del panel privado de `/admin`. Ese panel muestra nombres, teléfonos
-   *  y mails de personas reales, así que NO tiene default: si no está seteada,
-   *  la ruta responde 404 y el panel directamente no existe. Un panel de datos
-   *  personales que se abre solo porque nadie configuró nada no es una opción.
-   *  Mínimo 32 caracteres, generada al azar (`openssl rand -hex 32`). */
-  ADMIN_TOKEN: z.string().min(32).optional(),
 })
 
 const parsed = schema.safeParse(process.env)

@@ -1,8 +1,8 @@
 /**
  * CÓMO SE TOCA UN CONTACTO: WhatsApp, llamada o mail.
  *
- * Portado tal cual de `apps/core/src/routes/admin.ts`, que es donde se afinó con
- * contactos reales. Funciones puras, sin nada de servidor: las usa un
+ * Portado tal cual del viejo `/admin` del core (apagado el 2026-09-28), que es
+ * donde se afinó con contactos reales. Funciones puras, sin nada de servidor: las usa un
  * componente cliente (misma trampa que `roles.ts`).
  */
 
