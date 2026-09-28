@@ -27,6 +27,7 @@
     "sb:status": "supabase projects list",
     "probar:rls": "pnpm --filter @vexteria/db exec tsx src/probar-rls.ts",
     "probar:invitaciones": "pnpm --filter @vexteria/db exec tsx src/probar-invitaciones.ts",
+    "probar:contactado": "pnpm --filter @vexteria/db exec tsx src/probar-contactado.ts",
     "mudar:datos": "pnpm --filter @vexteria/db exec tsx src/mudar-datos.ts"
   },
   "devDependencies": {
