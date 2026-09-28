@@ -271,46 +271,44 @@ problema a la vez.
     **Límite conocido**: sólo llega si el visitante tiene el chat abierto. Si ya
     cerró la página, lo ve cuando vuelve. El cartel de la caja lo dice.
     El presupuesto del widget subió a **19 KB**, y ahora lo ROMPE el build.
-- [~] **7** Perfil, usuarios e invitaciones · **EN PRODUCCIÓN, FALTA EL SMTP Y PROBARLO CON UN MAIL REAL**
-  · `f5e5f51`, `c84faf4` · invitaciones: código listo el 2026-09-28
+- [x] **7** Perfil, usuarios e invitaciones · **COMPLETO** (2026-09-28)
+  · `f5e5f51`, `c84faf4`, `fc57b65`, `2da9f9b`, `0330b6b`, `d303ddf`, `e3bd7b2`, `b63ae02`
   - [x] Tu nombre y tu contraseña.
   - [x] Ver quién entra a cada negocio con su rol; el dueño cambia roles y
     saca gente. `profiles` guarda el mail (copiado de `auth.users` por
     triggers) y se ve el de la gente con la que compartís un negocio.
-  - [~] **INVITAR a alguien que no tiene cuenta** · **ELEGIDA LA OPCIÓN A**
-    (2026-09-28: tabla de invitaciones + trigger, rechazo en la base, 7 días).
-    La B (clave de servicio + `inviteUserByEmail`) se descartó: esa clave
-    SALTEA RLS entero y deja una llave maestra en una app web.
-    - [x] Migración `20260928120000_invitaciones.sql`, **NO APLICADA TODAVÍA**.
-      Probada con `pnpm probar:invitaciones` (29 comprobaciones, en una
-      transacción que se deshace; sirve antes y después de aplicarla).
-    - [x] Panel: formulario y lista de pendientes en Perfil, `/registro`, y el
-      link a `/registro` en el login. typecheck, lint y build en verde.
-    - [x] Guarda en `invitar`: se niega si Supabase no exige confirmar el mail.
-    - [x] **Aplicada** el 2026-09-28 (`pnpm exec supabase db push`; el binario
-      `supabase` no está en el PATH, sólo como dependencia del repo). Verificada
-      contra producción: 29 comprobaciones + `probar:rls` + un registro real por
-      la API sin invitación, rechazado con `P0001`.
-    - [x] **El panel se desplegó**: proyecto `vexteria-panel`,
-      `https://panel.vexter.com.ar` (antes sólo corría en local).
-    - [ ] **SMTP en Supabase** (Auth → Emails → SMTP Settings) con Resend:
-      `smtp.resend.com`, puerto 465, usuario `resend`, una API key NUEVA sólo de
-      envío, remitente `no-reply@vexter.com.ar`. Sin esto el mail de
-      confirmación puede no salir.
-    - [ ] Site URL y Redirect URLs = `https://panel.vexter.com.ar`, y plantilla
-      "Confirm signup" en castellano.
-    - [ ] Probar de punta a punta en el navegador con un mail real.
-    **Límite conocido**: la API pública responde distinto con y sin invitación
-    (rechaza vs. acepta), así que alguien probando mails uno por uno puede
-    deducir cuáles están invitados. No revela a qué negocio ni da acceso.
-    **Límite conocido**: no sale ningún mail de invitación. El dueño tiene que
-    avisarle a la persona; la pantalla le da el link de `/registro`. Mejora
-    posible: un endpoint en el core que mande el aviso por Resend.
-    **Ojo con la puerta lateral**: desde el trigger, "Add user" del dashboard de
-    Supabase también pide invitación previa. Un `insert` desde el SQL Editor
-    no (la compuerta es `current_user = 'supabase_auth_admin'`).
-    **Hallazgo**: `disable_signup` estaba en `false` en producción, o sea que
-    hoy cualquiera puede crear una cuenta por la API. Esta migración lo cierra.
+  - [x] **INVITAR a alguien que no tiene cuenta.** Probado de punta a punta con
+    un mail real el 2026-09-28. Sin la clave de servicio (`inviteUserByEmail`
+    se descartó: saltea RLS entero y deja una llave maestra en una app web).
+    - El dueño anota mail y rol en Perfil, y el panel manda el link de acceso
+      de Supabase (`signInWithOtp` con un cliente SIN sesión: el de servidor
+      usa PKCE y el link sólo andaría en el navegador del que invita).
+    - El mail sale por Resend desde `no-reply@vexter.com.ar`, con plantilla
+      propia que apunta a `/auth/confirmar?token_hash=...&type=email`.
+    - `/auth/confirmar` canjea con un BOTÓN (los escáneres de mail abren los
+      links y gastarían el token), que se deshabilita al enviar: sin eso los
+      clics de más se encolaban y llegaban con el token gastado (403).
+    - `/bienvenida`: nombre y contraseña. La marca vive en
+      `profiles.bienvenida_pendiente` y NO en `user_metadata`: GoTrue la
+      reescribe entera ~136 ms después de confirmar.
+    - La base: sin invitación vigente el registro se rechaza (`P0001`); la
+      membresía nace al CONFIRMAR el mail; al confirmar se BORRA cualquier
+      contraseña previa (cierra a quien cree por la API la cuenta de un mail
+      invitado con su propia clave); la invitación vence a los 7 días.
+    - Auditoría: `tenant_members.invitada_por` y `aceptada_en`, que el dueño
+      no puede reescribir (privilegios de columna). Perfil lo muestra.
+    - Pruebas: `pnpm probar:invitaciones` aplica las migraciones que falten en
+      una transacción que se deshace.
+    - Supabase Auth: SMTP por Resend, `site_url` y Redirect URLs del panel,
+      plantillas en castellano, 30 mails por hora.
+    **Límites conocidos**: la API responde distinto con y sin invitación, así
+    que se puede deducir qué mails están invitados (no a qué negocio). "Add
+    user" del dashboard de Supabase también pide invitación previa (un insert
+    desde el SQL Editor no). El texto del mail es genérico: no dice quién
+    invita ni a qué negocio.
+    **Pendiente**: un historial de ingresos visible (hoy sólo existe
+    `last_sign_in_at` en `auth.users`), y "reenviar acceso" a un miembro que
+    perdió su contraseña.
 - [~] **8** Retirar `/admin` del core · **RECIÉN ARRANCA**
   · `11dc87f`
   - [x] **La ficha del negocio** (`/negocio/[slug]`), la sección "Números" de
