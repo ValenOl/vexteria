@@ -1,0 +1,22 @@
+---
+/**
+ * vexter.com.ar/terminos
+ *
+ * El texto NO vive acá: sale de `docs/legal/terminos-y-condiciones.md`, que es
+ * el que revisa el abogado. Mientras sea borrador, el build de producción falla
+ * solo (ver `lib/legal.ts`).
+ */
+import Legal from '../layouts/Legal.astro'
+import { exigirTextoFinal } from '../lib/legal'
+import { Content } from '../../../../docs/legal/terminos-y-condiciones.md'
+import texto from '../../../../docs/legal/terminos-y-condiciones.md?raw'
+
+exigirTextoFinal(texto, 'docs/legal/terminos-y-condiciones.md')
+---
+
+<Legal
+  title="Términos y condiciones"
+  description="Las condiciones del servicio de asistentes de IA de Vexter para negocios: qué incluye, precio, baja, uso de los datos y responsabilidades."
+>
+  <Content />
+</Legal>

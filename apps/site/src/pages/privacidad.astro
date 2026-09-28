@@ -1,0 +1,23 @@
+---
+/**
+ * vexter.com.ar/privacidad
+ *
+ * El texto NO vive acá: sale de `docs/legal/politica-de-privacidad.md`, que es
+ * el que revisa el abogado. Una sola fuente, así no hay dos versiones que se
+ * desincronicen. Mientras sea borrador, el build de producción falla solo
+ * (ver `lib/legal.ts`).
+ */
+import Legal from '../layouts/Legal.astro'
+import { exigirTextoFinal } from '../lib/legal'
+import { Content } from '../../../../docs/legal/politica-de-privacidad.md'
+import texto from '../../../../docs/legal/politica-de-privacidad.md?raw'
+
+exigirTextoFinal(texto, 'docs/legal/politica-de-privacidad.md')
+---
+
+<Legal
+  title="Política de privacidad"
+  description="Qué datos trata Vexter, para qué, con quién los comparte, cuánto tiempo los guarda y cómo ejercer tus derechos."
+>
+  <Content />
+</Legal>

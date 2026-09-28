@@ -1,0 +1,136 @@
+---
+/**
+ * El molde de las páginas legales (/privacidad, /terminos).
+ *
+ * A propósito NO tiene nada del amanecer de la portada: un texto legal se lee
+ * entero y con calma, así que va en la paleta de día, una columna angosta y la
+ * tipografía de texto. La marca y el pie son los mismos, para que se sienta
+ * parte del sitio.
+ *
+ * El texto no se escribe acá: llega por el slot, desde `docs/legal/*.md`.
+ */
+import Head from '@vexteria/site-kit/Head.astro'
+
+interface Props {
+  title: string
+  description: string
+}
+
+const { title, description } = Astro.props
+
+const FUENTES =
+  'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap'
+---
+
+<html lang="es-AR">
+  <Head title={`${title} · Vexter`} description={description} fonts={FUENTES} />
+  <body>
+    <header class="cabeza">
+      <a href="/" class="marca">Vexter<span class="marca__punto">.</span></a>
+    </header>
+
+    <main class="texto">
+      <slot />
+    </main>
+
+    <footer class="pie">
+      <nav>
+        <a href="/privacidad">Privacidad</a>
+        <a href="/terminos">Términos</a>
+        <a href="/">Volver al inicio</a>
+      </nav>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    --bg: #f5f2ea;
+    --ink: #14151a;
+    --dim: #6d6a63;
+    --line: #e2ddd1;
+    --panel: #ebe6da;
+    --acento: #4f46e5;
+    --pad: 22px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0a0b0f;
+      --ink: #ece9e3;
+      --dim: #9aa0ad;
+      --line: #1d2029;
+      --panel: #12141b;
+      --acento: #8b85ff;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter Tight', system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+
+  .cabeza,
+  .texto,
+  .pie { max-width: 720px; margin: 0 auto; padding-inline: var(--pad); }
+
+  .cabeza { padding-top: 28px; }
+  .marca {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 26px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .marca__punto { color: #ff6b35; }
+
+  .texto { padding-block: 40px 64px; }
+  .texto h1 {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(34px, 6vw, 48px);
+    line-height: 1.1;
+    margin: 0 0 12px;
+  }
+  .texto h2 { font-size: 20px; margin: 44px 0 10px; }
+  .texto p,
+  .texto li { overflow-wrap: anywhere; }
+  .texto a { color: var(--acento); }
+  .texto ul,
+  .texto ol { padding-left: 22px; }
+  .texto li { margin: 6px 0; }
+  .texto blockquote {
+    margin: 20px 0;
+    padding: 12px 16px;
+    border-left: 3px solid var(--line);
+    background: var(--panel);
+    color: var(--dim);
+    font-size: 15px;
+  }
+  .texto blockquote p { margin: 0; }
+  .texto hr { border: 0; border-top: 1px solid var(--line); margin: 48px 0; }
+
+  /* Las tablas (proveedores) se desplazan de costado en el celular en vez de
+     empujar la página entera. */
+  .texto table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 15px;
+    margin: 16px 0;
+  }
+  .texto th,
+  .texto td { border-bottom: 1px solid var(--line); padding: 8px 12px 8px 0; text-align: left; vertical-align: top; }
+  .texto th { color: var(--dim); font-weight: 500; }
+
+  .pie { padding-block: 24px 48px; border-top: 1px solid var(--line); }
+  .pie nav { display: flex; flex-wrap: wrap; gap: 20px; font-size: 15px; }
+  .pie a { color: var(--dim); }
+
+  @media (min-width: 900px) {
+    :root { --pad: 32px; }
+  }
+</style>
