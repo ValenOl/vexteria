@@ -271,7 +271,7 @@ problema a la vez.
     **Límite conocido**: sólo llega si el visitante tiene el chat abierto. Si ya
     cerró la página, lo ve cuando vuelve. El cartel de la caja lo dice.
     El presupuesto del widget subió a **19 KB**, y ahora lo ROMPE el build.
-- [~] **7** Perfil, usuarios e invitaciones · **CÓDIGO LISTO, FALTA APLICAR**
+- [~] **7** Perfil, usuarios e invitaciones · **EN PRODUCCIÓN, FALTA EL SMTP Y PROBARLO CON UN MAIL REAL**
   · `f5e5f51`, `c84faf4` · invitaciones: código listo el 2026-09-28
   - [x] Tu nombre y tu contraseña.
   - [x] Ver quién entra a cada negocio con su rol; el dueño cambia roles y
@@ -287,12 +287,22 @@ problema a la vez.
     - [x] Panel: formulario y lista de pendientes en Perfil, `/registro`, y el
       link a `/registro` en el login. typecheck, lint y build en verde.
     - [x] Guarda en `invitar`: se niega si Supabase no exige confirmar el mail.
-    - [ ] **Aplicar**: `supabase db push` (lo corre Valentín con `!`).
-    - [ ] **SMTP en Supabase** (Auth → SMTP) con Resend: `smtp.resend.com`,
-      usuario `resend`, clave = `RESEND_API_KEY`, remitente del dominio
-      verificado. Sin esto el mail de confirmación puede no salir.
-    - [ ] Plantilla "Confirm signup" en castellano, y Site URL = la del panel.
+    - [x] **Aplicada** el 2026-09-28 (`pnpm exec supabase db push`; el binario
+      `supabase` no está en el PATH, sólo como dependencia del repo). Verificada
+      contra producción: 29 comprobaciones + `probar:rls` + un registro real por
+      la API sin invitación, rechazado con `P0001`.
+    - [x] **El panel se desplegó**: proyecto `vexteria-panel`,
+      `https://panel.vexter.com.ar` (antes sólo corría en local).
+    - [ ] **SMTP en Supabase** (Auth → Emails → SMTP Settings) con Resend:
+      `smtp.resend.com`, puerto 465, usuario `resend`, una API key NUEVA sólo de
+      envío, remitente `no-reply@vexter.com.ar`. Sin esto el mail de
+      confirmación puede no salir.
+    - [ ] Site URL y Redirect URLs = `https://panel.vexter.com.ar`, y plantilla
+      "Confirm signup" en castellano.
     - [ ] Probar de punta a punta en el navegador con un mail real.
+    **Límite conocido**: la API pública responde distinto con y sin invitación
+    (rechaza vs. acepta), así que alguien probando mails uno por uno puede
+    deducir cuáles están invitados. No revela a qué negocio ni da acceso.
     **Límite conocido**: no sale ningún mail de invitación. El dueño tiene que
     avisarle a la persona; la pantalla le da el link de `/registro`. Mejora
     posible: un endpoint en el core que mande el aviso por Resend.

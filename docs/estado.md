@@ -78,21 +78,28 @@
 > - **Primer anuncio de Instagram**: corrió del 07 al 14 de septiembre, USD
 >   ~$1.561 ARS/día. Falta leer el resultado final en el panel.
 
-### 0. ⛔ DEPLOY: el push SÍ deploya, y deploya los 5 proyectos
+### 0. ⛔ DEPLOY: el push SÍ deploya, y deploya los 6 proyectos
 
-**Los 5 proyectos tienen Git conectado.** Verificado contra la API de Vercel el
-**2026-09-11**: los 5 apuntan a `github/ValenOl/vexteria`, branch `main`, cada uno
-con su `rootDirectory`.
+**Los 6 proyectos tienen Git conectado.** Verificado contra la API de Vercel el
+**2026-09-11** (los 5 originales) y el **2026-09-28** (el panel): todos apuntan a
+`github/ValenOl/vexteria`, branch `main`, cada uno con su `rootDirectory`.
 
 | Proyecto | rootDirectory |
 |---|---|
 | `vexteria-core` | `apps/core` |
 | `vexteria-site` | `apps/site` |
+| `vexteria-panel` | `apps/panel` (`panel.vexter.com.ar`) |
 | `vexteria-demo-odonto` | `apps/demo-odonto` |
 | `vexteria-demo-gym` | `apps/demo-gym` |
 | `vexteria-demo-inmo` | `apps/demo-inmo` |
 
-**Un `git push` a `main` dispara 5 builds de producción.** No hace falta correr
+`vexteria-panel` se creó el 2026-09-28 por API (`POST /v11/projects`) con los
+mismos ajustes que los demás: Node 24, región `iad1`, archivos fuera del root
+habilitados. Sólo necesita `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+(producción y preview). Ojo: `sourceFilesOutsideRootDirectory` NO se acepta al
+crear, pero ya viene en `true` por defecto.
+
+**Un `git push` a `main` dispara 6 builds de producción.** No hace falta correr
 `vercel deploy`: si lo corrés igual, deployás dos veces el mismo commit. Los
 deploys del 10 y el 11 de septiembre salieron los 5 con `source=git` y el mismo
 `sha`, y encima quedaron dos `source=cli` redundantes de `vexteria-site`.

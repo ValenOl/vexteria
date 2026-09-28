@@ -69,11 +69,12 @@ El core sí levanta normal: `pnpm --filter @vexteria/core dev` en el `:3001`.
 `pnpm typecheck` completo puede irse a varios minutos. No lo mates pensando que se
 colgó, y no lo corras en loop.
 
-**3. El push SÍ deploya, y deploya los 5 proyectos de una.** Los 5 (`vexteria-core`,
-`vexteria-site` y las 3 demos) están conectados a `github/ValenOl/vexteria` en la
-branch `main`, cada uno con su `rootDirectory`. Un `git push` a `main` dispara 5
-builds de producción. No hace falta `vercel deploy` para nada: si lo corrés igual,
-deployás dos veces el mismo commit.
+**3. El push SÍ deploya, y deploya los 6 proyectos de una.** Los 6 (`vexteria-core`,
+`vexteria-site`, `vexteria-panel` y las 3 demos) están conectados a
+`github/ValenOl/vexteria` en la branch `main`, cada uno con su `rootDirectory`. Un
+`git push` a `main` dispara 6 builds de producción. No hace falta `vercel deploy`
+para nada: si lo corrés igual, deployás dos veces el mismo commit. (El panel se
+sumó el 2026-09-28: `panel.vexter.com.ar`.)
 
 Esta trampa estuvo escrita al revés hasta el 2026-09-11, y se "corrigió" mal una
 vez antes (el 09-05). Así que no le creas ni a este párrafo: verificalo, tarda 20
