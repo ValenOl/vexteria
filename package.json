@@ -29,7 +29,7 @@
     "probar:invitaciones": "pnpm --filter @vexteria/db exec tsx src/probar-invitaciones.ts",
     "probar:contactado": "pnpm --filter @vexteria/db exec tsx src/probar-contactado.ts",
     "probar:costos": "pnpm --filter @vexteria/db exec tsx src/probar-costos.ts",
-    "mudar:datos": "pnpm --filter @vexteria/db exec tsx src/mudar-datos.ts"
+    "probar:ingresos": "pnpm --filter @vexteria/db exec tsx src/probar-ingresos.ts"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",
