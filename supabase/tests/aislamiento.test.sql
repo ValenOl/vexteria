@@ -14,7 +14,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(48);
 
 -- ── las personas ────────────────────────────────────────────────────────
 -- Se insertan como `postgres`, así que el trigger que exige invitación (que
@@ -128,6 +128,8 @@ select set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-0000000
 -- lo suyo lo ve
 select results_eq('select name from public.tenants', $$ values ('Negocio A') $$,
   'owner A: ve sólo su negocio');
+select results_eq('select id from public.conversations', $$ values ('aaaaaaaa-0000-0000-0000-00000000c0c0'::uuid) $$,
+  'owner A: ve sólo las charlas de A');
 select results_eq('select content from public.messages', $$ values ('consulta en A') $$,
   'owner A: ve sólo los mensajes de A');
 select results_eq('select nombre from public.leads', $$ values ('Lead A') $$,
