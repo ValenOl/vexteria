@@ -1,0 +1,86 @@
+# ══════════════════════════════════════════════════════════════════════════
+# CI · lo que tiene que pasar en cada push
+#
+# Vercel deploya los 6 proyectos con cada push a main y sólo mira que
+# compilen. Esto agrega lo que el build no ve:
+#
+#   · codigo: el typecheck de todo el monorepo, con la guarda de checks que
+#     mienten (scripts/guardia-checks.mjs).
+#   · base:   arma un Supabase desde cero con supabase/migrations y corre los
+#     tests de permisos (supabase/tests). Si una migración abre una columna o
+#     deja que un negocio vea lo de otro, falla acá y no en producción.
+#
+# La base es un Supabase local en Docker (los runners de GitHub ya lo traen):
+# la misma imagen que producción, con los mismos permisos por defecto y el
+# mismo `auth`. No toca la base real ni necesita credenciales.
+# ══════════════════════════════════════════════════════════════════════════
+
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+# Un push nuevo a la misma rama cancela la corrida anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  codigo:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4 # toma la versión de "packageManager"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+
+  base:
+    name: Permisos de la base
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0 # la misma que en la máquina de desarrollo
+
+      # Sólo lo que usan los tests: Postgres, auth (crea auth.users y
+      # auth.sessions) y la API. Lo demás tarda en bajar y no se usa.
+      - name: Levantar Supabase con las migraciones
+        run: >
+          supabase start
+          -x studio,imgproxy,realtime,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+      - name: Tests de permisos (pgTAP)
+        run: supabase test db
+
+      # La huella del esquema armado desde las migraciones. Se compara a mano
+      # contra la de producción (supabase/scripts/huella.sql con --linked)
+      # para saber si las migraciones describen la base real.
+      - name: Huella del esquema
+        if: always()
+        run: >
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          -At -v ON_ERROR_STOP=1 -f supabase/scripts/huella.sql > huella-ci.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: huella-ci
+          path: huella-ci.txt
+          if-no-files-found: ignore
