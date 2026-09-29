@@ -9,6 +9,8 @@
 #   · base:   arma un Supabase desde cero con supabase/migrations y corre los
 #     tests de permisos (supabase/tests). Si una migración abre una columna o
 #     deja que un negocio vea lo de otro, falla acá y no en producción.
+#     Después corre las pruebas de comportamiento de packages/db/src/probar-*.ts
+#     (RLS, invitaciones, contactado, costos, ingresos y borrado).
 #
 # La base es un Supabase local en Docker (los runners de GitHub ya lo traen):
 # la misma imagen que producción, con los mismos permisos por defecto y el
@@ -68,6 +70,58 @@ jobs:
 
       - name: Tests de permisos (pgTAP)
         run: supabase test db
+
+      # ── las pruebas de packages/db/src/probar-*.ts ──────────────────────
+      # Se escribieron para correr contra producción, dentro de una
+      # transacción que se deshace. Acá corren igual, contra la base local,
+      # con "datos de fondo" que imitan a los negocios reales (ver el
+      # comentario de supabase/scripts/datos-de-fondo.sql).
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Datos de fondo
+        id: fondo
+        run: >
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          -v ON_ERROR_STOP=1 -q -f supabase/scripts/datos-de-fondo.sql
+
+      # Cada una en su paso: si una falla, las demás corren igual y se ve
+      # todo lo que está roto de una vez.
+      - name: probar:rls
+        if: ${{ !cancelled() && steps.fondo.outcome == 'success' }}
+        run: pnpm probar:rls
+        env: { DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:54322/postgres" }
+
+      - name: probar:invitaciones
+        if: ${{ !cancelled() && steps.fondo.outcome == 'success' }}
+        run: pnpm probar:invitaciones
+        env: { DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:54322/postgres" }
+
+      - name: probar:contactado
+        if: ${{ !cancelled() && steps.fondo.outcome == 'success' }}
+        run: pnpm probar:contactado
+        env: { DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:54322/postgres" }
+
+      - name: probar:costos
+        if: ${{ !cancelled() && steps.fondo.outcome == 'success' }}
+        run: pnpm probar:costos
+        env: { DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:54322/postgres" }
+
+      - name: probar:ingresos
+        if: ${{ !cancelled() && steps.fondo.outcome == 'success' }}
+        run: pnpm probar:ingresos
+        env: { DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:54322/postgres" }
+
+      - name: probar:borrado
+        if: ${{ !cancelled() && steps.fondo.outcome == 'success' }}
+        run: pnpm probar:borrado
+        env: { DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:54322/postgres" }
 
       # La huella del esquema armado desde las migraciones. Se compara a mano
       # contra la de producción (supabase/scripts/huella.sql con --linked)
