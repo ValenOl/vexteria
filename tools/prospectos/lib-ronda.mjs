@@ -182,9 +182,7 @@ Si les interesa, preparo uno con la información de ${nombre} para que lo vean a
 
 Saludos,
 Valentín Olivero
-Vexter IA · www.vexter.com.ar
-
-Si no les interesa, respondan "no" y no les vuelvo a escribir.`
+Vexter IA · www.vexter.com.ar`
   return { asunto, cuerpo }
 }
 
