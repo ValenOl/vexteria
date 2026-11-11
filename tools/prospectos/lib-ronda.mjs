@@ -149,8 +149,9 @@ export function esDelNegocio(nombre, web, email) {
 /* ── El mail ────────────────────────────────────────────────────────── */
 
 const DEMOS = {
-  inmobiliaria: 'https://vexteria-demo-inmo.vercel.app',
-  'clinica odontologica': 'https://vexteria-demo-odonto.vercel.app',
+  // Own domain, not *.vercel.app: free hosting subdomains get flagged as spam.
+  inmobiliaria: 'https://demo-inmo.vexter.com.ar',
+  'clinica odontologica': 'https://demo-odonto.vexter.com.ar',
 }
 const DEMO_GENERAL = 'https://vexter.com.ar'
 

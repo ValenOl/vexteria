@@ -54,7 +54,8 @@ test('prefiere el mail del dominio de la web, después uno gratuito', () => {
 
 test('el mail usa la demo del rubro, no promete reservas y no lleva guion largo', () => {
   const inmo = redactar({ nombre: 'Casa Norte', rubro: 'inmobiliaria', ciudad: 'Rosario', pais: 'AR' })
-  assert.match(inmo.cuerpo, /vexteria-demo-inmo/)
+  assert.match(inmo.cuerpo, /https:\/\/demo-inmo\.vexter\.com\.ar/)
+  assert.doesNotMatch(inmo.cuerpo, /vercel\.app/)
   assert.match(inmo.cuerpo, /pedidos de visita/)
   assert.match(inmo.cuerpo, /para que ustedes los confirmen/)
   assert.doesNotMatch(inmo.cuerpo + inmo.asunto, /—/)
