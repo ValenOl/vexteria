@@ -94,3 +94,65 @@ validar primero y escalar después: la ronda 1 fueron 7 mensajes y contestaron
 
 El umbral está fijado: **2 respuestas de 20 = hay negocio. 0 de 20 = la oferta
 está mal, y no se arregla construyendo otra función.**
+
+## La ronda diaria por mail
+
+`ronda-diaria.mjs` hace sola la salida en frío por mail: **una ciudad por día,
+10 negocios**, y vuelve a empezar. La rotación está en `ciudades.mjs` (Córdoba,
+Buenos Aires, Tucumán, Rosario... y después Montevideo, Asunción, Santiago).
+
+```bash
+node ronda-diaria.mjs --simular     # busca y redacta, no toca Gmail ni el registro
+node ronda-diaria.mjs               # deja 10 BORRADORES en Gmail
+node ronda-diaria.mjs --enviar      # los manda directo
+node ronda-diaria.mjs --ciudad="Rosario" --cantidad=5 --rubros="inmobiliaria"
+node --test lib-ronda.test.mjs      # tests
+```
+
+Qué hace con cada negocio, en orden:
+
+1. Lo busca con la Places API (unas 12 llamadas por ronda).
+2. Lo descarta si no tiene web propia (Instagram no cuenta), si es una
+   institución grande, o si ya se le escribió (por id, por nombre o por dominio).
+3. Entra a su web. Si ya tiene **turnos online o un chatbot** (Calendly,
+   Doctoralia, Cliengo, Tidio...), lo descarta: ya resolvió lo que vendemos.
+4. Saca el mail de la web o de `/contacto`, y verifica que sea del negocio:
+   algo del nombre tiene que aparecer en el dominio o en el mail.
+5. Redacta el mail con la demo del rubro y lo deja en Gmail.
+
+Medido el 2026-11-11 en Córdoba: de 183 negocios, 109 no tenían web y 47 tenían
+solo una red social. Con 12 llamadas salieron las 10.
+
+### Los datos viven fuera del repo
+
+En `~/vexter-prospectos/`:
+
+- `estado.json`: a quién se le escribió y qué ciudad toca. **No borrarlo**: es
+  lo que evita escribirle dos veces a alguien.
+- `bajas.txt`: un mail por línea (o `@dominio.com` para todo el dominio). Cuando alguien contesta "no", va acá y no se
+  le escribe nunca más.
+- `rondas/`: un informe por día con los mails y por qué se descartó al resto.
+- `.gmail-token.json`: el permiso de Gmail.
+
+Antes estaban en `salida/`, dentro del repo, y se perdieron al volver a clonar:
+por eso hoy no se puede saber a quién se le escribió en septiembre.
+
+### Gmail: se configura una sola vez
+
+1. En `console.cloud.google.com`, mismo proyecto de siempre: habilitar la
+   **Gmail API**.
+2. Pantalla de consentimiento de OAuth: tipo externo, agregarte como usuario de
+   prueba, y después **Publicar la app**. En modo "Prueba", Google vence el
+   token a los 7 días y la ronda deja de andar sola.
+3. Credenciales → ID de cliente de OAuth → tipo **App de escritorio**.
+4. Al `.env` de la raíz: `GMAIL_CLIENT_ID=...` y `GMAIL_CLIENT_SECRET=...`
+5. `node autorizar-gmail.mjs` y entrar con la cuenta que manda los mails.
+
+El permiso pedido es `gmail.compose`: borradores y envíos, **sin poder leer la
+casilla**.
+
+### Antes de pasar a --enviar
+
+Primero una o dos semanas en borradores, leyendo cada mail antes de mandarlo.
+Si a Gmail le llegan reportes de spam, dejan de entregarse **todos** tus mails,
+también los de clientes. 10 por día está bien; no subirlo de golpe.
