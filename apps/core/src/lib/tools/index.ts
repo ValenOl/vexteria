@@ -1,6 +1,7 @@
 import type { ToolSet } from 'ai'
 import { agendarLlamada } from './agendar-llamada.js'
 import { derivarAHumano } from './derivar-a-humano.js'
+import { simularReserva } from './simular-reserva.js'
 import { tomarPedido } from './tomar-pedido.js'
 
 /**
@@ -23,6 +24,8 @@ export interface ToolContext {
   /** A qué mail avisarle a ESE negocio. `null` = la casilla interna. */
   alertEmail: string | null
   sessionId: string
+  /** Si el tenant es una demo. Las tools que simulan (ver `SOLO_DEMOS`) sólo se arman si es true. */
+  isDemo: boolean
 }
 
 const REGISTRO = {
@@ -31,7 +34,16 @@ const REGISTRO = {
      Habilitarla en un tenant que no mira el panel deja gente esperando. */
   derivar_a_humano: derivarAHumano,
   tomar_pedido: tomarPedido,
+  /* Confirma reservas DE MENTIRA, marcadas como simulación. Ver SOLO_DEMOS. */
+  simular_reserva: simularReserva,
 } as const
+
+/**
+ * Tools que confirman algo que el negocio no confirmó. Sólo tienen sentido en
+ * una demo que se le muestra a un prospecto: en un tenant real se ignoran aunque
+ * estén en `enabledTools`, porque le confirmarían una reserva falsa a un cliente.
+ */
+const SOLO_DEMOS: ReadonlySet<string> = new Set(['simular_reserva'])
 
 /** Nombres válidos. Sirve para validar lo que venga de la base. */
 export const TOOLS_DISPONIBLES = Object.keys(REGISTRO)
@@ -48,6 +60,13 @@ export function buildTools(enabled: readonly string[], ctx: ToolContext): ToolSe
     const make = REGISTRO[nombre as keyof typeof REGISTRO]
     if (!make) {
       console.warn('[tools] el tenant pide una tool que no existe', {
+        slug: ctx.tenantSlug,
+        tool: nombre,
+      })
+      continue
+    }
+    if (SOLO_DEMOS.has(nombre) && !ctx.isDemo) {
+      console.warn('[tools] tool de demo pedida por un tenant que no es demo', {
         slug: ctx.tenantSlug,
         tool: nombre,
       })

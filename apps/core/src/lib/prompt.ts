@@ -12,6 +12,10 @@ import type { Tenant } from '@vexteria/db'
  */
 export function buildInstructions(tenant: Tenant): string {
   const puedeDerivar = tenant.enabledTools.includes('derivar_a_humano')
+  /* Demo que simula reservas (tool `simular_reserva`): puede mostrar fechas
+     disponibles y confirmar, pero SIEMPRE como simulación. Sólo para demos: en un
+     tenant real la tool ni se arma (ver SOLO_DEMOS en tools/index.ts). */
+  const simulaReservas = tenant.isDemo && tenant.enabledTools.includes('simular_reserva')
 
   return [
     tenant.systemPrompt.trim(),
@@ -25,7 +29,9 @@ export function buildInstructions(tenant: Tenant): string {
        pasaba nada. Prometer una derivación que no existe es peor que no
        ofrecerla, porque la persona se va tranquila creyendo que la van a
        llamar. */
-    puedeDerivar
+    simulaReservas
+      ? '- Esta demo SIMULA la disponibilidad y la reserva: podés decir que hay lugar y confirmar con `simular_reserva`, pero cada vez que lo hagas aclará que es una simulación de la demo. No inventes precios, promociones ni datos de contacto.'
+      : puedeDerivar
       ? '- No inventes precios, disponibilidad, promociones ni datos de contacto. Si no lo sabés, decilo y usá la herramienta para derivar a una persona.'
       : '- No inventes precios, disponibilidad, promociones ni datos de contacto. Si no lo sabés, decilo y pasale el teléfono o el mail del negocio para que consulte directo. NO le prometas que alguien la va a contactar: no tenés forma de avisarle a nadie.',
     '- Pedí los datos de a uno, nunca varios juntos ni en lista numerada.',
