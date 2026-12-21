@@ -146,6 +146,7 @@ chatRoute.post('/', async (c) => {
       tenantName: tenant.name,
       alertEmail: tenant.alertEmail,
       sessionId,
+      isDemo: tenant.isDemo,
     })
 
     for (const modelId of chain) {
