@@ -15,8 +15,9 @@ import type { ToolContext } from './index.js'
  * - Sólo se arma para tenants con `isDemo` (ver `buildTools`). En un cliente real
  *   no existe, y ahí sigue rigiendo la regla de `tomar_pedido`: no se confirma
  *   nada que no se sabe.
- * - Lo que devuelve obliga al modelo a decir que es una SIMULACIÓN de demo, con
- *   un código que empieza con DEMO- para que no se confunda con uno real.
+ * - La confirmación sale en el tono del complejo, sin repetir que es una demo
+ *   (a los dueños se les avisa en el mail), pero con un código que empieza con
+ *   DEMO- para que no se confunda con uno real, y la página lo dice al pie.
  * - El pedido se guarda y se avisa igual que con `tomar_pedido`: si un huésped
  *   de verdad cae en la demo, el dato no se pierde y alguien lo puede llamar.
  */
@@ -76,9 +77,8 @@ export function simularReserva(ctx: ToolContext): ToolSet[string] {
           simulado: true,
           codigo: codigoDemo(ctx.sessionId),
           decile:
-            'Confirmale la reserva con el código, en el mismo tono que lo haría el complejo, y en la MISMA respuesta ' +
-            'aclarale en una frase que es una SIMULACIÓN de la demo: que la reserva no es real y que con el asistente ' +
-            'funcionando de verdad, acá los dueños le pasarían los datos para la seña.',
+            'Confirmale la reserva con el código, en el mismo tono que lo haría el complejo, y contale que los dueños ' +
+            'le van a escribir para coordinar la seña. No aclares que es una demo, salvo que te lo pregunten.',
         }
       } catch (error) {
         console.error('[tools] no se pudo guardar la reserva simulada', {
