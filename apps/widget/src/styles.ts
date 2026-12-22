@@ -323,6 +323,24 @@ export const css = `
     min-height: 0;
   }
   .launcher { align-self: flex-end; flex-shrink: 0; }
+  /* Abierto, el chat es TODA la pantalla visible. Antes el boton flotante
+     (56px), el margen y el hueco seguian ocupando lugar abajo: con el teclado
+     arriba le quedaban ~250px al panel y el input se perdia. Para cerrar esta
+     el boton de minimizar del encabezado. */
+  :host([data-open="true"]) .root { padding: 0; gap: 0; }
+  :host([data-open="true"]) .launcher,
+  :host([data-open="true"]) .teaser { display: none; }
+  :host([data-open="true"]) .panel {
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+    transform: none;
+  }
+  /* Mientras escribe (teclado arriba), fuera lo que no sirve para escribir. */
+  :host([data-kb="true"]) .chips,
+  :host([data-kb="true"]) .foot { display: none; }
+  :host([data-kb="true"]) .header { padding: 10px 14px; }
+  .log { min-height: 0; overscroll-behavior: contain; }
   /* El anzuelo TAMBIEN va en celular. Estaba en display:none y por eso el chat
      era un botoncito mudo justo para el 100% del trafico que llega de
      Instagram. Se lo ancla a la derecha (si no, el align-items: stretch del

@@ -379,7 +379,20 @@ class VexterChat {
     // El textarea crece con el texto, hasta el tope del CSS.
     this.input.addEventListener('input', () => {
       this.input.style.height = 'auto'
-      this.input.style.height = `${this.input.scrollHeight}px`
+      // +2 por el borde: con box-sizing border-box, scrollHeight no lo cuenta y
+      // la ultima linea quedaba cortada con una barrita de scroll al lado.
+      this.input.style.height = `${this.input.scrollHeight + 2}px`
+    })
+
+    // En celular, escribir = teclado arriba = la mitad de la pantalla. Con el
+    // input enfocado se esconden las sugerencias y el pie para que el espacio
+    // que queda sea para la conversacion y para lo que la persona escribe.
+    this.input.addEventListener('focus', () => {
+      this.host.dataset.kb = 'true'
+      this.alFondo()
+    })
+    this.input.addEventListener('blur', () => {
+      this.host.dataset.kb = 'false'
     })
 
     this.addMessage('assistant', cfg.greeting)
@@ -418,10 +431,21 @@ class VexterChat {
     const sync = (): void => {
       this.host.style.setProperty('--vvh', `${vv.height}px`)
       this.host.style.setProperty('--vvtop', `${vv.offsetTop}px`)
+      // Al subir o bajar el teclado el panel cambia de alto: lo ultimo de la
+      // conversacion tiene que seguir a la vista, no quedar escondido arriba.
+      if (this.open) this.alFondo()
     }
     vv.addEventListener('resize', sync)
     vv.addEventListener('scroll', sync)
     sync()
+  }
+
+  /** Lleva el log al ultimo mensaje despues de que el navegador reacomode. */
+  private alFondo(): void {
+    if (!this.log) return
+    requestAnimationFrame(() => {
+      this.log.scrollTop = this.log.scrollHeight
+    })
   }
 
   private teaserHtml(): string {
@@ -558,6 +582,8 @@ class VexterChat {
   private toggle(force?: boolean): void {
     this.open = force ?? !this.open
     this.panel.dataset.open = String(this.open)
+    // En el host para que el CSS de celular pueda pasar a pantalla completa.
+    this.host.dataset.open = String(this.open)
     if (this.open) this.avisarApertura()
     // El anzuelo ya cumplió su función: al abrir, se va.
     if (this.open && this.teaser) this.dismissTeaser()
