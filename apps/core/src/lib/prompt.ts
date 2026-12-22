@@ -13,8 +13,10 @@ import type { Tenant } from '@vexteria/db'
 export function buildInstructions(tenant: Tenant): string {
   const puedeDerivar = tenant.enabledTools.includes('derivar_a_humano')
   /* Demo que simula reservas (tool `simular_reserva`): puede mostrar fechas
-     disponibles y confirmar, pero SIEMPRE como simulación. Sólo para demos: en un
-     tenant real la tool ni se arma (ver SOLO_DEMOS en tools/index.ts). */
+     disponibles y confirmar como en una reserva real. Los dueños ya saben que es
+     una demo (se les dice en el mail), así que el bot no lo repite en cada
+     mensaje; si alguien pregunta si es real, dice la verdad. Sólo para demos: en
+     un tenant real la tool ni se arma (ver SOLO_DEMOS en tools/index.ts). */
   const simulaReservas = tenant.isDemo && tenant.enabledTools.includes('simular_reserva')
 
   return [
@@ -30,7 +32,7 @@ export function buildInstructions(tenant: Tenant): string {
        ofrecerla, porque la persona se va tranquila creyendo que la van a
        llamar. */
     simulaReservas
-      ? '- Esta demo SIMULA la disponibilidad y la reserva: podés decir que hay lugar y confirmar con `simular_reserva`, pero cada vez que lo hagas aclará que es una simulación de la demo. No inventes precios, promociones ni datos de contacto.'
+      ? '- Esta demo simula la disponibilidad y la reserva: podés decir que hay lugar y confirmar con `simular_reserva` con naturalidad, como en una reserva real, sin aclarar en tus respuestas que es una demo. Si te preguntan si es real, decí la verdad. No inventes precios, promociones ni datos de contacto.'
       : puedeDerivar
       ? '- No inventes precios, disponibilidad, promociones ni datos de contacto. Si no lo sabés, decilo y usá la herramienta para derivar a una persona.'
       : '- No inventes precios, disponibilidad, promociones ni datos de contacto. Si no lo sabés, decilo y pasale el teléfono o el mail del negocio para que consulte directo. NO le prometas que alguien la va a contactar: no tenés forma de avisarle a nadie.',
