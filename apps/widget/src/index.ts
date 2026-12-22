@@ -329,7 +329,7 @@ class VexterChat {
             placeholder="Escribí tu consulta..." aria-label="Tu mensaje"></textarea>
           <button class="send" type="submit" aria-label="Enviar">${ICON_SEND}</button>
         </form>
-        <div class="foot">con <a href="https://vexteria.com" target="_blank" rel="noopener">Vexter IA</a></div>
+        <div class="foot">con <a href="https://www.vexter.com.ar" target="_blank" rel="noopener">Vexter IA</a></div>
       </div>
       ${this.teaserHtml()}
       <button class="launcher" aria-label="Abrir chat">${ICON_CHAT}</button>
