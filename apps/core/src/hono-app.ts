@@ -5,6 +5,7 @@ import { chatRoute } from './routes/chat.js'
 import { configRoute } from './routes/config.js'
 import { mensajesRoute } from './routes/mensajes.js'
 import { pruebaRoute, widgetRoute } from './routes/widget.js'
+import { whatsappRoute } from './routes/whatsapp.js'
 
 /**
  * Core de Vexter IA — un solo backend para todos los tenants (decisión A1).
@@ -35,6 +36,9 @@ app.route('/prueba', pruebaRoute)
 app.route('/v1/chat', chatRoute)
 app.route('/v1/config', configRoute)
 app.route('/v1/mensajes', mensajesRoute)
+// Lo llama Meta, no un navegador: no pasa por CORS ni por la lista de orígenes.
+// La defensa es la firma de cada mensaje (ver routes/whatsapp.ts).
+app.route('/v1/whatsapp/webhook', whatsappRoute)
 
 // `/admin` (el panel privado de leads) se apagó el 2026-09-28: lo reemplaza el
 // panel (`apps/panel`, panel.vexter.com.ar), que hace lo mismo con sesión por

@@ -32,6 +32,8 @@ export async function getOrCreateConversation(
   tenantId: string,
   sessionId: string,
   origen?: string,
+  /* Por dónde escribe. El widget no lo manda y queda en 'web', como siempre. */
+  channel: 'web' | 'whatsapp' = 'web',
 ): Promise<ResolvedConversation> {
   const db = getDb()
 
@@ -40,7 +42,7 @@ export async function getOrCreateConversation(
   // que la trajo, no por donde volvio en el mensaje numero doce.
   const result = await db.execute<{ id: string; estado: EstadoHilo; inserted: boolean }>(sql`
     INSERT INTO ${conversations} (tenant_id, session_id, channel, origen)
-    VALUES (${tenantId}, ${sessionId}, 'web', ${origen ?? null})
+    VALUES (${tenantId}, ${sessionId}, CAST(${channel} AS public.channel), ${origen ?? null})
     ON CONFLICT (tenant_id, session_id)
       DO UPDATE SET
         last_message_at = now(),

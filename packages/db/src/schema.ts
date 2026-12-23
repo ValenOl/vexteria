@@ -116,6 +116,22 @@ export const tenants = pgTable(
      */
     alertEmail: text('alert_email'),
 
+    /**
+     * El número de WhatsApp por el que atiende este negocio: el
+     * `phone_number_id` que da Meta (NO el número de teléfono). Lo usa la
+     * ruta `/v1/whatsapp/webhook` para saber de quién es cada mensaje.
+     * `null` = este negocio no atiende por WhatsApp.
+     *
+     * NO es único a propósito: el número de demos de Vexter atiende varias
+     * demos a la vez, y se elige cuál con `whatsappKeyword`.
+     */
+    whatsappPhoneNumberId: text('whatsapp_phone_number_id'),
+    /**
+     * Sólo cuando varios negocios comparten número (las demos). La palabra que
+     * elige este negocio, ej. "cabañas". Se compara sin tildes ni mayúsculas.
+     */
+    whatsappKeyword: text('whatsapp_keyword'),
+
     /* Circuit breaker de presupuesto (§5). Se evalúa contra usageDaily. */
     dailyConversationCap: integer('daily_conversation_cap').notNull().default(300),
     dailyCostCapUsd: numeric('daily_cost_cap_usd', { precision: 10, scale: 4 })
