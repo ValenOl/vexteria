@@ -10,7 +10,14 @@ import type { Tenant } from '@vexteria/db'
  * Python te destruye la credibilidad comercial. El bot de una inmobiliaria
  * habla de inmuebles. Punto.
  */
-export function buildInstructions(tenant: Tenant): string {
+export interface OpcionesCanal {
+  /** Por dónde escribe la persona. Sin esto, se asume el widget de la web. */
+  canal?: 'web' | 'whatsapp'
+  /** En WhatsApp ya se sabe el número de quien escribe: no hace falta pedírselo. */
+  telefono?: string
+}
+
+export function buildInstructions(tenant: Tenant, opciones: OpcionesCanal = {}): string {
   const puedeDerivar = tenant.enabledTools.includes('derivar_a_humano')
   /* Demo que simula reservas (tool `simular_reserva`): puede mostrar fechas
      disponibles y confirmar como en una reserva real. Los dueños ya saben que es
@@ -39,6 +46,14 @@ export function buildInstructions(tenant: Tenant): string {
     '- Pedí los datos de a uno, nunca varios juntos ni en lista numerada.',
     '- Español rioplatense, cálido y breve: 2 a 4 oraciones. Cerrá con una pregunta que haga avanzar la consulta.',
     tenant.isDemo ? '- Es una demo con datos ficticios: si preguntan si sos real, decilo.' : '',
+    /* WhatsApp se lee en el celular y no dibuja títulos ni listas de markdown:
+       los `##` y los `**` salen tal cual y quedan feos. */
+    opciones.canal === 'whatsapp'
+      ? '- Estás contestando por WhatsApp: mensajes cortos, sin títulos ni listas, sin markdown. Si querés resaltar algo, usá *así* (un asterisco de cada lado), como mucho una vez.'
+      : '',
+    opciones.canal === 'whatsapp' && opciones.telefono
+      ? `- Esta persona te escribe desde el número +${opciones.telefono}. Si una herramienta te pide su teléfono o contacto, usá ese y no se lo pidas.`
+      : '',
   ]
     .filter(Boolean)
     .join('\n')

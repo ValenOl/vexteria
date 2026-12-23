@@ -60,6 +60,18 @@ const schema = z.object({
     .url()
     .optional()
     .describe('Link wa.me con el número de Valentín, ej. https://wa.me/549...'),
+
+  /* ── WhatsApp (Cloud API de Meta, ruta /v1/whatsapp/webhook) ────────────────
+     Opcionales: sin ellas la ruta responde 503 y el resto del core sigue igual.
+     Cómo se consiguen, en docs/whatsapp.md. */
+  /** Lo inventás vos y lo pegás igual en Meta, al configurar el webhook. */
+  WHATSAPP_VERIFY_TOKEN: z.string().min(1).optional(),
+  /** "Clave secreta de la app" en Meta. Con esto se comprueba que el mensaje viene de Meta. */
+  WHATSAPP_APP_SECRET: z.string().min(1).optional(),
+  /** Token permanente de un usuario del sistema con permiso whatsapp_business_messaging. */
+  WHATSAPP_ACCESS_TOKEN: z.string().min(1).optional(),
+  /** Versión de la Graph API. Se sube a mano cuando Meta anuncia que vence. */
+  WHATSAPP_GRAPH_VERSION: z.string().default('v23.0'),
 })
 
 const parsed = schema.safeParse(process.env)
